@@ -95,10 +95,18 @@ interface HubIndex {
   byLanguage: Map<string, RealPlugin[]>;
   byTag: Map<string, RealPlugin[]>;
   byFullName: Map<string, RealPlugin>;
-  /** 插件在 indexable 里的行号（featured 优先、star 降序），「相关插件」同分时的稳定次序 */
+  /**
+   * 「相关插件」打分用的行号视图。行号 = 插件在 indexable 里的位置（featured 优先、star 降序），
+   * 同分时就按它排；分类 / 标签下的插件存成行号数组，打分直接在一个按行号索引的计分数组上累加——
+   * 全站 3.7 万个插件各算一次，用 Map 逐个记分要慢一个数量级。
+   */
   rank: Map<RealPlugin, number>;
-  /** 插件的语言 slug（无语言或 slug 为空的不登记） */
-  langSlug: Map<RealPlugin, string>;
+  categoryRanks: Map<string, number[]>;
+  tagRanks: Map<string, number[]>;
+  /** 行号 → 语言 slug（没有为空串） */
+  langOf: string[];
+  /** 计分数组，每次打分后清回 0 复用 */
+  scores: Int32Array;
   /** 开了 hub 页的标签 slug */
   tagSlugs: Set<string>;
 }
@@ -120,7 +128,7 @@ function index(): HubIndex {
   const languageNames = new Map<string, string>();
   const tagNames = new Map<string, string>();
   const rank = new Map<RealPlugin, number>();
-  const langSlug = new Map<RealPlugin, string>();
+  const langOf: string[] = [];
 
   const push = (m: Map<string, RealPlugin[]>, key: string, p: RealPlugin) => {
     const list = m.get(key);
@@ -132,11 +140,12 @@ function index(): HubIndex {
   for (const p of indexable) {
     byFullName.set(p.fullName, p);
     rank.set(p, rank.size);
+    langOf.push("");
     if (p.category) push(byCategory, p.category, p);
     if (p.language) {
       const slug = languageSlug(p.language);
       if (slug) {
-        langSlug.set(p, slug);
+        langOf[langOf.length - 1] = slug;
         if (!languageNames.has(slug)) languageNames.set(slug, p.language);
         push(byLanguage, slug, p);
       }
@@ -164,6 +173,9 @@ function index(): HubIndex {
     }))
     .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
 
+  const toRanks = (m: Map<string, RealPlugin[]>) =>
+    new Map([...m].map(([key, list]) => [key, list.map((p) => rank.get(p)!)]));
+
   const tags: HubFacet[] = [...byTag.entries()]
     .filter(([, list]) => list.length >= MIN_TAG_PLUGINS)
     .map(([slug, list]) => ({
@@ -182,7 +194,10 @@ function index(): HubIndex {
     byTag,
     byFullName,
     rank,
-    langSlug,
+    categoryRanks: toRanks(byCategory),
+    tagRanks: toRanks(byTag),
+    langOf,
+    scores: new Int32Array(indexable.length),
     tagSlugs: new Set(tags.map((t) => t.slug)),
   };
   return cached;
@@ -279,31 +294,45 @@ export function relatedPlugins(
   const self = idx.byFullName.get(fullName);
   if (!self) return [];
 
+  const selfRank = idx.rank.get(self)!;
   const selfTags = new Set(self.tags.map(tagSlug).filter(Boolean));
-  const scores = new Map<RealPlugin, number>();
+  const { scores, langOf } = idx;
+  /** 本次被加过分的行号 */
+  const touched: number[] = [];
 
-  const bump = (p: RealPlugin, by: number) => {
-    if (p !== self) scores.set(p, (scores.get(p) ?? 0) + by);
+  const bump = (ranks: number[] | undefined, by: number) => {
+    if (!ranks) return;
+    for (const r of ranks) {
+      if (scores[r] === 0) touched.push(r);
+      scores[r] += by;
+    }
   };
 
-  if (self.category) {
-    for (const p of idx.byCategory.get(self.category) ?? []) bump(p, 3);
-  }
-  for (const slug of selfTags) {
-    for (const p of idx.byTag.get(slug) ?? []) bump(p, 2);
-  }
+  if (self.category) bump(idx.categoryRanks.get(self.category), 3);
+  for (const slug of selfTags) bump(idx.tagRanks.get(slug), 2);
 
+  // 只留前 limit 名（分数降序，同分行号小的在前），不必把上千个候选整体排序。
   // 仅同语言（+1）不足以称为「相关」，所以语言分只加给已经靠分类/标签入围的候选——
   // 不必为此把同语言的上万个插件全扫一遍再丢掉
-  const selfLang = idx.langSlug.get(self);
-  const candidates: [RealPlugin, number][] = [];
-  for (const [p, s] of scores) {
-    candidates.push([p, selfLang !== undefined && idx.langSlug.get(p) === selfLang ? s + 1 : s]);
+  const selfLang = langOf[selfRank];
+  const top: number[] = [];
+  const topScore: number[] = [];
+  for (const r of touched) {
+    const score = scores[r] + (selfLang !== "" && langOf[r] === selfLang ? 1 : 0);
+    scores[r] = 0;
+    if (r === selfRank) continue;
+    let at = top.length;
+    while (at > 0 && (score > topScore[at - 1] || (score === topScore[at - 1] && r < top[at - 1]))) at--;
+    if (at >= limit) continue;
+    top.splice(at, 0, r);
+    topScore.splice(at, 0, score);
+    if (top.length > limit) {
+      top.pop();
+      topScore.pop();
+    }
   }
-  // 分数降序，同分按 indexable 的行序
-  candidates.sort((a, b) => b[1] - a[1] || idx.rank.get(a[0])! - idx.rank.get(b[0])!);
 
-  return candidates.slice(0, limit).map(([p]) => toHubPlugin(p));
+  return top.map((r) => toHubPlugin(indexable[r]));
 }
 
 /** 某插件在站内有 hub 页的标签（用于详情页把标签链到站内而不是 GitHub）。 */

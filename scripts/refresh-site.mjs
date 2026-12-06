@@ -40,9 +40,9 @@ import { openDb } from "./lib/db.mjs";
 
 /** 只有这几个文件是 gen:data 的产物，也只有它们会被提交。 */
 const GENERATED = [
-  "src/lib/plugins-real.ts",
-  "src/lib/plugin-i18n.ts",
-  "src/lib/home-picks.ts",
+  "src/lib/plugins-real.json",
+  "src/lib/plugin-i18n.json",
+  "src/lib/home-picks.json",
   "src/lib/docs-manifest.ts",
   "src/lib/lessons-manifest.ts",
 ];
@@ -121,11 +121,8 @@ async function snapshotCounts() {
 /** 首页三条 rail 的当前阵容，用于报「首页换了谁」。 */
 function homeRails() {
   try {
-    const src = readFileSync("src/lib/home-picks.ts", "utf8");
-    const pick = (name) => {
-      const block = src.split(`export const ${name}`)[1]?.split("];")[0] ?? "";
-      return [...block.matchAll(/fullName: "([^"]+)"/g)].map((m) => m[1]);
-    };
+    const picks = JSON.parse(readFileSync("src/lib/home-picks.json", "utf8"));
+    const pick = (name) => picks[name].map((p) => p.fullName);
     return {
       editor: pick("editorPool").slice(0, 6),
       trending: pick("trendingPicks"),

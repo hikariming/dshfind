@@ -1,5 +1,5 @@
 /**
- * DSH「自定义插件索引源」format 1 的生成器（dsh-v0.2.1-alpha.4 起）。
+ * DSH「自定义插件索引源」format 1 的生成器（dsh-v0.2.1-alpha.4 起，口径核对到 dsh-v0.2.3-alpha.4）。
  *
  * 用户在 DSH 插件页 → Discover → 添加索引源，填 https://api.dshfind.com/market/dsh-index.json，
  * 就能在 DSH 里直接浏览、安装 dshfind 收录的插件。
@@ -9,8 +9,9 @@
  * 过不了的字段省略、过不了的条目整条跳过——宁可少收一个插件，也不能让全部用户的源挂掉。
  *
  * 收录口径对齐上游参考生成器（apps/plugin-market-generator）：声明了 dsh.bundle 的
- * npm 包就收，**不做运行时版本门控**——兼容性由 DSH 安装时自己判（engines.dsh，
- * 没有就看 @deepseek-ai/dsh-* 的 peer 范围）。所以这里不能用 npm_desktop_installable：
+ * npm 包就收，**不做运行时版本门控**——兼容性由 DSH 自己判。我们只把版本要求的
+ * DSH 范围照上游规则写进 versions[].engines.dsh（见 dshRange），DSH 列表页据此标出
+ * 不兼容的插件，而不是等用户点了安装才报错。所以这里不能用 npm_desktop_installable：
  * 那是老的独立桌面端市场的复核结论，钉死在它的运行时常量上（DSH 0.1.1-rc.2），
  * 跟进 0.2.x 的头部插件（dsh-context、DSH-better-sidebar……）会全部被它挡掉。
  *
@@ -21,7 +22,12 @@
  *
  * publishTimestamp：库里没有逐版本的 npm 发布时间，取仓库 pushed_at 近似
  * （发版通常伴随推送），缺失时退回 install_probed_at，再退回生成时刻。
+ *
+ * engines.dsh：npm_dsh_requires 列是 probe:install 从采信版本的 npm 文档里摘的原料
+ * （engines.dsh 与 DSH peer 范围）。列为空 = 还没重探到，不写范围（DSH 视作任意版本）。
  */
+
+import semver from "semver";
 
 export const DSH_INDEX_URL = "https://api.dshfind.com/market/dsh-index.json";
 const SITE_URL = "https://dshfind.com";
@@ -124,6 +130,62 @@ function unixSeconds(...candidates) {
   return null;
 }
 
+const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const DSH_PEER = /^@deepseek-ai\/dsh(?:-|$)/u;
+/** 安装时被读作「当前运行的 DSH 版本」的 peer 写法。 */
+const CURRENT_DSH = new Set(["workspace:*", "workspace:^", "workspace:~"]);
+const MAX_RANGE_ALTERNATIVES = 256;
+const validDshRange = (range) => range !== "" && !range.startsWith("workspace:") && semver.validRange(range) !== null;
+
+/**
+ * 清单要求的 DSH 版本范围。逐行移植自上游 apps/plugin-market-generator/src/packages.ts
+ * 的 dshRange（dsh-v0.2.3-alpha.4），**改动前先对上游**——读端对非法范围整份拒收。
+ *
+ * 自己的 engines.dsh 说了算；没有就取所有 DSH peer 范围的交集。`workspace:*` 这类 peer
+ * 与 `*` 不构成约束。只剩一个范围时照原样写；多个时逐个 `||` 分支组合、去掉无解的组合。
+ * 返回范围字符串、undefined（任意版本），或 Error（任何 DSH 版本都装不上：空范围、
+ * workspace: 范围、非法范围、或几个范围无交集）。
+ */
+export function dshRange(manifest) {
+  const declared = isObject(manifest.engines) ? manifest.engines.dsh : undefined;
+  const ranges =
+    typeof declared === "string"
+      ? [declared]
+      : Object.entries(isObject(manifest.peerDependencies) ? manifest.peerDependencies : {}).flatMap(([name, range]) =>
+          DSH_PEER.test(name) && typeof range === "string" && !CURRENT_DSH.has(range) ? [range] : [],
+        );
+  const used = [...new Set(ranges.map((range) => range.trim()))].filter((range) => range !== "*");
+  if (used.length === 0) return undefined;
+  let combinations = [[]];
+  for (const range of used) {
+    if (!validDshRange(range)) return new Error(`DSH range ${JSON.stringify(range)} is not a valid SemVer range`);
+    const alternatives = new semver.Range(range, { includePrerelease: true }).set.map((set) =>
+      set.map((comparator) => comparator.value).filter(Boolean),
+    );
+    if (combinations.length * alternatives.length > MAX_RANGE_ALTERNATIVES) {
+      return new Error(`DSH peer ranges combine into more than ${MAX_RANGE_ALTERNATIVES} alternatives`);
+    }
+    combinations = combinations
+      .flatMap((prefix) => alternatives.map((alternative) => [...new Set([...prefix, ...alternative])]))
+      .filter((combination) => semver.minVersion(new semver.Range(combination.join(" ") || "*", { includePrerelease: true })) !== null);
+  }
+  if (combinations.length === 0) return new Error(`no DSH version satisfies: ${used.join(", ")}`);
+  const written = [...new Set(combinations.map((combination) => combination.join(" ") || "*"))];
+  if (written.includes("*")) return undefined;
+  return used.length === 1 ? used[0] : written.join(" || ");
+}
+
+/** npm_dsh_requires 列 → 清单片段；空或读不懂时返回 null（未知）。 */
+function parseDshRequires(raw) {
+  if (typeof raw !== "string" || raw === "") return null;
+  try {
+    const value = JSON.parse(raw);
+    return isObject(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 一行 D1 plugins → 索引条目；不满足收录口径或读端规则时返回 null。 */
 export function buildIndexPlugin(r, fallbackSeconds) {
   if (!toBool(r.is_plugin) || toBool(r.is_risky) || !toBool(r.has_bundle)) return null;
@@ -133,6 +195,10 @@ export function buildIndexPlugin(r, fallbackSeconds) {
   if (name.length > PACKAGE_NAME_MAX_LENGTH || !PACKAGE_NAME.test(name)) return null;
   const version = r.npm_latest_version ?? r.npm_index_prerelease ?? "";
   if (!SEMVER.test(version)) return null;
+  // 与上游一致：任何 DSH 版本都装不上的版本不列；我们只列一个版本，所以整条不收。
+  const requires = parseDshRequires(r.npm_dsh_requires);
+  const range = requires === null ? undefined : dshRange(requires);
+  if (range instanceof Error) return null;
 
   const plugin = { name };
   const title = plainText(r.name);
@@ -170,6 +236,7 @@ export function buildIndexPlugin(r, fallbackSeconds) {
       version,
       publishTimestamp: unixSeconds(r.pushed_at, r.install_probed_at) ?? fallbackSeconds,
       source: { type: "npm" },
+      ...(range === undefined ? {} : { engines: { dsh: range } }),
     },
   ];
   return plugin;
@@ -218,6 +285,9 @@ export function assertDshIndex(index) {
       if (!SEMVER.test(v.version)) fail(`${at}.versions`, v.version);
       if (!Number.isInteger(v.publishTimestamp) || v.publishTimestamp < 0 || v.publishTimestamp >= MAX_PUBLISH_TIMESTAMP) {
         fail(`${at}.versions`, `publishTimestamp ${v.publishTimestamp}`);
+      }
+      if (v.engines !== undefined && !(typeof v.engines.dsh === "string" && validDshRange(v.engines.dsh))) {
+        fail(`${at}.versions`, `engines.dsh ${JSON.stringify(v.engines.dsh)}`);
       }
     }
   });

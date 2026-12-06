@@ -252,6 +252,7 @@ export function mergeNpmProbe({ outcome, npm, previous }) {
         npmRepoBacklink: Boolean(previous.npmRepoBacklink),
         npmDesktopInstallable: Boolean(previous.npmDesktopInstallable),
         npmRepoDirectory: previous.npmRepoDirectory ?? null,
+        npmDshRequires: previous.npmDshRequires ?? null,
       },
     },
     complete: false,
@@ -347,6 +348,33 @@ export function npmRepoSubdirectory(versionDoc) {
       ? repository.directory
       : undefined;
   return catalogSubdirectory(directory);
+}
+
+const DSH_PEER = /^@deepseek-ai\/dsh(?:-|$)/u;
+/** 入库上限：正常清单只有几十个字符，超长的多半是异常包。 */
+const DSH_REQUIRES_MAX = 2_000;
+
+/**
+ * npm 版本文档对 DSH 版本的要求，原样摘出来入库（JSON 文本）：自己的 `engines.dsh`，
+ * 加上 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 的 peer 范围。DSH 索引源的
+ * `versions[].engines.dsh` 由它算出（dsh-index.mjs 的 dshRange）。
+ *
+ * 存原料而不是算好的范围：上游合并规则变了只需重新生成索引，不用全库重探。
+ * 没有任何要求时是 `{}`；没有版本文档或摘出来超长时返回 null（未知，索引里不写范围）。
+ */
+export function npmDshRequires(versionDoc) {
+  const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!isObject(versionDoc)) return null;
+  const requires = {};
+  if (isObject(versionDoc.engines) && typeof versionDoc.engines.dsh === "string") {
+    requires.engines = { dsh: versionDoc.engines.dsh };
+  }
+  const peers = Object.entries(isObject(versionDoc.peerDependencies) ? versionDoc.peerDependencies : {}).filter(
+    ([name, range]) => DSH_PEER.test(name) && typeof range === "string",
+  );
+  if (peers.length > 0) requires.peerDependencies = Object.fromEntries(peers);
+  const text = JSON.stringify(requires);
+  return text.length <= DSH_REQUIRES_MAX ? text : null;
 }
 
 /** 桌面端 officialNpmTarball：npmjs 官方源、无凭据、无 fragment、.tgz 结尾。 */

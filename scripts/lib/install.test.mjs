@@ -12,6 +12,7 @@ import {
   mergeManifestProbe,
   mergeNpmProbe,
   normalizeNpmRepository,
+  npmDshRequires,
   npmIndexPrerelease,
   npmRepoBacklink,
   npmRepoSubdirectory,
@@ -667,6 +668,7 @@ const PREV_NPM = {
   npmRepoBacklink: true,
   npmDesktopInstallable: true,
   npmRepoDirectory: "packages/x",
+  npmDshRequires: '{"engines":{"dsh":"^0.2.0"}}',
 };
 
 test("mergeNpmProbe：拿到了就用新结果，不带 keep", () => {
@@ -697,6 +699,7 @@ test("mergeNpmProbe：registry 限流时安装证据整组沿用上一轮", () =
     npmRepoBacklink: true,
     npmDesktopInstallable: true,
     npmRepoDirectory: "packages/x",
+    npmDshRequires: '{"engines":{"dsh":"^0.2.0"}}',
   });
 });
 
@@ -710,6 +713,7 @@ test("mergeNpmProbe：从没探过的仓库限流，keep 是全空而不是 true
     npmRepoBacklink: false,
     npmDesktopInstallable: false,
     npmRepoDirectory: null,
+    npmDshRequires: null,
   });
 });
 
@@ -832,4 +836,17 @@ test("pickBundleSubpackage：优先非 private，再优先包名沾仓库名，�
   // 顺序打乱后结果不变
   const shuffled = pickBundleSubpackage([...candidates].reverse(), "icodesign/orbis");
   assert.equal(shuffled.path, "packages/orbis-remote-dsh");
+});
+
+test("npmDshRequires：只摘 engines.dsh 与 DSH peer，没有版本文档是未知", () => {
+  assert.equal(npmDshRequires(null), null);
+  assert.equal(npmDshRequires({ name: "x", engines: { node: ">=20" }, peerDependencies: { react: "^19" } }), "{}");
+  assert.equal(
+    npmDshRequires({
+      engines: { node: ">=20", dsh: "^0.2.0" },
+      peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*", "@deepseek-ai/dshx": "1", "@deepseek-ai/cordis": "^4", "@deepseek-ai/dsh-bad": 1 },
+    }),
+    JSON.stringify({ engines: { dsh: "^0.2.0" }, peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*" } }),
+  );
+  assert.equal(npmDshRequires({ engines: { dsh: "x".repeat(3000) } }), null);
 });

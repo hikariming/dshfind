@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { assertDshIndex, buildDshIndex } from "./dsh-index.mjs";
+import { assertDshIndex, buildDshIndex, dshRange } from "./dsh-index.mjs";
 
 const row = (over = {}) => ({
   full_name: "bowenliang123/dsh-context",
@@ -81,4 +81,47 @@ test("omits invalid optional fields instead of emitting them", () => {
   assert.equal("repository" in p, false);
   assert.equal("category" in p.metadata, false);
   assert.equal(p.versions[0].publishTimestamp, 1792195200);
+});
+
+const peers = (peerDependencies) => ({ peerDependencies });
+
+test("dshRange follows the upstream generator rules", () => {
+  // 自己的 engines.dsh 说了算，peer 不看
+  assert.equal(dshRange({ engines: { dsh: " ^0.2.0 " }, ...peers({ "@deepseek-ai/dsh": "^0.1.0" }) }), "^0.2.0");
+  // 单个 peer 照原样写；非 DSH 包、workspace:* 与 * 不构成约束
+  assert.equal(dshRange(peers({ "@deepseek-ai/dsh-plugin": "^0.2.0-alpha.1", "@deepseek-ai/cordis": "^4", "@deepseek-ai/dshx": "^9" })), "^0.2.0-alpha.1");
+  assert.equal(dshRange(peers({ "@deepseek-ai/dsh": "workspace:*", "@deepseek-ai/dsh-a": "*" })), undefined);
+  assert.equal(dshRange({}), undefined);
+  // 相同范围去重；不同范围取交集，无解的 || 分支丢掉
+  assert.equal(dshRange(peers({ "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-a": "^0.2.0" })), "^0.2.0");
+  assert.equal(dshRange(peers({ "@deepseek-ai/dsh": ">=0.1.0 <0.3.0", "@deepseek-ai/dsh-a": "^0.2.1 || ^0.5.0" })), ">=0.1.0 <0.3.0 >=0.2.1 <0.3.0-0");
+  // 任何版本都装不上
+  for (const bad of [
+    { engines: { dsh: "" } },
+    { engines: { dsh: "workspace:*" } },
+    { engines: { dsh: "not a range" } },
+    peers({ "@deepseek-ai/dsh": "workspace:1.0.0" }),
+    peers({ "@deepseek-ai/dsh": "^0.1.0", "@deepseek-ai/dsh-a": "^0.2.0" }),
+  ]) {
+    assert.ok(dshRange(bad) instanceof Error, JSON.stringify(bad));
+  }
+});
+
+test("writes engines.dsh from npm_dsh_requires and drops never-installable versions", () => {
+  const index = buildDshIndex([
+    row({ npm_dsh_requires: JSON.stringify(peers({ "@deepseek-ai/dsh": "^0.2.0" })) }),
+    row({ pkg_name: "no-requirement", npm_dsh_requires: "{}" }),
+    row({ pkg_name: "not-probed-yet", npm_dsh_requires: null }),
+    row({ pkg_name: "garbled", npm_dsh_requires: "{oops" }),
+    row({ pkg_name: "never-installable", npm_dsh_requires: JSON.stringify({ engines: { dsh: "workspace:^" } }) }),
+  ]);
+  assertDshIndex(index);
+  assert.deepEqual(index.plugins.map((p) => [p.name, p.versions[0].engines]), [
+    ["dsh-context", { dsh: "^0.2.0" }],
+    ["no-requirement", undefined],
+    ["not-probed-yet", undefined],
+    ["garbled", undefined],
+  ]);
+  index.plugins[0].versions[0].engines.dsh = "workspace:*";
+  assert.throws(() => assertDshIndex(index), /engines\.dsh/);
 });

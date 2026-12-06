@@ -91,6 +91,7 @@ const GROUPS = [
       "npm_latest_version",
       "npm_index_prerelease",
       "npm_repo_directory",
+      "npm_dsh_requires",
       "npm_repo_backlink",
       "npm_desktop_installable",
       "install_kind",

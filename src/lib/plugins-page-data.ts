@@ -12,14 +12,7 @@ export interface PluginsPageData {
 // Public, immutable build data. This module intentionally has no database import
 // or database fallback: even cache bypasses must cost zero D1 reads.
 const data: PluginsPageData = {
-  plugins: realPlugins.map(({ install: _install, ...plugin }) => ({
-    ...plugin,
-    ...(plugin.downloads ? { downloads: {
-      channel: plugin.downloads.channel,
-      total: plugin.downloads.total,
-      ...(plugin.downloads.note ? { note: plugin.downloads.note } : {}),
-    } } : {}),
-  })),
+  plugins: realPlugins,
   languages: pluginLanguages,
   authorCount: pluginAuthorCount,
   i18nDescriptions: pluginDescriptions,

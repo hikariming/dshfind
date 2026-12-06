@@ -12,10 +12,7 @@ export default defineConfig([
     "workers/api-edge/.wrangler/**",
     "**/.cloudflare/**",
     "apps/**",
-    // gen:data 的生成物（plugins-real.ts 十几 MB，lint 它只会吃光内存）
-    "src/lib/plugins-real.ts",
-    "src/lib/plugin-i18n.ts",
-    "src/lib/home-picks.ts",
+    // gen:data 的生成物（插件快照已是 .json 数据文件，不在 lint 范围内）
     "src/lib/docs-manifest.ts",
     "src/lib/lessons-manifest.ts",
   ]),

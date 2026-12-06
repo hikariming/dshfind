@@ -38,6 +38,7 @@ import {
   manifestFacts,
   mergeManifestProbe,
   mergeNpmProbe,
+  npmDshRequires,
   npmIndexPrerelease,
   npmRepoBacklink,
   npmRepoSubdirectory,
@@ -435,6 +436,10 @@ async function probe(fullName, previous) {
     npmRepoDirectory:
       npm.published && backlink && (npmLatestVersion || indexPrerelease)
         ? npmRepoSubdirectory(npm.latestDoc) : null,
+    // 采信版本对 DSH 版本的要求：DSH 索引源据此写 engines.dsh。
+    npmDshRequires:
+      npm.published && backlink && (npmLatestVersion || indexPrerelease)
+        ? npmDshRequires(npm.latestDoc) : null,
   };
   return {
     // 三个来源任一没问出结果，这轮就不算完整：探测时间不刷新，下轮立刻重探。
@@ -481,6 +486,7 @@ for (const sql of [
   `ALTER TABLE plugins ADD COLUMN npm_repo_backlink INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE plugins ADD COLUMN npm_desktop_installable INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE plugins ADD COLUMN npm_repo_directory TEXT`,
+  `ALTER TABLE plugins ADD COLUMN npm_dsh_requires TEXT`,
 ]) {
   try {
     await client.execute(sql);
@@ -494,7 +500,7 @@ let sql = `SELECT full_name, pkg_name, pkg_version, pkg_private, has_bundle, has
                   release_tgz_url, release_tag, release_prerelease, release_asset_name,
                   release_asset_size, release_asset_digest, release_etag, install_probed_at,
                   npm_latest_version, npm_index_prerelease, npm_repo_backlink, npm_desktop_installable,
-                  npm_repo_directory
+                  npm_repo_directory, npm_dsh_requires
            FROM plugins WHERE is_present = 1 AND is_offtopic = 0`;
 const args = [];
 if (only.length) {
@@ -564,6 +570,7 @@ async function probeRow(r) {
     npmRepoBacklink: Boolean(r.npm_repo_backlink),
     npmDesktopInstallable: Boolean(r.npm_desktop_installable),
     npmRepoDirectory: r.npm_repo_directory == null ? null : String(r.npm_repo_directory),
+    npmDshRequires: r.npm_dsh_requires == null ? null : String(r.npm_dsh_requires),
   };
   // 到点之后不再发起任何新的网络探测，原样返回上一轮事实。
   // complete 必须区分开：rederive 是「没联网但结论有效」，到点跳过是「这轮没问到」
@@ -705,7 +712,7 @@ const stmts = part.map(({ fullName, facts, derived, probedAt, complete }) => ({
           release_asset_name = ?, release_asset_size = ?, release_asset_digest = ?,
           release_etag = ?,
           npm_latest_version = ?, npm_index_prerelease = ?, npm_repo_backlink = ?, npm_desktop_installable = ?,
-          npm_repo_directory = ?,
+          npm_repo_directory = ?, npm_dsh_requires = ?,
           install_kind = ?, install_cmd_auto = ?, install_source = ?, install_probed_at = ?,
           is_plugin = CASE WHEN is_plugin_manual = 1 THEN is_plugin ELSE COALESCE(?, is_plugin) END
         WHERE full_name = ?`,
@@ -731,6 +738,7 @@ const stmts = part.map(({ fullName, facts, derived, probedAt, complete }) => ({
     facts.npmRepoBacklink ? 1 : 0,
     facts.npmDesktopInstallable ? 1 : 0,
     facts.npmRepoDirectory ?? null,
+    facts.npmDshRequires ?? null,
     derived.kind,
     derived.cmd,
     derived.source,

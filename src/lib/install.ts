@@ -19,29 +19,6 @@ export type InstallKind =
   | "not-installable";
 
 /**
- * 构建期快照里的安装方式。
- *
- * 为什么要有它：详情页首选实时读 D1，但 generateStaticParams 预渲染的头部
- * 24 个页面跑在**没有 D1 凭据的构建环境**里，只能走 realPlugins 兜底。
- * 不进快照的字段在那 24 个页面上永远是空的——也就是全站最热门的那批插件，
- * 详情页反而只写着「请查看仓库 README」，而它们的 README 里写的正是这条命令。
- *
- * 只带有话可说的行：not-installable 且没有包名的仓库整个字段省略，
- * 不写 null 进另外几千行去撑大生成物。
- */
-export interface InstallSnapshot {
-  kind: InstallKind;
-  /** 推导出的命令；not-installable 时没有。build-required 是多行。 */
-  cmd?: string;
-  /** package.json 里的包名；用于区分「没有 manifest」和「有包但不是组合包」。 */
-  pkgName?: string;
-  /** package.json 里的精确版本号。 */
-  pkgVersion?: string;
-  /** npm 上的 dist-tags.latest；npm 装法下这才是命令实际会装到的版本。 */
-  npmVersion?: string;
-}
-
-/**
  * 标在安装命令旁边的版本号：这条命令实际会装到的那个。
  *
  * npm 装法看 npm 的 dist-tags.latest，其余装法看仓库 package.json。
