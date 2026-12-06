@@ -15,7 +15,6 @@ import { realPlugins } from "@/lib/plugins-real";
 import { languageAlternates, localeUrl } from "@/lib/site";
 import {
   buildThreads,
-  renderSitemapIndexFor,
   renderUrlset,
   shardUrl,
   XML_HEADERS,
@@ -78,9 +77,6 @@ const newestPluginPush = realPlugins.reduce(
   "",
 );
 
-/** 进 sitemap 的帖子上限。超出的靠站内链接被发现，不让分片无限膨胀。 */
-
-
 // 收录口径见 plugin-indexing.ts：详情页按同一规则输出 noindex，两边不一致会让 sitemap 里全是 noindex 页
 const indexablePlugins = realPlugins.filter((p) =>
   isIndexablePlugin({
@@ -108,11 +104,6 @@ export function shardIds(): string[] {
     "threads",
     ...Array.from({ length: pluginShardCount() }, (_, i) => `plugins-${i}`),
   ];
-}
-
-/** 帖子分片要每小时刷新（BBS 发的 SEO 文章不该等下次部署才进 sitemap）。 */
-export function shardRevalidate(id: string): number {
-  return id === "threads" ? 3600 : 86400;
 }
 
 function forAllLocales(
@@ -248,13 +239,15 @@ async function buildHubs(): Promise<SitemapEntry[]> {
 
 async function buildAllIndex(): Promise<SitemapEntry[]> {
   const out: SitemapEntry[] = [];
+  const lastModified = laterOf(newestPluginPush, TEMPLATE_REVISION);
+  const pageCount = allIndexPageCount();
   // 全量索引本身没什么排名价值，收录是为了让爬虫沿着它走到长尾详情页
-  for (let p = 1; p <= allIndexPageCount(); p++) {
+  for (let p = 1; p <= pageCount; p++) {
     out.push(
       ...forAllLocales(`/plugins/all/${p}`, {
         priority: 0.4,
         changeFrequency: "weekly",
-        lastModified: laterOf(newestPluginPush, TEMPLATE_REVISION),
+        lastModified,
       }),
     );
   }
@@ -346,7 +339,3 @@ export async function buildShard(id: string): Promise<SitemapEntry[] | null> {
   return null;
 }
 
-
-export function renderSitemapIndex(lastModified: string): string {
-  return renderSitemapIndexFor(shardIds(), lastModified);
-}

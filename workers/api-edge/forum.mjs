@@ -205,17 +205,20 @@ async function voteCounts(env, fullName) {
 }
 
 async function pluginDiscussion(env, fullName) {
-  const { up, down } = await voteCounts(env, fullName);
-  const res = await env.DB.prepare(
-    `SELECT p.id, p.body_md, p.kind, p.author_login, p.author_name, p.author_avatar, p.created_at
-       FROM forum_posts p
-       JOIN forum_threads t ON t.id = p.thread_id
-      WHERE t.plugin_full_name = ? AND t.deleted_at IS NULL AND p.deleted_at IS NULL
-      ORDER BY p.created_at ASC, p.id ASC
-      LIMIT ?`,
-  )
-    .bind(fullName, DISCUSSION_COMMENT_LIMIT)
-    .all();
+  // 票数与评论两条查询互不依赖，并行发出
+  const [{ up, down }, res] = await Promise.all([
+    voteCounts(env, fullName),
+    env.DB.prepare(
+      `SELECT p.id, p.body_md, p.kind, p.author_login, p.author_name, p.author_avatar, p.created_at
+         FROM forum_posts p
+         JOIN forum_threads t ON t.id = p.thread_id
+        WHERE t.plugin_full_name = ? AND t.deleted_at IS NULL AND p.deleted_at IS NULL
+        ORDER BY p.created_at ASC, p.id ASC
+        LIMIT ?`,
+    )
+      .bind(fullName, DISCUSSION_COMMENT_LIMIT)
+      .all(),
+  ]);
   return {
     full_name: fullName,
     up,

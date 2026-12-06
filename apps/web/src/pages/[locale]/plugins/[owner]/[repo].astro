@@ -19,7 +19,7 @@ import Breadcrumb from "~/components/Breadcrumb.astro";
 import PluginCardList from "~/components/PluginCardList.astro";
 import PluginDiscussion, { type DiscussionLabels } from "~/components/PluginDiscussion";
 import ScoreBadge from "~/components/ScoreBadge.astro";
-import { getPluginDetail, getPluginReadme, getRelatedCards, getSidecar, notFoundResponse } from "~/detail/data";
+import { getPluginPage, notFoundResponse } from "~/detail/data";
 import Base from "~/layouts/Base.astro";
 import { translator } from "~/i18n";
 
@@ -35,16 +35,15 @@ if (`${owner}/${repo}`.toLowerCase() === "liguobao/deepseek-harness-remote") {
   return Astro.redirect(`/${locale}/plugins/liguobao/ds-harness-remote`, 302);
 }
 
-const plugin = await getPluginDetail(`${owner}/${repo}`);
-if (!plugin) {
+const page = await getPluginPage(`${owner}/${repo}`, locale, Astro.url);
+if (!page) {
   // 改过名的旧地址 301 到新名（外部索引与作者 README 还攥着旧链接）
   const moved = renamedTo(`${owner}/${repo}`);
   if (moved) return Astro.redirect(`/${locale}/plugins/${moved}`, 301);
   return notFoundResponse(Astro.url, locale);
 }
 
-const [readme, sidecar] = await Promise.all([getPluginReadme(plugin.fullName), getSidecar(plugin.fullName, Astro.url)]);
-const related = await getRelatedCards(sidecar.r, locale);
+const { plugin, readme, sidecar, related } = page;
 
 const live = plugin.i18n[locale];
 const intro = live?.intro;

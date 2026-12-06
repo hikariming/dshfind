@@ -231,20 +231,25 @@ async function fetchRepos() {
   // 同名仓库可能来自不同作者，用 full_name 去重；切片边界重叠也靠这里兜底
   const seen = new Set();
   const deduped = all.filter((r) => !seen.has(r.full_name) && seen.add(r.full_name));
+  // 已收下的仓库名（小写）：下面两份补抓名单按它判重，不必每个名字都线性扫一遍全量列表
+  const seenLower = new Set(deduped.map((r) => r.full_name.toLowerCase()));
+  const keep = (repo) => {
+    deduped.push(repo);
+    seen.add(repo.full_name);
+    seenLower.add(repo.full_name.toLowerCase());
+  };
   // 手动收录：topic 搜索之外逐仓库补抓；进了 repos 列表就同样参与快照与软删保护
   for (const full of MANUAL_REPOS) {
-    if (deduped.some((r) => r.full_name.toLowerCase() === full.toLowerCase())) continue;
+    if (seenLower.has(full.toLowerCase())) continue;
     const res = await gh(`/repos/${full}`);
     if (!res.ok) {
       console.warn(`  ⚠️ 手动收录 ${full} 抓取失败（${res.status}），本轮跳过`);
       continue;
     }
-    deduped.push(await res.json());
+    keep(await res.json());
   }
   // npm 发现名单：已入库的全抓，新的限量补
-  const names = npmDiscoveredRepos().filter(
-    (n) => !deduped.some((r) => r.full_name.toLowerCase() === n.toLowerCase()),
-  );
+  const names = npmDiscoveredRepos().filter((n) => !seenLower.has(n.toLowerCase()));
   if (names.length) {
     const known = new Set(
       (await client.execute("SELECT lower(full_name) AS f FROM plugins")).rows.map((r) => r.f),
@@ -257,8 +262,9 @@ async function fetchRepos() {
     );
     console.log(`  npm 发现名单：已入库 ${have.length} 个，本轮候选 ${fresh.length}（共 ${names.length - have.length} 个未入库，成功 ${NPM_NEW_PER_RUN} 个即停）`);
     let added = 0;
+    const haveSet = new Set(have);
     for (const full of [...have, ...fresh]) {
-      if (!have.includes(full) && added >= NPM_NEW_PER_RUN) break;
+      if (!haveSet.has(full) && added >= NPM_NEW_PER_RUN) break;
       const res = await gh(`/repos/${full}`);
       if (!res.ok) {
         console.warn(`  ⚠️ npm 发现 ${full} 抓取失败（${res.status}），本轮跳过`);
@@ -266,9 +272,9 @@ async function fetchRepos() {
       }
       const repo = await res.json();
       // 改名/转移后 API 会重定向到新名，别重复入库
-      if (!deduped.some((r) => r.full_name === repo.full_name)) {
-        deduped.push(repo);
-        if (!have.includes(full)) added++;
+      if (!seen.has(repo.full_name)) {
+        keep(repo);
+        if (!haveSet.has(full)) added++;
       }
     }
   }

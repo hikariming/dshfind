@@ -81,5 +81,4 @@ export const courses: Course[] = learnChapters.map((chapter) => {
     gradient: meta.gradient,
   };
 });
-
 export const featuredCourse = courses.find((c) => c.featured)!;

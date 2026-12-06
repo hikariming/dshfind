@@ -95,6 +95,12 @@ interface HubIndex {
   byLanguage: Map<string, RealPlugin[]>;
   byTag: Map<string, RealPlugin[]>;
   byFullName: Map<string, RealPlugin>;
+  /** 插件在 indexable 里的行号（featured 优先、star 降序），「相关插件」同分时的稳定次序 */
+  rank: Map<RealPlugin, number>;
+  /** 插件的语言 slug（无语言或 slug 为空的不登记） */
+  langSlug: Map<RealPlugin, string>;
+  /** 开了 hub 页的标签 slug */
+  tagSlugs: Set<string>;
 }
 
 let cached: HubIndex | null = null;
@@ -113,6 +119,8 @@ function index(): HubIndex {
   // slug → 原始名，用于展示（语言/标签的大小写按数据里第一次出现的为准）
   const languageNames = new Map<string, string>();
   const tagNames = new Map<string, string>();
+  const rank = new Map<RealPlugin, number>();
+  const langSlug = new Map<RealPlugin, string>();
 
   const push = (m: Map<string, RealPlugin[]>, key: string, p: RealPlugin) => {
     const list = m.get(key);
@@ -123,10 +131,12 @@ function index(): HubIndex {
   // realPlugins 行序已经是 featured 优先、star 降序，顺序遍历即得确定性排序
   for (const p of indexable) {
     byFullName.set(p.fullName, p);
+    rank.set(p, rank.size);
     if (p.category) push(byCategory, p.category, p);
     if (p.language) {
       const slug = languageSlug(p.language);
       if (slug) {
+        langSlug.set(p, slug);
         if (!languageNames.has(slug)) languageNames.set(slug, p.language);
         push(byLanguage, slug, p);
       }
@@ -171,6 +181,9 @@ function index(): HubIndex {
     byLanguage,
     byTag,
     byFullName,
+    rank,
+    langSlug,
+    tagSlugs: new Set(tags.map((t) => t.slug)),
   };
   return cached;
 }
@@ -267,11 +280,10 @@ export function relatedPlugins(
   if (!self) return [];
 
   const selfTags = new Set(self.tags.map(tagSlug).filter(Boolean));
-  const scores = new Map<string, number>();
+  const scores = new Map<RealPlugin, number>();
 
   const bump = (p: RealPlugin, by: number) => {
-    if (p.fullName === fullName) return;
-    scores.set(p.fullName, (scores.get(p.fullName) ?? 0) + by);
+    if (p !== self) scores.set(p, (scores.get(p) ?? 0) + by);
   };
 
   if (self.category) {
@@ -280,35 +292,23 @@ export function relatedPlugins(
   for (const slug of selfTags) {
     for (const p of idx.byTag.get(slug) ?? []) bump(p, 2);
   }
-  if (self.language) {
-    const slug = languageSlug(self.language);
-    if (slug) for (const p of idx.byLanguage.get(slug) ?? []) bump(p, 1);
+
+  // 仅同语言（+1）不足以称为「相关」，所以语言分只加给已经靠分类/标签入围的候选——
+  // 不必为此把同语言的上万个插件全扫一遍再丢掉
+  const selfLang = idx.langSlug.get(self);
+  const candidates: [RealPlugin, number][] = [];
+  for (const [p, s] of scores) {
+    candidates.push([p, selfLang !== undefined && idx.langSlug.get(p) === selfLang ? s + 1 : s]);
   }
+  // 分数降序，同分按 indexable 的行序
+  candidates.sort((a, b) => b[1] - a[1] || idx.rank.get(a[0])! - idx.rank.get(b[0])!);
 
-  // 只按分数排序，同分靠 indexable 的稳定行序决定先后
-  const candidates = [...scores.entries()]
-    .filter(([, s]) => s > 1) // 仅同语言（+1）不足以称为「相关」
-    .sort((a, b) => b[1] - a[1]);
-
-  const rank = new Map<string, number>();
-  indexable.forEach((p, i) => rank.set(p.fullName, i));
-  candidates.sort((a, b) => {
-    if (b[1] !== a[1]) return b[1] - a[1];
-    return (rank.get(a[0]) ?? 0) - (rank.get(b[0]) ?? 0);
-  });
-
-  const out: HubPlugin[] = [];
-  for (const [name] of candidates) {
-    const p = idx.byFullName.get(name);
-    if (p) out.push(toHubPlugin(p));
-    if (out.length >= limit) break;
-  }
-  return out;
+  return candidates.slice(0, limit).map(([p]) => toHubPlugin(p));
 }
 
 /** 某插件在站内有 hub 页的标签（用于详情页把标签链到站内而不是 GitHub）。 */
 export function internalTagSlugs(tags: string[]): Set<string> {
-  const known = new Set(index().tags.map((t) => t.slug));
+  const known = index().tagSlugs;
   const out = new Set<string>();
   for (const tag of tags) {
     const slug = tagSlug(tag);

@@ -25,11 +25,3 @@ export function languageAlternates(path = ""): Record<string, string> {
   languages["x-default"] = localeUrl(defaultLocale, path);
   return languages;
 }
-
-/** 页面 metadata.alternates：canonical 指向当前语言版本 + 全语言 hreflang。 */
-export function pageAlternates(locale: Locale, path = "") {
-  return {
-    canonical: localeUrl(locale, path),
-    languages: languageAlternates(path),
-  };
-}

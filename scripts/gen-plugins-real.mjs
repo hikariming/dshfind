@@ -147,10 +147,13 @@ const line = (p) =>
   }${installLiteral(p.install)} },`;
 
 const owners = new Set(plugins.map((p) => p.owner));
-const languages = [...new Set(plugins.map((p) => p.language).filter(Boolean))]
-  .map((lang) => ({ lang, n: plugins.filter((p) => p.language === lang).length }))
-  .sort((a, b) => b.n - a.n || a.lang.localeCompare(b.lang, "en"))
-  .map((x) => x.lang);
+const languageCounts = new Map();
+for (const p of plugins) {
+  if (p.language) languageCounts.set(p.language, (languageCounts.get(p.language) ?? 0) + 1);
+}
+const languages = [...languageCounts]
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en"))
+  .map(([lang]) => lang);
 
 // 单个几千行的数组字面量会让 TS 类型检查报 TS2590（union 过于复杂），
 // 按 1500 行分块、再拼装导出，规避编译器复杂度上限。

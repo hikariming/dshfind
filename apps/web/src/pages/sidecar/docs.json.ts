@@ -14,11 +14,13 @@ import type { DocsSidecar } from "~/detail/docs";
 export const GET: APIRoute = () => {
   const out: DocsSidecar = {};
   const keys = [...new Set(docManifest.map((d) => `${d.section}/${d.slug}`))];
-  for (const locale of locales) {
-    for (const key of keys) {
-      const i = key.indexOf("/");
-      const [section, slug] = [key.slice(0, i), key.slice(i + 1)];
-      const plugins = docRelatedPlugins(section, slug).map((p) => ({
+  for (const key of keys) {
+    const i = key.indexOf("/");
+    const [section, slug] = [key.slice(0, i), key.slice(i + 1)];
+    // 相关插件与语言无关，每篇文档只算一次；各语言只换描述译文
+    const related = docRelatedPlugins(section, slug);
+    for (const locale of locales) {
+      const plugins = related.map((p) => ({
         fullName: p.fullName,
         name: p.name,
         owner: p.owner,

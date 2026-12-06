@@ -35,14 +35,6 @@ export interface DownloadStats {
   status: string | null;
 }
 
-export const EMPTY_DOWNLOADS: DownloadStats = {
-  pkg: null,
-  npm: null,
-  mirror: null,
-  release: null,
-  status: null,
-};
-
 export type DownloadChannel = "npm" | "release" | "manual";
 
 export interface DownloadSummary {
@@ -64,20 +56,6 @@ export interface DownloadSnapshot {
   channel: DownloadChannel;
   total: number;
   note?: string | null;
-}
-
-/** 把快照形态提升成统一的摘要，供兜底路径使用。 */
-export function summaryFromSnapshot(
-  snapshot: DownloadSnapshot | null | undefined,
-): DownloadSummary | null {
-  return snapshot
-    ? {
-        channel: snapshot.channel,
-        total: snapshot.total,
-        breakdown: null,
-        note: snapshot.note ?? null,
-      }
-    : null;
 }
 
 /**

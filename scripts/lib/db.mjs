@@ -85,16 +85,6 @@ const toResultSet = (r) => ({
   columns: r.rows?.[0] ? Object.keys(r.rows[0]) : [],
 });
 
-/**
- * 直接对 D1 执行语句并返回行。历史上供一致性核对读 D1；现在 openDb 本身
- * 就是 D1，保留只为兼容旧引用。
- */
-export async function queryD1(stmts) {
-  const { url, token } = channelConfig();
-  const results = await sendChunk(url, token, stmts.map(normalizeStatement));
-  return results.map((r) => r.rows ?? []);
-}
-
 /** 打开 D1 客户端。读写接口与旧 @libsql/client 一致：execute / batch。 */
 export function openDb() {
   const { url, token } = channelConfig();

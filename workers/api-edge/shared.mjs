@@ -152,10 +152,14 @@ const getMeta = cached(async (env) => (await fetchAsset(env, "meta.json")).json(
 async function loadFullCatalog(env, meta) {
   const parts = meta.catalog_full_parts;
   if (!Array.isArray(parts)) return loadAudience(env, "catalog-full.ndjson");
+  // 分片互不依赖，并行拉取（冷启动时逐片串行等 I/O 没有意义）
+  const loaded = await Promise.all(
+    parts.map(async (_, i) => new Uint8Array(await (await fetchAsset(env, `catalog-full-${i}.ndjson`)).arrayBuffer())),
+  );
   const buf = new Uint8Array(parts.reduce((a, b) => a + b, 0));
   let at = 0;
   for (let i = 0; i < parts.length; i++) {
-    const part = new Uint8Array(await (await fetchAsset(env, `catalog-full-${i}.ndjson`)).arrayBuffer());
+    const part = loaded[i];
     if (part.length !== parts[i]) {
       throw new Error(`asset catalog-full-${i}.ndjson: ${part.length} bytes, meta says ${parts[i]}`);
     }

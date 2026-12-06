@@ -82,7 +82,16 @@ const fill = (tpl: string, vars: Record<string, string | number>) =>
 /** 只取日期部分——相对时间会在服务端与客户端算出不同结果，导致水合不一致 */
 const day = (iso: string) => (iso ? iso.slice(0, 10) : "-");
 
-const haystack = (p: PluginWithGrowth) => `${p.fullName} ${p.description} ${p.tags.join(" ")} ${p.language}`.toLowerCase();
+/** 搜索用的小写文本，每个插件只拼一次——否则每敲一个字都要给 3.7 万个插件重拼两遍（列表 + 计数牌） */
+const haystacks = new WeakMap<PluginWithGrowth, string>();
+const haystack = (p: PluginWithGrowth) => {
+  let h = haystacks.get(p);
+  if (h === undefined) {
+    h = `${p.fullName} ${p.description} ${p.tags.join(" ")} ${p.language}`.toLowerCase();
+    haystacks.set(p, h);
+  }
+  return h;
+};
 
 /** "all" 放行一切；其余等级要求已评分，未评分的插件在选中任意等级后自动出局 */
 const matchesGrade = (p: PluginWithGrowth, grade: string) =>

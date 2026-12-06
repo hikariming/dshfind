@@ -13,11 +13,19 @@ import { SHARDS, shardOf, type SidecarShard } from "~/detail/sidecar";
 export const getStaticPaths = (() =>
   Array.from({ length: SHARDS }, (_, i) => ({ params: { shard: String(i).padStart(2, "0") } }))) satisfies GetStaticPaths;
 
+/** 全量快照按片分组，只算一次——否则 64 片各自把 3.7 万个插件重新哈希一遍 */
+let groups: (typeof realPlugins)[] | null = null;
+function pluginsOfShard(n: number) {
+  if (!groups) {
+    groups = Array.from({ length: SHARDS }, () => []);
+    for (const p of realPlugins) groups[shardOf(p.fullName)].push(p);
+  }
+  return groups[n] ?? [];
+}
+
 export const GET: APIRoute = ({ params }) => {
-  const n = Number(params.shard);
   const shard: SidecarShard = {};
-  for (const p of realPlugins) {
-    if (shardOf(p.fullName) !== n) continue;
+  for (const p of pluginsOfShard(Number(params.shard))) {
     const tags = internalTagSlugs(p.tags);
     const curated = getPluginEditorial(p.fullName)?.installCmd;
     shard[p.fullName.toLowerCase()] = {

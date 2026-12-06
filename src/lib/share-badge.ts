@@ -168,10 +168,6 @@ export function allChips(p: BadgeInput, locale: BadgeLocale): Highlight[] {
   return chips;
 }
 
-export function subtitleFor(locale: BadgeLocale): string {
-  return L.plugin[locale];
-}
-
 export function footerFor(locale: BadgeLocale): string {
   return L.onDshfind[locale];
 }

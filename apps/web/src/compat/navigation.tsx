@@ -29,10 +29,6 @@ export function useRouter() {
   };
 }
 
-export function usePathname(): string {
-  return typeof window === "undefined" ? "/" : window.location.pathname.replace(LOCALE_PREFIX, "/");
-}
-
 /** 服务端渲染时没有查询串；浏览器水合后按真实 URL 重新渲染 */
 export function useSearchParams(): URLSearchParams {
   return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);

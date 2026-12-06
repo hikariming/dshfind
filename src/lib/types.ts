@@ -36,33 +36,6 @@ export interface Course {
   gradient: string;
 }
 
-/**
- * 排行榜上的一名贡献者。
- * 全部字段来自 dsh-external/dsh-club 的每日快照，积分口径与该站的「综合积分榜」一致；
- * `initial` / `color` 只是头像加载失败时的兜底展示，不是数据。
- */
-export interface RankingUser {
-  id: string;
-  login: string;
-  name: string;
-  avatarUrl: string;
-  /** 头衔：卷王 / 卷神 / 卷师 / 卷民 / 潜水员。 */
-  title: string;
-  points: number;
-  contributions: number;
-  plugins: number;
-  stars: number;
-  repos: number;
-  followers: number;
-  rank: number;
-  /** 相对上一个快照的名次变化，正=上升；新入榜为 null。 */
-  rankDelta: number | null;
-  badges: string[];
-  initial: string;
-  color: string;
-  trend: "up" | "down" | "flat";
-}
-
 export interface LearnChapterItem {
   id: string;
   label: string;

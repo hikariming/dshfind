@@ -36,7 +36,11 @@ export async function query(sql: string, ...args: unknown[]): Promise<Row[]> {
 /** 单插件详情；未收录 / 已隐藏返回 null。读库失败直接抛（交给路由器回落）。 */
 export async function getPluginDetail(fullName: string): Promise<PluginDetail | null> {
   const r = (await query(PLUGIN_DETAIL_SQL, fullName))[0];
-  if (!r) return null;
+  return r ? detailFromRow(r) : null;
+}
+
+/** 主行之外的两条查询（译文、增长快照）并行取回，组装成详情 */
+async function detailFromRow(r: Row): Promise<PluginDetail> {
   const name = String(r.full_name);
 
   const [i18nRows, snaps] = await Promise.all([
@@ -59,7 +63,7 @@ export async function getPluginDetail(fullName: string): Promise<PluginDetail | 
   if (snaps.length >= 2) {
     const latest = snaps[snaps.length - 1];
     const cutoff = new Date(Date.parse(String(latest.snapshot_date)) - 7 * 86400_000).toISOString().slice(0, 10);
-    const base = [...snaps].reverse().find((s) => String(s.snapshot_date) <= cutoff) ?? snaps[0];
+    const base = snaps.findLast((s) => String(s.snapshot_date) <= cutoff) ?? snaps[0];
     starGrowth = Number(r.stars ?? 0) - Number(base.stars ?? 0);
     if (r.contributors != null && base.contributors != null) {
       contributorGrowth = Number(r.contributors) - Number(base.contributors);
@@ -178,6 +182,24 @@ export interface RelatedCard {
   stars: number;
   score: number | null;
   language: string;
+}
+
+/**
+ * 详情页一次渲染要的全部数据。主行查到之后，其余查询（译文、增长快照、README、相关插件卡片）
+ * 互不依赖，一轮并行取回——串行的话每次缓存未命中要多等两轮 D1 往返。
+ * 旁车分片按小写名取，不必等主行，和主行查询同时出发。
+ */
+export async function getPluginPage(fullName: string, locale: string, base: URL) {
+  const sidecarPending = getSidecar(fullName, base);
+  const r = (await query(PLUGIN_DETAIL_SQL, fullName))[0];
+  if (!r) return null;
+  const name = String(r.full_name);
+  const [plugin, readme, [sidecar, related]] = await Promise.all([
+    detailFromRow(r),
+    getPluginReadme(name),
+    sidecarPending.then(async (s) => [s, await getRelatedCards(s.r, locale)] as const),
+  ]);
+  return { plugin, readme, sidecar, related };
 }
 
 export async function getRelatedCards(names: string[], locale: string): Promise<RelatedCard[]> {
