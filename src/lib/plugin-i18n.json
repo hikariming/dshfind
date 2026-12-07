@@ -2840,8 +2840,7 @@
      "Apache-2.0，来源归属逐文件可查",
      "安装注意事项写得坦诚细致"
     ]
-   },
-   "installCmd": "npx -y @deepseek-ai/dsh plugin --profile tui add @huiliyi37/dsh-tianshu-tui"
+   }
   },
   "hust-open-atom-club/oh-dsh": {
    "intro": {
