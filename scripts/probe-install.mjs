@@ -41,11 +41,13 @@ import {
   npmDshRequires,
   npmIndexPrerelease,
   npmRepoBacklink,
+  npmRepoForeign,
   npmRepoSubdirectory,
   pickBundleSubpackage,
   readmeInstallHint,
   retryableStatus,
   sortWorkspaceExpansions,
+  treeSubpackageDirs,
   workspaceGlobsFromManifest,
   workspaceGlobsFromPnpmYaml,
 } from "./lib/install.mjs";
@@ -175,8 +177,13 @@ async function tryFetch(url, init, attempts = 3) {
  * subdir 记录子目录供 README / 构建产物探测拼路径。发现过程问不出结果
  * （目录列表或子清单抓取失败）时整体按 unknown 处理——宁可下轮重探，
  * 也不把「没翻到」写成「确认没有」。
+ *
+ * workspace 也翻不到时，deep=true 再用 git trees API 扫一遍整棵树（一次 API 请求），
+ * 兜住不进 workspaces 的子目录插件（examples/、plugin/、dsh/……）。只在首次探测、
+ * 上次探测后有 push、上轮已确认是组合包或点名探测时扫——每周 stale 重探几万个
+ * 没动过的非插件仓库时都扫一遍，Actions 1000 次/时的配额扛不住。
  */
-async function fetchManifest(fullName) {
+async function fetchManifest(fullName, { deep = false } = {}) {
   const res = await tryFetch(
     `https://raw.githubusercontent.com/${fullName}/HEAD/package.json`,
   );
@@ -206,7 +213,9 @@ async function fetchManifest(fullName) {
       }
     }
   }
-  if (!globs.length) return { outcome: "ok", pkg: root, subdir: null };
+  const rootResult = { outcome: "ok", pkg: root, subdir: null };
+  const fallback = () => (deep && !rootIsPrivateShell ? scanTreeForBundle(fullName, rootResult) : rootResult);
+  if (!globs.length) return fallback();
 
   const expanded = sortWorkspaceExpansions(
     globs.map(expandableWorkspaceGlob).filter(Boolean),
@@ -247,9 +256,42 @@ async function fetchManifest(fullName) {
   }
   const winner = pickBundleSubpackage(candidates, fullName);
   // 私有壳只让位给可发布的子包；子包也是 private 就维持原判（用根）。
-  return winner && !(rootIsPrivateShell && winner.pkg.private === true)
-    ? { outcome: "ok", pkg: winner.pkg, subdir: winner.path }
-    : { outcome: "ok", pkg: root, subdir: null };
+  if (winner && !(rootIsPrivateShell && winner.pkg.private === true)) {
+    return { outcome: "ok", pkg: winner.pkg, subdir: winner.path };
+  }
+  return fallback();
+}
+
+/**
+ * 整棵树里找带 dsh.bundle 的子包。树抓不到（限流/5xx）按 unknown，下轮重探；
+ * 确实没有就原样返回根清单的结论。
+ */
+async function scanTreeForBundle(fullName, rootResult) {
+  const res = await tryFetch(`https://api.github.com/repos/${fullName}/git/trees/HEAD?recursive=1`, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  const outcome = fetchOutcome(res);
+  if (outcome === "absent") return rootResult; // 空仓库 / 没有 HEAD
+  if (outcome !== "ok") return { outcome: "unknown", pkg: null, subdir: null };
+  let dirs;
+  try {
+    dirs = treeSubpackageDirs((await res.json())?.tree);
+  } catch {
+    return { outcome: "unknown", pkg: null, subdir: null };
+  }
+  if (!dirs.length) return rootResult;
+  const candidates = [];
+  for (let i = 0; i < dirs.length; i += 6) {
+    const part = await Promise.all(dirs.slice(i, i + 6).map((d) => fetchSubManifest(fullName, d)));
+    if (part.some((p) => p.status === "unknown")) return { outcome: "unknown", pkg: null, subdir: null };
+    candidates.push(...part.flatMap((p) => (p.entry ? [p.entry] : [])));
+  }
+  const winner = pickBundleSubpackage(candidates, fullName);
+  return winner ? { outcome: "ok", pkg: winner.pkg, subdir: winner.path } : rootResult;
 }
 
 /**
@@ -366,9 +408,9 @@ async function fetchEntryCommitted(fullName, entryPath) {
   return Boolean(res?.ok);
 }
 
-async function probe(fullName, previous) {
+async function probe(fullName, previous, { deep = false } = {}) {
   const previousRelease = previous.release;
-  const fetched = await fetchManifest(fullName);
+  const fetched = await fetchManifest(fullName, { deep });
   const manifestProbe = mergeManifestProbe({
     outcome: fetched.outcome,
     facts: manifestFacts(fetched.pkg),
@@ -410,6 +452,11 @@ async function probe(fullName, previous) {
     npm.published = false;
   } else if (manifest.pkgPrivate) {
     manifest.pkgPrivate = false;
+  }
+  // 同名撞车：npm 上这个名字是别的作者的包（repository 指向别人的仓库）。
+  // 当成「没发布」处理，安装命令回落到 Release / git，不会把用户引去装别人的项目（#69、#54）。
+  if (npm.published && !npm.keep && npmRepoForeign(fullName, npm.repository)) {
+    npm.published = false;
   }
   const merged = mergeReleaseProbe({ manifest, npmPublished: npm.published, release, previousRelease });
   // 目录契约要的是 npm 上真实存在的精确稳定版本：prerelease / deprecated 都不采信
@@ -500,7 +547,7 @@ let sql = `SELECT full_name, pkg_name, pkg_version, pkg_private, has_bundle, has
                   release_tgz_url, release_tag, release_prerelease, release_asset_name,
                   release_asset_size, release_asset_digest, release_etag, install_probed_at,
                   npm_latest_version, npm_index_prerelease, npm_repo_backlink, npm_desktop_installable,
-                  npm_repo_directory, npm_dsh_requires
+                  npm_repo_directory, npm_dsh_requires, pushed_at
            FROM plugins WHERE is_present = 1 AND is_offtopic = 0`;
 const args = [];
 if (only.length) {
@@ -526,7 +573,9 @@ if (!only.length && minStars > 0) {
 if (!only.length && npmBundles) {
   sql += ` AND has_bundle = 1 AND npm_published = 1`;
 }
-sql += ` ORDER BY stars DESC`;
+// 从没探测过的行排最前：只按 star 排的话，0 star 的新插件永远落在几万行队尾，
+// 每轮 --deadline 到点都轮不到它们，要等一两周才进目录（#101、#88、#89、#93）。
+sql += ` ORDER BY (install_probed_at IS NULL) DESC, stars DESC`;
 
 const rows = (await client.execute({ sql, args })).rows;
 console.log(
@@ -587,11 +636,23 @@ async function probeRow(r) {
         },
         complete: rederive,
       }
-    : await probe(fullName, {
-        manifest: previousManifest,
-        npm: previousNpm,
-        release: previousRelease,
-      });
+    : await probe(
+        fullName,
+        {
+          manifest: previousManifest,
+          npm: previousNpm,
+          release: previousRelease,
+        },
+        {
+          // 整树扫描只给「可能有变化」的行：首次探测、上次探测后有 push、已知是组合包
+          // （子目录插件每轮都要重新找到它的子目录）、或点名探测。
+          deep:
+            only.length > 0 ||
+            r.install_probed_at == null ||
+            previousManifest.hasBundle ||
+            (r.pushed_at != null && String(r.pushed_at) > String(r.install_probed_at)),
+        },
+      );
   if (!rederive && ++done % 100 === 0) console.log(`  …${done}/${rows.length}`);
   return {
     fullName,

@@ -74,6 +74,14 @@ const MANUAL_REPOS = [
   // 插件本体在 monorepo 子目录 dsh-plugin/（pnpm-workspace.yaml 已声明），
   // npm 包 @cloudbase/dsh-plugin 带 dsh.bundle，probe-install 下探可识别。
   "TencentCloudBase/CloudBase-AI-Toolkit",
+  // 挂着 dsh-plugin topic 但一直没入库（#99、#59，2026-12-08 核实 API 仍 404）。
+  // 插件都在不进 workspaces 的子目录（examples/dsh-memory-plugin、adapters/dsh/plugin），
+  // 靠 probe-install 的整树扫描识别。
+  "volcengine/OpenViking",
+  "tinqiao-oss/engramory",
+  // GitHub 仓是 fork（parent Hakunm/dsh-workspace），仓库搜索默认排除 fork，topic 搜索抓不到（#97）；
+  // npm 包 dsh-remote-bridge 的 repository 回链本仓
+  "westanke/dsh-remote-bridge",
 ];
 
 /**

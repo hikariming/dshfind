@@ -182,6 +182,20 @@ export function npmRepoBacklink(fullName, repository) {
   return normalizeNpmRepository(repository) === fullName.toLowerCase();
 }
 
+/**
+ * npm 包的 repository 明确指向**另一个作者**的 GitHub 仓库：同名撞车（#69、#54）。
+ * 这种包不是本仓库发的，绝不能据此给出 `dsh plugin add <包名>`——那会把用户引去装别人的项目。
+ *
+ * 只按 owner 判：同一作者改名仓库后 npm 里还挂着旧仓库名很常见（GitHub 会重定向），
+ * 那不算撞车；repository 缺失或不是 GitHub 也说明不了什么，不判。
+ */
+export function npmRepoForeign(fullName, repository) {
+  if (typeof fullName !== "string") return false;
+  const normalized = normalizeNpmRepository(repository);
+  if (!normalized) return false;
+  return normalized.split("/")[0] !== fullName.toLowerCase().split("/")[0];
+}
+
 // format 1 可表示预发布版本。只采用发布者选为 latest 的版本文档。
 export function npmIndexPrerelease(pkgName, npm) {
   const { latestVersion, latestDoc } = npm;
@@ -262,22 +276,15 @@ export function mergeNpmProbe({ outcome, npm, previous }) {
 // ---------- 桌面端 npm preview 复核 ----------
 
 /**
- * 与桌面端运行时一致的版本常量。唯一事实源是 deepseek-harness-desktop 的
- * `dsh-community-market/src/install/service.ts`（那边叫 DSH_RUNTIME_VERSION /
- * CORDIS_RUNTIME_VERSION / NODE_RUNTIME_VERSION）。
+ * 桌面端 Node 运行时版本（engines.node 复核用）。
  *
- * **桌面端升级运行时，这里必须跟着改**，否则后果是单向的：已经跟进新运行时的插件
- * 会被判成「版本范围不覆盖桌面端」，我们就不再发安装证据，它们在桌面端市场里
- * 从一键安装变成只能去 GitHub 自己装——插件没错，是我们的常量旧了。
- * 踩过一次：这里停在 0.1.0-rc.7 时，桌面端早已是 0.1.1-rc.2，
- * 全部升级到 `^0.1.0-rc.8` 的头部插件（含 ★2778 的 DSH-better-sidebar）集体掉出市场。
- *
- * 核对方法：读上面那个文件顶部的三个常量；改完跑
- * `pnpm probe:install --all --npm-bundles` 让结论重算（离线 --rederive 不行，
- * 复核要的 npm 版本文档没有入库）。
+ * 以前这里还有 DESKTOP_DSH_VERSION / DESKTOP_CORDIS_VERSION，用来复核插件对
+ * `@deepseek-ai/dsh*` / `@deepseek-ai/cordis` 的版本范围。2026-12 核对（#52）：
+ * 桌面端社区市场已不再按 engine / peer 范围决定能否安装（dsh-community-market
+ * README：「engine ranges … do not decide Market eligibility」，由 pnpm 解析安装），
+ * 而这两个常量又总是落后于桌面端实际运行时（停在 0.1.1-rc.2 时桌面端已是 0.2.1-rc.3），
+ * 跟进新运行时的插件因此被误判为不可一键安装。范围复核已删，常量一并去掉。
  */
-export const DESKTOP_CORDIS_VERSION = "4.0.1";
-export const DESKTOP_DSH_VERSION = "0.1.1-rc.2";
 export const DESKTOP_NODE_VERSION = "24.18.1";
 
 const DESKTOP_LIFECYCLE_SCRIPTS = ["preinstall", "install", "postinstall", "prepare"];
@@ -480,8 +487,8 @@ export function desktopPreviewVerdict(versionDoc, fullName) {
     reasons.push("unsafe-bundle-patch");
   }
 
-  // 6. 运行时兼容：legacy cordis 直接拒；@deepseek-ai/cordis 与 @deepseek-ai/dsh*
-  //    的 range 必须覆盖桌面端运行时版本（includePrerelease）
+  // 6. 运行时兼容：legacy cordis（非 @deepseek-ai 作用域的旧内核）直接拒。
+  //    @deepseek-ai/cordis 与 @deepseek-ai/dsh* 的版本范围不再复核（见 DESKTOP_NODE_VERSION 注释）。
   for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
     const deps = m[field];
     if (deps === undefined) continue;
@@ -489,21 +496,7 @@ export function desktopPreviewVerdict(versionDoc, fullName) {
       reasons.push(`bad-deps:${field}`);
       continue;
     }
-    for (const [name, range] of Object.entries(deps)) {
-      if (name === "cordis") {
-        reasons.push("legacy-cordis");
-        continue;
-      }
-      const runtime =
-        name === "@deepseek-ai/cordis"
-          ? DESKTOP_CORDIS_VERSION
-          : name.startsWith("@deepseek-ai/dsh")
-            ? DESKTOP_DSH_VERSION
-            : null;
-      if (runtime !== null && !desktopAccepts(runtime, range)) {
-        reasons.push(`runtime-range:${name}`);
-      }
-    }
+    if (Object.prototype.hasOwnProperty.call(deps, "cordis")) reasons.push("legacy-cordis");
   }
 
   // 7. engines.node 与 dist 完整性
@@ -659,6 +652,41 @@ export function pickBundleSubpackage(candidates, fullName) {
         b.r.nameHit - a.r.nameHit ||
         (a.r.name < b.r.name ? -1 : a.r.name > b.r.name ? 1 : 0),
     )[0].c;
+}
+
+/** 子包扫描时跳过的目录段：依赖、测试夹具、构建产物里的 package.json 都不是作者要发的插件。 */
+const TREE_SKIP_SEGMENT =
+  /^(?:node_modules|\.[^/]*|tests?|__tests__|fixtures?|__fixtures__|vendor|dist|build|out|coverage|e2e)$/i;
+/** 子包扫描的最大目录深度（examples/dsh-memory-plugin 是 2，adapters/dsh/plugin 是 3）。 */
+const TREE_MAX_DEPTH = 4;
+
+/**
+ * 从 git trees API（recursive）的结果里挑出可能是插件子包的目录：根清单没有 dsh.bundle、
+ * workspace 声明也找不到时的兜底（#99 examples/、#75 plugin/、#30 dsh/ 这类不进 workspaces 的子目录）。
+ * 名字带 dsh / plugin 的优先，再按深度、字典序；最多 MAX_SUBPACKAGE_CANDIDATES 个。
+ */
+export function treeSubpackageDirs(tree) {
+  const entries = Array.isArray(tree) ? tree : [];
+  const dirs = [];
+  for (const e of entries) {
+    if (!e || e.type !== "blob" || typeof e.path !== "string") continue;
+    if (!e.path.endsWith("/package.json")) continue; // 根清单已经看过了
+    const dir = e.path.slice(0, -"/package.json".length);
+    const segments = dir.split("/");
+    if (segments.length > TREE_MAX_DEPTH) continue;
+    if (segments.some((seg) => TREE_SKIP_SEGMENT.test(seg))) continue;
+    if (!catalogSubdirectory(dir)) continue;
+    dirs.push(dir);
+  }
+  const score = (d) => (/dsh/i.test(d) ? 2 : 0) + (/plugin|bundle/i.test(d) ? 1 : 0);
+  return dirs
+    .sort(
+      (a, b) =>
+        score(b) - score(a) ||
+        a.split("/").length - b.split("/").length ||
+        (a < b ? -1 : a > b ? 1 : 0),
+    )
+    .slice(0, MAX_SUBPACKAGE_CANDIDATES);
 }
 
 /** 入口落在构建产物目录里 → git 装拉到的源码树里不存在这个文件。 */
