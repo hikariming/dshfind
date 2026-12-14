@@ -84,6 +84,29 @@ function installFacts(overrides = {}) {
   };
 }
 
+test("Git installs and local builds target the selected bundle, not the workspace root", () => {
+  const facts = installFacts({ bundleDir: "packages/@tools/dsh-widget", entryNeedsBuild: false });
+  const git = deriveInstall(facts);
+  assert.equal(git.kind, "git");
+  assert.equal(git.cmd, `dsh plugin --profile ${git.profile} add github:${FULL_NAME}#path:/packages/@tools/dsh-widget`);
+  const root = deriveInstall({ ...facts, bundleDir: null });
+  assert.equal(root.cmd, `dsh plugin --profile ${root.profile} add github:${FULL_NAME}`);
+  const build = deriveInstall({ ...facts, entryNeedsBuild: true });
+  assert.equal(build.kind, "build-required");
+  assert.equal(build.cmd.split("\n")[1], "cd dsh-widget/packages/@tools/dsh-widget");
+  assert.equal(deriveInstall({ ...facts, npmPublished: true }).kind, "npm");
+});
+
+test("a selected directory that cannot be pasted safely never falls back to the root", () => {
+  for (const bundleDir of ["../other", "/abs", "a//b", "a b", "a#b", "a&b", "a\nb", "a%2fb", ""]) {
+    for (const entryNeedsBuild of [false, true]) {
+      const result = deriveInstall(installFacts({ bundleDir, entryNeedsBuild }));
+      assert.equal(result.kind, "not-installable");
+      assert.equal(result.cmd, null);
+    }
+  }
+});
+
 test("manifestFacts preserves the package version used to bind releases", () => {
   assert.deepEqual(
     manifestFacts({

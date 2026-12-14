@@ -853,6 +853,13 @@ export function deriveInstall({ fullName, npmPublished, readmeCmd, ...facts }) {
     };
   }
 
+  // Git 直装和本地构建都要用实际探测到的目录，不能从 npm 的 repository.directory 推断。
+  // 目录会原样进入命令和 pnpm 的 Git 片段，不能只按目录契约校验。
+  const { bundleDir } = facts;
+  if (bundleDir != null && (!catalogSubdirectory(bundleDir) || /[^A-Za-z0-9_@./-]/.test(bundleDir))) {
+    return none("invalid-bundle-dir");
+  }
+
   // 没发布 npm、也没有可用 release：README 里那条 `add <包名>` 装不上（npm 上根本没有），只借它的 profile 名。
   // 入口指向构建产物、没有 prepare、产物也没提交进仓库——三条齐了 git 直装才必然加载失败。
   // 不少作者（如 dsh-ads）直接把 lib/ 提交进仓库，这种 git 装是好的。
@@ -862,7 +869,7 @@ export function deriveInstall({ fullName, npmPublished, readmeCmd, ...facts }) {
       reason: "no-prepare",
       cmd: [
         `git clone https://github.com/${fullName}.git`,
-        `cd ${fullName.split("/")[1]}`,
+        `cd ${fullName.split("/")[1]}${bundleDir ? `/${bundleDir}` : ""}`,
         `pnpm install && pnpm build`,
         `dsh plugin --profile ${profile} add .`,
       ].join("\n"),
@@ -874,7 +881,7 @@ export function deriveInstall({ fullName, npmPublished, readmeCmd, ...facts }) {
   return {
     kind: "git",
     reason: null,
-    cmd: `dsh plugin --profile ${profile} add github:${fullName}`,
+    cmd: `dsh plugin --profile ${profile} add github:${fullName}${bundleDir ? `#path:/${bundleDir}` : ""}`,
     profile,
     source: "manifest",
   };
