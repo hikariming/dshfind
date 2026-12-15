@@ -188,12 +188,16 @@ async function fetchManifest(fullName, { deep = false } = {}) {
     `https://raw.githubusercontent.com/${fullName}/HEAD/package.json`,
   );
   const outcome = fetchOutcome(res);
+  // 根目录没有（或不是合法 JSON 的）package.json 时，插件照样可能整个放在子目录里
+  // （如 OrderG-X/dsh-chrome-bridge 的 plugin/），深扫轮次不能就此判死
+  const absentRoot = { outcome: "absent", pkg: null, subdir: null };
+  if (outcome === "absent") return deep ? scanTreeForBundle(fullName, absentRoot) : absentRoot;
   if (outcome !== "ok") return { outcome, pkg: null, subdir: null };
   let root;
   try {
     root = JSON.parse(await res.text());
   } catch {
-    return { outcome: "absent", pkg: null, subdir: null };
+    return deep ? scanTreeForBundle(fullName, absentRoot) : absentRoot;
   }
   // 根是 private 的装配壳（发布的是 workspace 里的子包，如 liguobao/ds-harness-remote）时不能就此停步：
   // 根清单 private 会让 npm 查询被跳过，npm_published 永远为 0，DSH 索引源也就永远收不进它。
