@@ -36,13 +36,13 @@ D 씨의 혼란은 그가 둔해서가 아니라, 우연히 DSH의 가장 핵심
 2. **각 서비스는 안정적인 key를 하나씩 차지**: `ctx.tools`는 도구 레지스트리, `ctx.llm`은 모델 어댑터 레지스트리, `ctx.sessions`는 세션…… 능력이 다르면 key도 다르며, 서로 충돌하지 않습니다;
 3. **key로 서비스를 찾고, 구현을 import 하지 않음**: 플러그인 작성자가 어떤 능력을 쓰고 싶을 때, 그것이 구체적으로 어느 패키지에서 구현되었는지 알 필요가 없습니다. key를 선언하고 바로 호출하면 됩니다. 이것이 바로 제 1 장에서 말한 「능력은 곧 이음매(seam)」입니다: 구현을 바꾸되 인터페이스는 바꾸지 않습니다.
 
-그럼 DSH를 개봉했을 때 ctx에는 실제로 어떤 서비스가 매달려 있을까요? 아키텍처 문서에는 실제 「능력 서비스」 목록이 있습니다(출처: `docs/architecture.zh.md`). 그중 몇 줄을 발췌합니다:
+그럼 DSH를 개봉했을 때 ctx에는 실제로 어떤 서비스가 매달려 있을까요? 저장소에는 실제 「능력 Seams와 핵심 서비스」 목록이 있습니다(출처: `docs/capability-seams.zh.md`). 그중 몇 줄을 발췌합니다:
 
 | ctx 키 | 패키지 계열 | 책임 |
 |---|---|---|
 | `ctx.llm` | `llm/` | 어댑터 레지스트리와 모델 스트리밍 호출 |
-| `ctx.tools` | `core/tools` | 도구 레지스트리와 실행 파이프라인 |
-| `ctx.sessions` | `dsh-session` | 메모리 내 이벤트 소싱 세션 |
+| `ctx.tools` | `core/tools` | 스코프화된 도구 레지스트리와 게이트가 있는 실행 파이프라인 |
+| `ctx.sessions` | `core/session-store` | 이벤트 소싱 세션 로그와 메모리 저장소(세션 정의는 `core/session`, 데이터 계층 `ctx.sessionData`는 `core/session-data`) |
 | `ctx.shell` | `shell/` | 포어그라운드 및 백그라운드 명령 실행 |
 | `ctx.sandbox` | `sandbox/` | 호스트의 파일 시스템과 커널을 공유하도록 제한된 프로세스 |
 | `ctx.skills` | `skill/` | skill(스킬) 제공자 레지스트리와 점진적 공개 |
@@ -54,7 +54,7 @@ D 씨의 혼란은 그가 둔해서가 아니라, 우연히 DSH의 가장 핵심
 실제 코드는 어떻게 생겼을까요? 저장소에 있는 「최소 도구 플러그인」의 완전한 형태입니다(출처: `docs/cookbook/adding-a-tool.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const inject = ['tools']          // ① 선언: 이 플러그인은 ctx.tools 서비스가 필요함
@@ -124,18 +124,20 @@ ctx.get(key)                      // 코이펙트 요구: key로 서비스를 �
 
 마지막 핵심 개념: **ctx는 「전역에서 유일」하지 않습니다. 모든 agent가 자신의 ctx를 가집니다**.
 
-아키텍처 문서의 원문(출처: `docs/architecture.zh.md`):
+용어집의 `agent.ctx` 정의(출처: `docs/glossary.zh.md`):
 
-> **모든 agent는 스코프화된 `agent.ctx`를 소유한다. 공유 스토리지는 그 도구, 프롬프트, 명령 항목을 전역 항목 위에 겹쳐 올리면서 도메인별 뷰를 보존한다.**
+> **agent 컨텍스트(`agent.ctx`): agent의 스코프가 붙은 컨텍스트. 이를 통한 등록은 scope 가시성을 가지며 그 수명 주기도 해당 scope에 묶인다(같은 사실이 둘 다를 결정한다). 그 위의 리스너는 해당 agent의 scope 필터링 디스패치에 참여한다.**
 
 `dsh-scope` 패키지가 이 모든 것의 구현 기반입니다(출처: `packages/core/scope/README.zh.md`):
 
-> `createScope(ctx, key)`는 태그가 붙은 Cordis 컨텍스트를 생성하며, 그 하부 fiber는 해당 컨텍스트를 통해 이루어진 모든 등록을 소유한다. …… agent loop(에이전트 루프)는 각 라이브 agent마다 스코프를 생성한다.
+> `createScope(ctx, key)`는 `ctx`의 fiber 아래에 스코프를 생성한다: 그 `ctx`는 스코프 태그를 지니며, 이를 통한 모든 등록은 스코프 가시성을 갖추고 스코프 수명 주기를 따른다. …… 자식 스코프는 조상의 기여를 상속하며, 더 가까운 정의가 우선한다; …… 스코프를 해제하면 그것이 소유한 모든 것이 제거된다.
+
+「누가 스코프를 만드는가」에 대해서는, agent loop(에이전트 루프)가 agent를 새로 만들거나 복원할 때 세션을 중심으로 구체적인 agent와 그 스코프가 붙은 컨텍스트를 구성합니다(출처: `packages/core/agent-loop/README.zh.md`).
 
 이 두 문장은 같은 메커니즘을 말합니다. 두 가지로 나누면 이해할 수 있습니다:
 
-1. **공유 스토리지 오버레이**: 전역 계층에는 이미 기본 능력(모든 agent가 공유하는 도구, 프롬프트)이 마운트되어 있고, 각 agent의 스코프는 **전역 위에** 자신의 비공개 항목을 다시 겹쳐 올립니다. 오버레이 = 전역 것도 보이고 비공개 것도 보인다;
-2. **도메인별 뷰**: agent A가 등록한 것은 A 자신에게만 보이고, agent B의 세계에는 존재하지 않습니다. 두 agent가 동시에 실행되어도 서로 간섭하지도, 서로를 망가뜨리지도 않습니다.
+1. **오버레이 상속**: 전역 계층에는 이미 기본 능력(모든 agent가 공유하는 도구, 프롬프트)이 마운트되어 있고, 각 agent의 스코프는 **전역 위에** 자신의 비공개 항목을 다시 겹쳐 올립니다(더 가까운 정의가 우선). 오버레이 = 전역 것도 보이고 비공개 것도 보인다;
+2. **스코프 가시성**: agent A가 등록한 것은 A 자신에게만 보이고, agent B의 세계에는 존재하지 않습니다. 두 agent가 동시에 실행되어도 서로 간섭하지도, 서로를 망가뜨리지도 않습니다.
 
 이것은 제 1 과 시작 흐름의 ③ 단계 「스코프화된 ctx 준비 완료」와 정확히 호응합니다: **agent loop는 각 라이브 agent마다 스코프가 붙은 ctx를 생성하고, agent의 등록은 자기 스코프의 수명 주기에만 속합니다**. agent가 끝나면 스코프가 dispose되고, 그 모든 등록이 흔적 없이 취소됩니다.
 
@@ -149,7 +151,7 @@ ctx.get(key)                      // 코이펙트 요구: key로 서비스를 �
 2. **모든 능력은 ctx에 마운트된 서비스**: `ctx.llm`은 모델, `ctx.tools`는 도구, `ctx.sessions`는 세션, `ctx.shell`은 명령, `ctx.sandbox`는 샌드박스, `ctx.skills`는 스킬…… 수십 개의 서비스, 하나의 입구.
 3. **ctx는 「이펙트 컨텍스트 + 코이펙트 컨텍스트」의 통합 실체(Γ∞)**: 하나의 ctx에 「나는 어디에 있는가(상태)」「내가 무엇을 바꿨는가(이펙트, 롤백 가능)」「나는 무엇이 필요한가(코이펙트, 자동 연결)」가 동시에 담겨 있으며, 코어 라이브러리는 `ctx.effect`, `ctx.set`, `ctx.get`으로 이를 구현합니다.
 4. **등록하면 즉시 적용, 언로드하면 즉시 복원**: 서비스를 거는 것은 본질적으로 가역적인 이펙트이며, 정확성은 개발자의 자율이 아니라 ctx의 구조가 보장합니다.
-5. **스코프**: 모든 agent는 스코프화된 `agent.ctx`를 소유합니다. 비공개 항목이 전역 항목 위에 겹쳐지고, 도메인별 뷰는 서로 격리됩니다. agent가 끝나면 스코프가 dispose되고 모든 등록이 함께 취소됩니다.
+5. **스코프**: 모든 agent는 스코프화된 `agent.ctx`를 소유합니다. 비공개 항목이 전역 항목 위에 겹쳐지고, 각 agent의 스코프는 서로 격리됩니다. agent가 끝나면 스코프가 dispose되고 모든 등록이 함께 취소됩니다.
 
 > 🚀 다음 과에서는 능력이 빽빽이 걸린 ctx가 어떻게 움직이기 시작하는지 살펴보겠습니다: 제 3 과 「에이전트 루프와 세션」. agent가 어떻게 한 바퀴 한 바퀴 감지하고, 생각하고, 행동하며, 모든 단계를 추가 전용(append-only) 세션 로그에 기록하는지 알아봅니다.
 
@@ -178,19 +180,19 @@ ctx.get(key)                      // 코이펙트 요구: key로 서비스를 �
       ],
       answer: 2,
       explanation:
-        "아키텍처 문서의 능력 서비스 표에 따르면 ctx.tools의 책임은 「도구 레지스트리와 실행 파이프라인」입니다. 최소 플러그인 형태에서 플러그인은 ctx.tools.register(defineTool(...))로 도구를 등록하고, 등록된 schema는 자동으로 시스템 프롬프트 조립에 추가됩니다(출처: docs/cookbook/adding-a-tool.zh.md, docs/architecture.zh.md).",
+        "아키텍처 문서의 핵심 패키지 표에 따르면 core/tools(ctx.tools)의 책임은 「스코프화된 도구 레지스트리와 게이트가 있는 실행 파이프라인」입니다. 최소 플러그인 형태에서 플러그인은 ctx.tools.register(defineTool(...))로 도구를 등록하고, 등록된 schema는 자동으로 시스템 프롬프트 조립에 흘러 들어갑니다(출처: docs/cookbook/adding-a-tool.zh.md, docs/architecture.zh.md).",
     },
     {
       question: "모든 agent가 스코프화된 agent.ctx를 소유한다는 것의 의미는 무엇입니까?",
       options: [
         "각 agent에 독립된 샌드박스를 주어 어떤 명령도 실행하지 못하게 한다",
-        "스코프를 통해 해당 agent가 등록한 도구, 프롬프트, 명령 항목을 전역 항목 위에 겹쳐 올리면서 도메인별 뷰를 보존하여 서로 간섭하지 않게 한다",
+        "agent.ctx를 통한 등록은 해당 agent의 스코프 안에서만 보이고 수명 주기도 그 스코프에 묶이며, 비공개 항목이 전역 항목 위에 겹쳐져 서로 간섭하지 않는다",
         "agent의 모델 호출 속도를 높인다",
         "문서상의 표현일 뿐 런타임에는 존재하지 않는다",
       ],
       answer: 1,
       explanation:
-        "아키텍처 문서 원문: 「모든 agent는 스코프화된 agent.ctx를 소유한다. 공유 스토리지는 그 도구, 프롬프트, 명령 항목을 전역 항목 위에 겹쳐 올리면서 도메인별 뷰를 보존한다.」 dsh-scope는 createScope(ctx, key)로 이를 구현하고, agent loop는 각 라이브 agent마다 스코프를 생성합니다. agent가 끝나면 dispose되고 등록이 취소됩니다(출처: docs/architecture.zh.md, packages/core/scope/README.zh.md).",
+        "용어집 원문: agent.ctx는 「agent의 스코프가 붙은 컨텍스트. 이를 통한 등록은 scope 가시성을 가지며 그 수명 주기도 해당 scope에 묶인다」. dsh-scope는 createScope(ctx, key)로 이를 구현하며, 자식 스코프는 조상의 기여를 상속합니다. agent loop는 각 agent마다 스코프가 붙은 컨텍스트를 구성하고, agent가 끝나면 스코프가 취소되며 등록도 함께 취소됩니다(출처: docs/glossary.zh.md, packages/core/scope/README.zh.md).",
     },
     {
       question: "ctx와 논문의 Γ∞는 어떤 관계입니까?",

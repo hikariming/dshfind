@@ -36,13 +36,13 @@ import { Quiz } from "@/components/quiz";
 2. **每个服务占一个稳定的 key**：`ctx.tools` 是工具注册表、`ctx.llm` 是模型适配器注册表、`ctx.sessions` 是会话……能力不同，key 不同，互不打架；
 3. **用 key 找服务，不 import 实现**：插件作者想用某个能力，不需要知道它具体是哪个包实现的，只要声明 key、直接调用即可——这正是第一章讲的「能力即接缝」：换实现不换接口。
 
-那么 DSH 开箱时，ctx 上到底挂着哪些服务？架构文档里有一张真实的「能力服务」清单（来源：`docs/architecture.zh.md`），我们节选几行：
+那么 DSH 开箱时，ctx 上到底挂着哪些服务？仓库里有一张真实的「能力 Seams 与核心服务」清单（来源：`docs/capability-seams.zh.md`），我们节选几行：
 
 | ctx 键 | 包族 | 职责 |
 |---|---|---|
 | `ctx.llm` | `llm/` | 适配器注册表和模型流式调用 |
-| `ctx.tools` | `core/tools` | 工具注册表和执行流水线 |
-| `ctx.sessions` | `dsh-session` | 内存中的事件溯源会话 |
+| `ctx.tools` | `core/tools` | 作用域化的工具注册表和带把关的执行流水线 |
+| `ctx.sessions` | `core/session-store` | 事件溯源会话日志与内存存储（会话定义在 `core/session`，数据层 `ctx.sessionData` 在 `core/session-data`） |
 | `ctx.shell` | `shell/` | 前台和后台命令执行 |
 | `ctx.sandbox` | `sandbox/` | 限制与宿主共享文件系统和内核的进程 |
 | `ctx.skills` | `skill/` | skill（技能）提供方注册表和渐进式披露 |
@@ -54,7 +54,7 @@ import { Quiz } from "@/components/quiz";
 真实代码长什么样？这是仓库里「最小工具插件」的完整形态（来源：`docs/cookbook/adding-a-tool.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const inject = ['tools']          // ① 声明：我这个插件需要 ctx.tools 服务
@@ -124,18 +124,20 @@ ctx.get(key)                      // 需要余效应：按 key 取回服务，�
 
 最后一个关键概念：**ctx 不是「全局唯一」的，每个 agent 都有自己的 ctx**。
 
-架构文档的原话（来源：`docs/architecture.zh.md`）：
+术语表对 `agent.ctx` 的定义（来源：`docs/glossary.zh.md`）：
 
-> **每个 agent 都拥有作用域化的 `agent.ctx`；共享存储会将其工具、提示词和命令条目叠加到全局条目之上，同时保留各领域视图。**
+> **agent 上下文（`agent.ctx`）：agent 的带作用域上下文；通过它进行的注册既具有 scope 可见性，其生命周期也绑定到该 scope（同一事实决定两者），其上的监听器参与该 agent 的 scope 过滤分发。**
 
 `dsh-scope` 包是这一切的实现基础（来源：`packages/core/scope/README.zh.md`）：
 
-> `createScope(ctx, key)` 创建一个带标签的 Cordis 上下文，其底层 fiber 拥有通过该上下文进行的每项注册。……agent loop（智能体循环）为每个实时 agent 创建一个作用域。
+> `createScope(ctx, key)` 在 `ctx` 的 fiber 下创建作用域：其 `ctx` 携带作用域标签，通过它进行的每项注册既具备作用域可见性，也服从作用域生命周期。……子作用域继承祖先贡献，且较近的定义优先；……释放作用域会移除它拥有的一切。
+
+至于「谁来建作用域」，agent loop（智能体循环）在新建或恢复 agent 时，会围绕会话构造具象 agent 与它的带作用域上下文（来源：`packages/core/agent-loop/README.zh.md`）。
 
 这两段话讲的是同一个机制，拆成两点就懂了：
 
-1. **共享存储叠加**：全局层已经挂好了基础能力（所有 agent 共用的工具、提示词），每个 agent 的作用域在**全局之上**再叠加自己的私有条目。叠加 = 全局的能看到，私有的也能看到；
-2. **领域视图**：agent A 注册的东西只有 A 自己看得到，agent B 的世界里没有它——两个 agent 同时跑，互不干扰，也互不破坏。
+1. **叠加继承**：全局层已经挂好了基础能力（所有 agent 共用的工具、提示词），每个 agent 的作用域在**全局之上**再叠加自己的私有条目（较近的定义优先）。叠加 = 全局的能看到，私有的也能看到；
+2. **作用域可见性**：agent A 注册的东西只有 A 自己看得到，agent B 的世界里没有它——两个 agent 同时跑，互不干扰，也互不破坏。
 
 这正好呼应第 1 课启动流程的第 ③ 步「作用域 ctx 就绪」：**agent loop 为每个实时 agent 创建一个带作用域的 ctx，agent 的注册只属于它自己的作用域生命周期**——agent 结束，作用域 dispose，它的一切注册随之撤销，不留痕迹。
 
@@ -149,7 +151,7 @@ ctx.get(key)                      // 需要余效应：按 key 取回服务，�
 2. **所有能力都是挂在 ctx 上的服务**：`ctx.llm` 模型、`ctx.tools` 工具、`ctx.sessions` 会话、`ctx.shell` 命令、`ctx.sandbox` 沙箱、`ctx.skills` 技能……几十个服务，一个入口。
 3. **ctx 是「效应上下文 + 余效应上下文」的统一实体（Γ∞）**：一个 ctx 同时装着「我在哪（状态）」「我改了什么（效应，可回退）」「我需要什么（余效应，自动接上）」；核心库用 `ctx.effect`、`ctx.set`、`ctx.get` 落实。
 4. **注册即生效、卸载即还原**：挂服务本质是可逆的效应，正确性由 ctx 的结构保证，不靠开发者自律。
-5. **作用域**：每个 agent 拥有作用域化的 `agent.ctx`——私有条目叠加在全局条目之上，领域视图彼此隔离；agent 结束，作用域 dispose，一切注册随之撤销。
+5. **作用域**：每个 agent 拥有作用域化的 `agent.ctx`——私有条目叠加在全局条目之上，各 agent 的作用域彼此隔离；agent 结束，作用域 dispose，一切注册随之撤销。
 
 > 🚀 下一课我们看看挂满能力的 ctx 是怎么动起来的：第 3 课「智能体循环与会话」——agent 如何一圈圈地感知、思考、行动，并把每一步都写进只追加的会话日志。
 
@@ -178,19 +180,19 @@ ctx.get(key)                      // 需要余效应：按 key 取回服务，�
       ],
       answer: 2,
       explanation:
-        "按架构文档的能力服务表，ctx.tools 的职责是「工具注册表和执行流水线」。最小插件形态里，插件通过 ctx.tools.register(defineTool(...)) 注册工具，注册后的 schema 自动加入系统提示词的组装（来源：docs/cookbook/adding-a-tool.zh.md、docs/architecture.zh.md）。",
+        "按架构文档的核心包表，core/tools（ctx.tools）的职责是「作用域化的工具注册表和带把关的执行流水线」。最小插件形态里，插件通过 ctx.tools.register(defineTool(...)) 注册工具，注册后的 schema 自动流入系统提示词的组装（来源：docs/cookbook/adding-a-tool.zh.md、docs/architecture.zh.md）。",
     },
     {
       question: "每个 agent 都拥有作用域化的 agent.ctx，它的意义是什么？",
       options: [
         "给每个 agent 一个独立的沙箱，禁止它执行任何命令",
-        "通过作用域把该 agent 注册的工具、提示词、命令条目叠加到全局条目之上，同时保留领域视图，互不干扰",
+        "通过 agent.ctx 进行的注册只在该 agent 的作用域内可见、生命周期也绑定到该作用域，私有条目叠加在全局条目之上，互不干扰",
         "让 agent 的模型调用速度更快",
         "只是文档上的说法，运行时并不存在",
       ],
       answer: 1,
       explanation:
-        "架构文档原文：「每个 agent 都拥有作用域化的 agent.ctx；共享存储会将其工具、提示词和命令条目叠加到全局条目之上，同时保留各领域视图。」dsh-scope 用 createScope(ctx, key) 实现，agent loop 为每个实时 agent 创建一个作用域；agent 结束即 dispose，注册随之撤销（来源：docs/architecture.zh.md、packages/core/scope/README.zh.md）。",
+        "术语表原文：agent.ctx 是「agent 的带作用域上下文；通过它进行的注册既具有 scope 可见性，其生命周期也绑定到该 scope」。dsh-scope 用 createScope(ctx, key) 实现，子作用域继承祖先贡献；agent loop 为每个 agent 构造带作用域上下文，agent 结束即撤销作用域，注册随之撤销（来源：docs/glossary.zh.md、packages/core/scope/README.zh.md）。",
     },
     {
       question: "ctx 与论文里的 Γ∞ 是什么关系？",

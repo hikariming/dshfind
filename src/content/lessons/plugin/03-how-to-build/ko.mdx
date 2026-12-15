@@ -8,7 +8,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 0. 준비: DSH를 소스에서 실행할 수 있게 하기
 
-이번 과는 DSH 리포지토리를 클론하고 「소스에서 실행」 단계(리포지토리 루트의 `README` 참고)를 마쳤다고 가정합니다. 확인해 봅시다:
+이번 과는 DSH 리포지토리(`github.com/deepseek-ai/deepseek-harness`)를 클론하고 「소스에서 실행」 단계(리포지토리 루트의 `README` 참고. Node 버전 요구 사항은 `^24.22.3 || >=26.13.1`)를 마쳤다고 가정합니다. 확인해 봅시다:
 
 ```sh
 pnpm install
@@ -47,13 +47,15 @@ export function apply(ctx: Context) {
 
 ## 2. 2단계: 설정에서 가리키기
 
-`scratch-plugin/cordis.yml`을 만듭니다:
+먼저 리포지토리 루트에서 `pwd`를 실행해 절대 경로를 얻은 뒤, `scratch-plugin/cordis.yml`을 만듭니다(`/absolute/path/to/deepseek-harness`는 여러분의 경로로 바꾸세요):
 
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
+
+> ⚠️ **DSH 0.3 변경 사항**: `--patch` 파일 안의 로컬 플러그인 경로는 **반드시 절대 경로여야 합니다**. patch 파일은 설정만 기여할 뿐, loader가 모듈 경로를 해석할 때 쓰는 profile 디렉터리를 바꾸지 않으므로 상대 경로를 쓰면 모듈을 찾지 못합니다.
 
 이 세 줄을 풀어 보면:
 
@@ -61,7 +63,7 @@ export function apply(ctx: Context) {
 |---|---|
 | `insert` | 「기존 플러그인 트리에 새 항목을 끼워 넣는다」 |
 | `id` | 이 인스턴스의 안정적인 식별자. 다른 설정 레이어가 id로 이 항목을 패치할 수 있음 |
-| `name` | 무엇을 로드할지 — npm 패키지 이름, 또는 `cordis.yml` 기준 상대 경로의 로컬 파일 |
+| `name` | 무엇을 로드할지 — npm 패키지 이름, 또는 로컬 플러그인 파일의 절대 경로 |
 
 ---
 
@@ -173,13 +175,13 @@ export default class MyService extends Service {
 
 ## 7. 평소에 쓰는 DSH에 설치하기
 
-`--patch`는 개발 중 빠르게 반복해 보기에 적합합니다. 오래 쓰려면 profile에 설치하세요:
+`--patch`는 개발 중 빠르게 반복해 보기에 적합합니다. 오래 쓰려면 먼저 **번들**로 패키징해야 합니다: 디렉터리에 `dsh.bundle`을 선언한 `package.json`을 추가하고, 플러그인을 **패키지 이름**으로 참조하는 `cordis.patch.yml`을 준비합니다(구체적인 작성법은 제4장 5강 「설정과 배포」 참고, 출처: `docs/user/develop/basic/publish.zh.md`). 그런 다음 profile에 설치하세요:
 
 ```sh
-dsh plugin --profile web add ./scratch-plugin
+dsh plugin --profile web add ./hello-plugin
 ```
 
-이렇게 하면 `web` profile의 의존성에 추가되어, 이후 `dsh web`을 시작할 때마다 함께 로드됩니다. 빼고 싶다면:
+이 명령은 profile 디렉터리 안에서 pnpm으로 전달되어 `web` profile의 의존성에 추가하고, 패키지가 `dsh.bundle`을 선언했으므로 profile의 번들 목록에도 덧붙입니다. 이후 `dsh web`을 시작할 때마다 함께 로드됩니다. (`dsh.bundle` 선언이 없는 패키지도 설치할 수는 있지만 일반 의존성으로만 추가되며, `dsh plugin`은 경고를 출력하고 어떤 설정 레이어도 활성화하지 않습니다.) 빼고 싶다면:
 
 ```sh
 dsh plugin --profile web remove <package>
@@ -201,14 +203,14 @@ dsh plugin --profile web remove <package>
 
 ## 핵심 정리
 
-1. **세 단계**: `apply`를 익스포트하는 파일 작성 → `cordis.yml`에 `insert` 한 줄 추가 → `pnpm dsh web --patch <config path>`로 시작.
+1. **세 단계**: `apply`를 익스포트하는 파일 작성 → `cordis.yml`에 `insert` 한 줄 추가(로컬 경로는 절대 경로로) → `pnpm dsh web --patch <config path>`로 시작.
 2. **`--patch`는 소스를 수정하지 않습니다**. 조립표에 붙인 포스트잇일 뿐이고, 플래그를 빼면 모든 것이 원래대로 돌아갑니다.
 3. **도구는 `defineTool`로 추가합니다**: `parameters`가 자동으로 검증하고, `schema`와 `render`는 분리되어 있으며, `execute`가 실제 작업을 합니다.
 4. **`inject`는 의존성을 선언하며**, 프레임워크는 의존성이 준비된 뒤에 여러분의 플러그인을 로드한다고 보장합니다.
 5. **직접 연 리소스는 `ctx.effect()`로 정리합니다**. `ctx`에 등록한 것은 프레임워크가 알아서 처리합니다.
 6. **세 가지 형식**: 함수(기본), 객체, 클래스(다른 플러그인에 서비스를 제공할 때).
 
-> 🚀 더 깊이 알고 싶나요? 제 4 장 「플러그인 개발 실전」에서는 여섯 개의 과에 걸쳐 전체 과정을 따라갑니다: 고급 도구 작성, 서비스를 세 가지 역할로 나누기, 이벤트 수신, 설정과 배포, LLM 어댑터, 그리고 자기 참조 도구 세트.
+> 🚀 더 깊이 알고 싶나요? 제 4 장 「플러그인 개발 실전」에서는 여섯 개의 과에 걸쳐 전체 과정을 따라갑니다: 고급 도구 작성, 서비스를 세 가지 역할로 나누기, 이벤트 수신, 설정과 배포, LLM 어댑터와 자기 개조.
 
 <Quiz
   title="셀프 테스트 · 플러그인 만드는 법"

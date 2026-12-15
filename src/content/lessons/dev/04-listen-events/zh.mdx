@@ -18,9 +18,9 @@ import { Quiz } from "@/components/quiz";
 
 如果框架没有扩展点，这两个需求都指向同一个答案：**fork 源码，改主循环**。然后每次上游升级，你都得把补丁重新合一遍；改到主循环核心，一个异常就能让整个智能体崩掉。
 
-DSH 的答案是：什么都不用 fork。主循环在关键时机早就预留了「插槽」——每一个时机都被广播成事件：`agent/request` 在模型请求发出前、`tools/result` 在工具调用结束后、`agent/turn-stopping` 在轮次关闭前……你只需要写一个小插件，用 `ctx.on` 注册监听器，「挂」在对应的插槽上。文档开门见山：
+DSH 的答案是：什么都不用 fork。主循环在关键时机早就预留了「插槽」——每一个时机都被广播成事件：`agent/pre-step` 在每个步骤（一次模型请求加上它调用的工具）开始前、`tools/result` 在工具调用结束后、`agent/turn-stopping` 在轮次关闭前……你只需要写一个小插件，用 `ctx.on` 注册监听器，「挂」在对应的插槽上。文档开门见山：
 
-> 事件是插件间通信的核心机制。Harness 大量使用事件来实现松耦合的扩展点。（来源：`docs/user/develop/framework/events.zh.md`）
+> 事件是 Cordis 插件间通信的核心机制。Harness 大量使用事件来实现松耦合的扩展点。（来源：`docs/user/develop/framework/events.zh.md`）
 
 这和上一课一脉相承，区别只在于：上一课是「读」，这一课是「写」。
 
@@ -44,12 +44,13 @@ ctx.on('event-name', (payload) => {
 export const name = 'audit-logs'
 
 export function apply(ctx: Context) {
-  // 需求一：模型请求前，记一条请求日志
-  ctx.on('agent/request', async (_payload, next) => {
-    console.log('[audit] 模型请求即将发出')
-    const config = await next() // 放行：拿到机器本来要用的调用配置
-    console.log(`[audit] 本次请求使用模型：${config.model}`)
-    return config
+  // 需求一：步骤开始前（模型请求之前），记一条请求日志
+  ctx.on('agent/pre-step', async ({ agent, turn, step, modelSelection }, next) => {
+    const decision = await next() // 放行：拿到下游对这一步的决定
+    if (decision.kind === 'enter') {
+      console.log(`[audit] 智能体 ${agent.id} 第 ${turn} 轮第 ${step} 步，使用模型：${modelSelection.provider}/${modelSelection.model}`)
+    }
+    return decision // 原样交回：只看不改
   })
 
   // 需求二：工具调用结束后，做审计
@@ -66,9 +67,11 @@ export function apply(ctx: Context) {
 
 逐段看懂：
 
-- `agent/request` 是 waterfall 事件，在模型请求发出前触发。监听器收到两个参数：载荷和 `next()`。我们 `await next()` 拿到机器原本要用的调用配置（`config.model` 就是选的模型），记完日志原样返回——**只是看了看，没有改变任何行为**。这三个事件名和触发模式都可以在仓库的「事件生产方与消费方矩阵」里查到（来源：`docs/event-producer-consumer.md`）。
+- `agent/pre-step` 是 waterfall 事件，在每个步骤开始前、模型请求派生之前触发。监听器收到两个参数：载荷和 `next()`。载荷里有 `agent`、`turn`、`step`，以及本步已经捕获的模型选择 `modelSelection`（`provider`、`model` 和可选的推理强度）。我们 `await next()` 拿到下游的决定（`enter` 进入或 `reject` 拒绝），只在真正进入时记日志，然后原样返回——**只是看了看，没有改变任何行为**（来源：`packages/core/agent/src/runtime-types.ts`）。同一步骤的请求重试不会再跑 `agent/pre-step`，所以这里记的是「每步一条」。这三个事件的签名和触发模式都可以在子系统页面生成的 Cordis API 区块里查到（来源：`docs/subsystems/core.zh.md`、`docs/subsystems/tools.zh.md`）。
 - `tools/result` 是 emit 事件，在工具调用结束后广播。events.zh.md 的示例日志插件监听的就是它：第一个参数是这次执行（`exec.name` 是工具名），第二个参数是冻结的结果快照——用来做审计再合适不过（来源：`docs/user/develop/framework/events.zh.md`）。
-- `agent/turn-stopping` 是 serial 事件，在轮次即将关闭前触发，**没有 `next` 参数**——它就是一个观察位，监听器只负责「看」，不能短路（来源：`docs/event-producer-consumer.md` 与 `packages/core/agent/src/runtime-types.ts` 的声明）。
+- `agent/turn-stopping` 是 serial 事件，在轮次即将关闭前触发，**没有 `next` 参数**——它就是一个观察位，监听器只负责「看」，不能短路（来源：`docs/architecture.zh.md` 与 `packages/core/agent/src/runtime-types.ts` 的声明）。
+
+> ⚠️ **DSH 0.3 的变化**：旧版课程在这里用的是 `agent/request`（模型请求前的调用配置瀑布）。它在 0.3 已弃用，仅为现有监听器保留，**不要再添加新监听器**；提供方、模型和推理强度在步骤准备时就固定了，监听器改动它们会让该步骤被拒绝。想「看」本步用哪个模型，读 `agent/pre-step` 的 `modelSelection` 或 `agent.model.current()`；想「换」模型，在步骤准备前调用 `agent.model.select()`；输出上限用 `AgentOptions.maxTokens`（来源：`packages/core/agent/README.zh.md`、`docs/upgrade-guide/v0.2.1-alpha.4/session-model-selection/guide.zh.md`）。
 
 > ⚠️ 一个新手必踩的坑：`tool/call`、`turn/start` 这些是**持久化的会话事件类型**，不是同名运行时事件。想观察它们，要监听 `session/event` 再检查 `event.type`（来源：`docs/user/develop/framework/events.zh.md`）：
 >
@@ -108,16 +111,18 @@ waterfall 的语义，入门文档写得很明确：
 
 两个真实场景：
 
-**场景一：给模型请求「换配置」。** `agent/request` 的 `next()` 返回机器冻结的调用配置（`LlmCallConfig`，含 `provider`、`model`、`maxTokens` 等字段），监听器返回什么，机器就用什么（来源：`packages/core/agent/src/runtime-types.ts`）：
+**场景一：给步骤「把关」。** `agent/pre-step` 的 `next()` 返回下游对这一步的决定（`PreStepDecision`：`{ kind: 'reject' }` 或 `{ kind: 'enter', messages }`），监听器返回什么，机器就按什么走（来源：`packages/core/agent/src/runtime-types.ts`）。归档会话的准入闸门就是这么写的：会话已归档就不调用 `next()`，直接拒绝这一步；否则放行（来源：`packages/api/session-controller/src/archived-session-gate.ts`，略有简化）：
 
 ```ts
-ctx.on('agent/request', async (_payload, next) => {
-  const config = await next()          // 拿到机器默认配置
-  return { ...config, maxTokens: 512 } // 改完再交回去：这个瀑布专门用于换配置
-})
+ctx.on('agent/pre-step', (payload, next) =>
+  underArchivedSession(ctx, payload.agent)
+    ? Promise.resolve({ kind: 'reject' as const }) // 不调用 next()：直接接管，这一步不进入
+    : next())                                       // 放行：交给下游决定
 ```
 
-**场景二：给工具调用挂安全策略。** `tools/pre-execute` 是 waterfall 事件，决策类型是「允许 / 拒绝 / 询问」。拒绝时不调用 `next()`，直接返回 `deny` 决策，工具就不会执行；放行时把决定权委托给下游（来源：`packages/core/tools/src/index.ts`）：
+而 plan-mode（计划模式）走的是另一条路：先 `await next()` 拿到下游决定，被拒绝就原样返回，进入时再追加自己的东西——这就是「包装下游返回值」（来源：`packages/plan/plan-mode/src/index.ts`）。
+
+**场景二：给工具调用挂安全策略。** `tools/pre-execute` 是 waterfall 事件，决策类型是「允许 / 拒绝 / 取消 / 询问」。拒绝时不调用 `next()`，直接返回 `deny` 决策，工具就不会执行；放行时把决定权委托给下游（来源：`packages/core/tools/src/events.ts`、`packages/core/tools/src/contracts.ts`）：
 
 ```ts
 ctx.on('tools/pre-execute', async (exec, next) => {
@@ -136,19 +141,19 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 ### 4.1 事件选型表
 
-以下事件全部来自仓库的「事件生产方与消费方矩阵」（来源：`docs/event-producer-consumer.md`）：
+以下事件的模式与签名都可以在子系统页面生成的 Cordis API 区块里查到（来源：`docs/subsystems/core.zh.md`、`docs/subsystems/tools.zh.md`、`docs/subsystems/session.zh.md`、`docs/subsystems/filesystem.zh.md`）。旧版课程引用的 `docs/event-producer-consumer.md` 矩阵在 0.3 中已不再作为文档提交，改为按需生成：`pnpm gen-doc-graphs --print=event-producer-consumer`（来源：`docs/architecture.zh.md`）。
 
 | 事件 | 模式 | 发生在哪一步 | 常见用途 |
 |---|---|---|---|
 | `agent/pre-step` | waterfall | 每个步骤开始前，带着本步要进入的消息批次 | 拒绝整步，或替换/注入消息——plan-mode（计划模式）、agent-instructions（工作区上下文）就在这里 |
-| `agent/request` | waterfall | 模型请求发出前，携带冻结的调用配置 | 换 provider、model、maxTokens 等配置；注意这个瀑布不能改消息内容 |
+| `agent/request`（已弃用） | waterfall | `step/start` 之后、模型请求发出前，携带冻结的调用配置 | 仅为现有监听器保留，不要新加；只能调采样等控制参数，不能改 provider、model 或推理强度——换模型用 `agent.model.select()`，输出上限用 `AgentOptions.maxTokens` |
 | `agent/request-error` | waterfall | 模型请求失败后、重试或关闭步骤前 | 决定是否重试——llm-retry（重试插件）就在这里 |
 | `agent/turn-stopping` | serial | 轮次即将关闭前（模型不再欠响应） | 观察轮次结束；想阻止停止就 `agent.steer()` 塞一条新输入，机器会再跑一步 |
-| `tools/pre-execute` | waterfall | 工具执行前 | 前置检查、拦截危险调用——决策是允许 / 拒绝 / 询问 |
+| `tools/pre-execute` | waterfall | 工具执行前 | 前置检查、拦截危险调用——决策是允许 / 拒绝 / 取消 / 询问 |
 | `tools/post-execute` | waterfall | 工具执行后、结果定型前 | 替换或丰富工具结果（超长结果做摘要、附加上下文） |
 | `tools/result` | emit | 工具调用彻底结束后，结果已冻结 | 审计、日志、统计——只看不碰 |
 | `session/event` | emit | 每次持久日志事实写入时 | 观察日志流：UI 渲染、遥测上报、token 统计都听它 |
-| `fs/write-intent` | waterfall | 产生写文件意图时 | 文件安全策略：fs-observation-policy（文件策略插件）就在这里 |
+| `fs/write-intent` | waterfall | 产生写文件意图时 | 单槽写入决策（仅在不存在时创建 / 仅在版本未变时替换）：fs-observation-policy（编辑前先读取策略插件）就在这里 |
 
 选型的判断顺序：**先问「我要不要改变行为」**。要改变行为 → 选 waterfall 事件（拦截/改写）；只想观察 → 选 emit 事件（或 serial 观察位）。
 
@@ -156,13 +161,13 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 监听器跑在框架的主循环路径上，一个抛出的异常可能打断整个请求。两条实践规则：
 
-- **观察类监听器（emit）用 try/catch 包住自己的逻辑**：审计日志写失败、网络上报超时，都不该让模型请求跟着失败。`tools/result` 这类 emit 事件的监听器失败是被包含的（来源：`packages/core/tools/src/index.ts`），但依赖「框架会兜底」不是好习惯，自己的异常自己接住。
+- **观察类监听器（emit）用 try/catch 包住自己的逻辑**：审计日志写失败、网络上报超时，都不该让模型请求跟着失败。`tools/result` 这类 emit 事件的监听器失败是被包含的（来源：`packages/core/tools/src/events.ts` 的声明），但依赖「框架会兜底」不是好习惯，自己的异常自己接住。DSH 0.3 升级到 Cordis 4.0.0-rc.12 后，`ctx.emit()` 的行为也变了：**它会先把全部监听器跑完，再把同步抛出的错误聚合成一个 `AggregateError` 抛给触发方**，异步拒绝则记到各自监听器的日志里（来源：DSH 0.3.0 发版说明）——你的异常不会再挡住后面的监听器，但仍会让触发方收到一个错误。
 - **waterfall 监听器要么放行、要么给出明确决策，不要半途抛异常**：你这一层抛了，下游就接不到 `next()` 的值。如果确实出错，宁可 `return next()` 放行，也不要让流水线死在你手里。
 
 ### 4.3 注意点二：只读监听 vs 修改 payload
 
 - **emit 事件是广播**：所有监听器按注册顺序同步「看」一眼，返回值被忽略。payload 虽然传进来了，但契约上这是**只读观察位**——你要改数据，应该去选 waterfall 事件，而不是偷偷改 emit 的 payload。
-- **waterfall 事件才允许修改**：你返回什么，下游看到什么。`agent/request` 的声明甚至明确写了「模型可见内容必须使用已记录的通道，这个瀑布不能改动消息」（来源：`packages/core/agent/src/runtime-types.ts`）——即使能改，也不是所有东西都该改。
+- **waterfall 事件才允许修改**：你返回什么，下游看到什么。但「能改什么」由每个事件的声明说了算：已弃用的 `agent/request` 的声明明确写了「模型可见内容必须使用已记录的通道，这个瀑布不能改动消息」，而且替换配置时必须保留提供方、模型和推理强度（来源：`packages/core/agent/src/runtime-types.ts`）——即使能改，也不是所有东西都该改。
 
 一句话总结：**emit 用来看，waterfall 用来改**。选错了模式，你的插件要么没效果（想拦截却用了 emit），要么越权（想观察却悄悄改了 payload）。
 
@@ -171,7 +176,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 ## 5. 关键点回顾
 
 1. **监听 = 插入**：用 `ctx.on('event-name', handler)` 注册监听器，就能在框架主循环的任意插槽插入逻辑，完全不碰框架源码（来源：`docs/user/develop/framework/events.zh.md`）
-2. **三类真实插槽**：`agent/request`（模型请求前，waterfall）、`tools/result`（工具调用后，emit）、`agent/turn-stopping`（轮次关闭前，serial 观察位）——模式可查「事件生产方与消费方矩阵」（来源：`docs/event-producer-consumer.md`）
+2. **三类真实插槽**：`agent/pre-step`（步骤开始、模型请求前，waterfall）、`tools/result`（工具调用后，emit）、`agent/turn-stopping`（轮次关闭前，serial 观察位）——模式可查子系统页面生成的 Cordis API 区块（来源：`docs/subsystems/core.zh.md`）；`agent/request` 已弃用，换模型用 `agent.model.select()`
 3. **waterfall 两条路**：调用 `next()` 放行并包装返回值；不调用直接返回 = 短路接管——策略监听器拥有决策权时用它，观察类监听器必须委托（来源：`docs/cordis-primer.zh.md`）
 4. **选型判断**：要改变行为选 waterfall（拦截/改写），只观察选 emit；`tool/call` 等持久化会话事件要通过 `session/event` 观察
 5. **两个注意点**：监听器错误要自己接住，别让主循环跟着崩；emit 是只读观察位，改数据请走 waterfall
@@ -182,16 +187,16 @@ ctx.on('tools/pre-execute', async (exec, next) => {
   title="自测题 · 监听事件"
   questions={[
     {
-      question: "想在「模型每次请求前」记一条日志，应该监听哪个事件？",
+      question: "在 DSH 0.3 里，想在「每个步骤的模型请求前」记一条日志（轮次、步骤、所用模型），推荐监听哪个事件？",
       options: [
-        "agent/request",
+        "agent/pre-step",
         "tools/result",
         "agent/turn-stopping",
         "session/event",
       ],
       answer: 0,
       explanation:
-        "agent/request 是 waterfall 事件，在模型请求发出前触发，携带冻结的调用配置：await next() 拿到机器默认配置，记完日志原样返回即可。tools/result 是工具调用结束后的事件，参数里已经拿不到「请求前」的信息；agent/turn-stopping 是轮次即将关闭前的观察位，时机太晚；session/event 是持久化会话日志的通知事件，观察 tool/call 等持久事件才用它。",
+        "agent/pre-step 是 waterfall 事件，在每个步骤开始、模型请求派生之前触发，载荷里有 agent、turn、step 和本步捕获的 modelSelection：await next() 拿到下游决定，记完日志原样返回即可。旧写法 agent/request 已弃用，不要再添加新监听器。tools/result 是工具调用结束后的事件，时机不对；agent/turn-stopping 是轮次即将关闭前的观察位，时机太晚；session/event 是持久化会话日志的通知事件，观察 tool/call 等持久事件才用它。",
     },
     {
       question: "关于 waterfall 事件里的 next()，下面哪个说法正确？",
@@ -215,7 +220,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
       ],
       answer: 0,
       explanation:
-        "tools/pre-execute 是 waterfall 事件，在工具执行前触发，决策类型是「允许 / 拒绝 / 询问」：检查不通过时不调用 next()，直接返回 { kind: 'deny', reason }，工具就不会执行。tools/result 是 emit 事件，结果已经冻结，只能观察不能拦截；agent/turn-stopping 管的是轮次关闭，跟单个工具调用无关；session/event 是持久日志通知，抛异常只会影响日志观察者。",
+        "tools/pre-execute 是 waterfall 事件，在工具执行前触发，决策类型是「允许 / 拒绝 / 取消 / 询问」：检查不通过时不调用 next()，直接返回 { kind: 'deny', reason }，工具就不会执行。tools/result 是 emit 事件，结果已经冻结，只能观察不能拦截；agent/turn-stopping 管的是轮次关闭，跟单个工具调用无关；session/event 是持久日志通知，抛异常只会影响日志观察者。",
     },
     {
       question: "「只读观察」和「修改 payload」应该分别选哪种事件？",
@@ -227,7 +232,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
       ],
       answer: 0,
       explanation:
-        "emit 是广播：所有监听器按注册顺序观察，返回值被忽略，是只读观察位——审计、日志、统计都选它。waterfall 是环绕中间件：你返回什么，下游看到什么，专门用于修改/拦截——换模型配置、拒绝工具调用都选它。选错了模式，你的插件要么没效果（想拦截却用了 emit），要么越权（想观察却悄悄改了 payload）。",
+        "emit 是广播：所有监听器按注册顺序观察，返回值被忽略，是只读观察位——审计、日志、统计都选它。waterfall 是环绕中间件：你返回什么，下游看到什么，专门用于修改/拦截——拒绝整步、拒绝工具调用都选它。选错了模式，你的插件要么没效果（想拦截却用了 emit），要么越权（想观察却悄悄改了 payload）。",
     },
   ]}
 />

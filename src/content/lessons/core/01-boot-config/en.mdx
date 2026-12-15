@@ -9,7 +9,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 1. User Story: Why Is "Editing the Config" Enough?
 
-Yesterday, Little D ran a task with `dsh --profile headless "help me summarize this repo"`, and the agent used the `deepseek-v4-flash` model. Today he wants to do three things:
+Yesterday, Little D ran a task with `dsh --profile headless "help me summarize this repo"`, and the agent used the `deepseek-flash` model. Today he wants to do three things:
 
 1. Swap the agent to a different model;
 2. Add a "search the web" tool to the agent;
@@ -33,41 +33,41 @@ So "configuration" in DSH is not "passing a few parameters to the program" — i
 
 DSH uses `cordis.yml` to describe which plugins the agent loads and what parameters each plugin carries. The official docs state it plainly: "**the configuration file is responsible for composing capabilities**" (source: `docs/user/develop/basic/config.zh.md`).
 
-A minimal config is just a set of plugin entries (source: `docs/user/develop/basic/config.zh.md`):
+A config is just a set of plugin entries. The lines below are taken from DSH's built-in `dsh-base` bundle (source: `packages/bundle/base/cordis.patch.yml`, abridged):
 
 ```yaml
 - id: llm-deepseek
   name: '@deepseek-ai/dsh-llm-deepseek'
 
-- id: bash
+- id: bash-local
   name: '@deepseek-ai/dsh-bash-local'
+
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
 
 - id: agent-loop
   name: '@deepseek-ai/dsh-agent-loop'
-  config:
-    agents:
-      - id: main
-        provider: deepseek-official
-        model: deepseek-v4-flash
 ```
 
 Understand this file and you understand half of DSH:
 
 - `name`: specifies which npm package (or local module relative to `cordis.yml`) to load;
 - `id`: gives this plugin instance a **stable identifier**, so other config layers can find this entry by id and patch it;
-- `config`: parameters passed to the plugin itself — for example, `agent-loop`'s `config.agents` declares "start an agent named `main`, using the `deepseek-official` provider and the `deepseek-v4-flash` model".
+- `config`: parameters passed to the plugin itself — for example, `agent-default-model`'s `config` declares "new agents use the `deepseek-official` provider and the `deepseek-flash` model by default".
 
-So: **swapping the model** = changing the value of the `model:` line (or switching to another provider plugin); **adding a tool** = adding a tool plugin entry; **dropping a capability** = removing the entry, or marking it `disabled: true` to temporarily skip it.
+Note that the `agent-loop` entry has **no `config` at all**: it only "drives" agents (calling the model, running tools, looping), it does not "start" them. Agents are created on demand by entry plugins (the Web UI, the headless runner, IM gateways...) through `ctx.agents.create()`, and if no model is specified at creation time, `agent-default-model` is consulted (source: `packages/core/agent-loop/README.zh.md`, `docs/user/develop/practice/llm-adapter.zh.md`).
 
-The real world is much richer than this minimal example: DSH packages the capabilities "shared by every profile" into the `dsh-base` bundle, whose `cordis.patch.yml` is a long plugin manifest — model adapters, session persistence, sandbox, file tools, subagents, workflows, telemetry... (source: `packages/bundle/base/cordis.patch.yml`). For instance, the default model routing defined there:
+> ⚠️ **Changed in DSH 0.3**: Earlier versions let you write a `config.agents` list under `agent-loop` to declare "start an agent named `main`, using some model". This declarative form has been removed — the 0.3 agent-loop ignores it and logs a warning on every load, and it **does not** create any agent because of it. If your old profile still has `agents:`, delete it and move the default model to the `agent-default-model` entry.
 
-```yaml
-- id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
-  config:
-    provider: deepseek-official
-    model: deepseek-v4-flash
-```
+So: **swapping the model** = changing the value of the `model:` line in `agent-default-model` (or switching to another provider plugin); **adding a tool** = adding a tool plugin entry; **dropping a capability** = removing the entry, or marking it `disabled: true` to temporarily skip it. In everyday use, switching and saving under "Settings → Model" in the Web UI has the same effect — the saved choice is written back to the current profile's patch layer (source: `packages/core/agent-default-model/README.zh.md`).
+
+The real world is much richer than this excerpt: `dsh-base`'s `cordis.patch.yml` is a long plugin manifest — model adapters, session persistence, sandbox, file tools, subagents, workflows, telemetry... and every profile composes on top of it.
 
 > 🎁 Analogy: `cordis.yml` is like the agent's "assembly sheet" — on the same production line, swap the assembly sheet and you get a machine with different capabilities. Models, tools, and the loop are all parts listed on the assembly sheet.
 
@@ -140,7 +140,7 @@ This brings us to the most important sentence of the lesson: **all capabilities 
       ],
       answer: 1,
       explanation:
-        "The model adapter is a plugin, and agent-loop's config.agents also declares the provider and model. Swapping the model = editing the plugin parameters in the config; the system re-assembles. No fork or source recompilation needed.",
+        "The model adapter is a plugin, and the default model is determined by the provider and model config of the agent-default-model entry. Swapping the model = editing the plugin parameters in the config (or switching in Settings); the system re-assembles. No fork or source recompilation needed.",
     },
     {
       question: "In a cordis.yml plugin entry, what do id, name, and config each mean? (based on docs/user/develop/basic/config.zh.md)",
@@ -152,7 +152,7 @@ This brings us to the most important sentence of the lesson: **all capabilities 
       ],
       answer: 3,
       explanation:
-        "name specifies the npm package or a local module relative to cordis.yml; id gives the plugin instance a stable identifier so other config layers can patch this entry by id; config passes the plugin's own parameters, such as agent-loop's agents list.",
+        "name specifies the npm package or a local module relative to cordis.yml; id gives the plugin instance a stable identifier so other config layers can patch this entry by id; config passes the plugin's own parameters, such as agent-default-model's provider and model.",
     },
     {
       question: "Regarding profile layering where \"later layers override earlier ones\", which statement is correct?",

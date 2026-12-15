@@ -126,16 +126,20 @@ if (intent.action === "query_weather") {
 
 ```ts
 // 의사 코드: 프레임워크가 있는 세계
-ctx.set('weather', weatherApi);      // 도구 등록(사이드 이펙트 공급)
+ctx.provide('weather', weatherApi);  // 날씨 서비스 제공(ctx에 연결)
 
-// "날씨 플러그인"을 컴포넌트로 등록
-ctx.use({
-  inject: ['weather'],               // 날씨 서비스가 필요하다고 선언
+// "날씨 플러그인"을 컴포넌트로 마운트
+ctx.plugin({
+  inject: ['weather', 'tools'],      // 날씨 서비스와 도구 레지스트리가 필요하다고 선언
   apply(ctx) {
-    ctx.commands.register('天气 <city>', async (city) => {
-      const data = await ctx.weather.query(city);   // 바로 사용
-      return `☀️ ${city} 今天 ${data.condition}`;
-    });
+    ctx.tools.register(defineTool({  // 모델에 도구 하나를 등록
+      name: 'get_weather',
+      // ...설명서(description, parameters, output)는 생략
+      async execute({ city }) {
+        const data = await ctx.weather.query(city);   // 바로 사용
+        return `☀️ ${city} 今天 ${data.condition}`;
+      },
+    }));
   },
 });
 ```

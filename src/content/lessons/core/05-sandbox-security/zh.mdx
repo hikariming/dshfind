@@ -16,7 +16,7 @@ import { Quiz } from "@/components/quiz";
 | ① 依赖声明 | 插件能拿到哪些服务与依赖 | 加载器 + 上下文代理（Proxy） |
 | ② 进程沙箱 | 命令能读写宿主文件系统的哪些部分 | `ctx.sandbox` |
 | ③ 文件策略事件 | 写入与编辑必须先读、版本必须匹配 | fs 策略事件门禁 |
-| ④ 守卫与审批 | 越界操作要不要放行、给多宽 | 审批守卫 / guard 插件 |
+| ④ 守卫与审批 | 越界操作要不要放行、给多宽 | 审批服务 `ctx.approval` / 工具守卫与 guard 插件 |
 
 下面四节逐一拆开看。先看最靠近「信任问题」的第一道防线。
 
@@ -40,7 +40,9 @@ DSH 把这条原则原样带进插件体系：
 
 进程沙箱的核心是一个叫「包装 argv」的动作，仓库里的描述非常精确：
 
-> `ctx.sandbox.confine(argv, policy)` 返回用于 spawn、应当取代调用方原始 argv 的 argv。返回值经过包装，使进程及其派生的所有进程都在限制下运行……没有可用后端时，它会抛出异常，绝不会原样传递 argv 使其不受限制地运行。
+> 使用 `dsh-sandbox`，可以让子进程及其派生的所有进程在逐调用文件访问策略下运行。……无法强制执行所请求的模式时，调用以 `SANDBOX_UNAVAILABLE` 失败，绝不会不受限制地运行。
+>
+> **故障关闭。** `confine()` 异步返回用于强制执行限制的 argv，或以 `SandboxUnavailableError` 拒绝；绝不允许静默无限制放行……
 >
 > —— 来源：packages/sandbox/sandbox/README.zh.md
 
@@ -50,7 +52,7 @@ DSH 把这条原则原样带进插件体系：
 - 不只是这条命令，它**派生的所有子进程**都在同一个笼子里——命令再拉起子命令也逃不掉；
 - 如果这台机器上没有任何可用的沙箱后端，DSH **拒绝执行**，绝不裸奔。
 
-后端是平台原生的：Linux 上用 bubblewrap（bwrap）或 Landlock，macOS 上用 Seatbelt（sandbox-exec）。它们和宿主共享文件系统与内核，但文件效果被策略严格约束。
+后端是平台原生的：Linux 上用 bubblewrap（bwrap）或 Landlock，macOS 上用 Seatbelt（sandbox-exec），Windows 上用 ACL 受限令牌 runner。它们和宿主共享文件系统与内核，但文件效果被策略严格约束；每次调用还会报告强制执行是 `full` 还是 `partial`（Windows ACL 档与较旧的 Landlock ABI 属于部分强制执行）（来源：packages/sandbox/sandbox-local/README.zh.md）。
 
 ### 3.2 逐调用策略：同一个沙箱，不同的笼子
 
@@ -58,14 +60,14 @@ DSH 把这条原则原样带进插件体系：
 
 | 模式 | 能做什么 | 典型场景 |
 |---|---|---|
-| read-only | 只读；写入一律拒绝（仅保留 /dev/null 等必需出口） | 默认模式，故障安全 |
+| read-only | 只读；写入一律拒绝（仅保留 /dev/null 等必需出口） | 策略包自身的故障安全默认值 |
 | workspace-write | 可写会话工作区根目录 + 平台临时区域（如 /tmp） | 正常干活 |
 | danger-full-access | 不加限制 | 明确信任的调用 |
 
 两个要点：
 
-- **默认是 read-only，故障安全**：想写文件，必须先证明这次调用有 workspace-write 的资格；
-- **策略随调用走，不挂在提供方身上**：bash 可以在 read-only 下执行，而一个受限制的子 agent 同时让它的状态目录保持可写；获批的升权重试，只是用更宽策略发起的新调用。
+- **故障安全默认是 read-only**：`dsh-sandbox-policy` 不配置时从 read-only 起步，想写文件必须显式选择更宽的模式。不过随发行版的 `dsh-base` 组合把部署默认设成了 `workspace-write`（可用环境变量 `DSH_PERMISSION_MODE` 覆盖）——所以开箱即可在工作区内写入，工作区外的写入仍被拒绝（来源：packages/sandbox/sandbox-policy/README.zh.md、packages/bundle/base/cordis.patch.yml）；
+- **策略随调用走，不挂在提供方身上**：`SandboxPolicy` 逐调用携带，两个消费方可以同时按不同策略隔离；获批的升权重试，只是用更宽策略发起的新调用（来源：packages/sandbox/sandbox/README.zh.md）。
 
 注意这三档模式只约束**文件操作**——网络、进程可见性不在这个词汇表里（第 5 节会讲它们归谁管）。
 
@@ -81,9 +83,11 @@ DSH 把这条原则原样带进插件体系：
 
 （来源：packages/fs/fs-sandbox/README.zh.md）
 
-再往上一层，是文件系统栈的政策层（fs-observation-policy 插件）。它不提供任何服务方法，只通过 `fs/*` 事件门禁参与，专门管「编辑卫生」：
+再往上一层，是文件系统栈的政策层（fs-observation-policy 插件）。它无需配置、也不注入任何服务，只监听工具分派的 `fs/*` 事件，专门管「编辑卫生」：
 
-- **编辑前必须先读过**：没读过某文件就想 edit，直接拒绝——「edit requires reading the file first」；
+> ⚠️ **DSH 0.3 的变化**：随发行版交付的 `dsh-base` 组合里，`fs-observation-policy` 这一行写着 `disabled: true`，即**默认不启用**；需要「编辑前先读」防护的部署，把它改成 `disabled: false` 即可（来源：packages/fs/fs-observation-policy/README.zh.md）。
+
+- **编辑前必须先读过**：没读过某文件就想 edit，直接拒绝——错误码 `FS_NOT_OBSERVED`，策略原因是 `edit requires reading "<path>" first`；
 - **版本防护**：写入与编辑基于观测到的版本做 CAS（比较并交换），文件已被别人改过就报版本过期（`FS_STALE_VERSION`），提示重读后重试；
 - 好处：模型不会基于过期视图盲改文件，并发写者也不会被悄悄覆盖。
 
@@ -91,7 +95,9 @@ DSH 把这条原则原样带进插件体系：
 
 ### 3.4 守卫与审批：一次被拦下的越界写入
 
-最后一道闸在「升权」路径上。模型遇到拒绝后，可以发起**唯一一次**更宽权限的重试——但这次重试要过守卫与审批。守卫（guard）插件负责监视 agent loop 的循环卫生（重复工具调用的建议性提醒、单次调用的时间预算），而更宽的模式切换本身是显式事件：会话切换模式，就是追加一条 `sandbox/mode` 事件；获批的升权重试，只是用更宽策略发起的新调用。
+最后一道闸在「升权」路径上。模型遇到拒绝后，可以请求一个**严格更宽**的模式，交由人类批准**一次**——升权阶梯是封闭的：read-only 可升到 workspace-write 或 danger-full-access，workspace-write 只能升到 danger-full-access（来源：packages/sandbox/sandbox/README.zh.md）。审批由 `ctx.approval`（`dsh-user-approval`）负责：`ask` 策略（默认）把请求交给已组合的应答者，`never` 直接拒绝、不发提示；没有应答者时以 `unavailable` 拒绝关闭（来源：packages/interaction/user-approval/README.zh.md）。另外，`guard/` 组的插件负责监视 agent loop 的循环卫生（`repeat-tool-reminder` 提醒重复的工具调用、`timeout-policy` 给限时调用设上限）。更宽的模式切换本身是显式事件：会话切换模式，就是追加一条 `sandbox/mode` 事件；获批的升权重试，只是用更宽策略发起的新调用。
+
+面向用户时，0.3 还提供 `dsh-permission-presets`：把「沙箱模式 + 审批策略」捆成具名预设，用 `/permission` 命令切换。`dsh-base` 配了三档：`read-only`（read-only + ask）、`workspace-write`（workspace-write + ask）、`danger-full-access`（danger-full-access + never）（来源：packages/interaction/permission-presets/README.zh.md、packages/bundle/base/cordis.patch.yml）。
 
 把整条链路走一遍，就是一个完整的真实例子（策略设计来自仓库的 fs-sandbox 与 sandbox-policy）：
 
@@ -100,7 +106,7 @@ DSH 把这条原则原样带进插件体系：
   ↓ 当前策略 read-only
   ↓ 写入被拒：FS_SANDBOX_DENIED，渲染为 [sandbox: file access denied under read-only mode]
   ↓ 工具层给出唯一一次升权重试引导
-  ↓ 守卫与审批：这次调用够格吗？
+  ↓ 审批（ask 策略）：这次调用够格吗？
   ↓ 获批 → 以 workspace-write 发起新调用，目标在工作区内 → 写入成功
 ```
 
@@ -114,19 +120,19 @@ DSH 把这条原则原样带进插件体系：
 
 ### 4.1 设置：按插件分命名空间
 
-DSH 的用户设置通过**注册的命名空间**解析：每个插件在 settings 里注册自己的命名空间，互不串扰。settings 家族由「定义命名空间注册、分层解析与提交」的服务和「在本地文件中存储设置并观察外部编辑」的提供方组成——一个插件的设置项，永远不会冒名顶替另一个插件的设置项。
+DSH 0.3 的设置不再有单独的「设置命名空间注册」：每个插件的可编辑设置，就是它自己 Config schema 里用 `.volatile()` 声明的字段。`dsh-settings` 从这些 schema 派生表单，以 **profile 条目 id** 标识插件、保留秘密值、拒绝过期写入，更改通过当前 profile 的 Cordis patch 持久化——每个插件只编辑自己那一条配置，一个插件的设置项不会冒名顶替另一个插件的设置项。
 
-（来源：packages/settings/README.zh.md）
+（来源：packages/settings/README.zh.md、packages/settings/settings/README.zh.md）
 
 ### 4.2 凭据：具名密钥引用，绝不内联
 
-设置里最危险的东西是密钥。DSH 的规矩只有一句，写在凭据服务定义的 README 开头：
+设置里最危险的东西是密钥。DSH 的规矩只有一句，写在凭据服务 README 的设计原则里：
 
-> 配置只携带对机密的引用，绝不携带机密本身。settings 分节或 cordis.yml 条目写 `apiKeyEnv: DEEPSEEK_API_KEY`，引用背后的值归凭据提供方所有。
+> 配置只携带引用，绝不携带机密。settings 分节或 `cordis.yml` 条目点名一个凭据；引用背后的值存放在提供方处。
 >
 > —— 来源：packages/credentials/credentials/README.zh.md
 
-也就是说：配置里永远不会出现 sk-xxx 这样的明文。你写的是**具名引用**（如 `apiKeyEnv: DEEPSEEK_API_KEY`）；真正的值存放在凭据提供方那里（本地是 `$DSH_HOME/.credentials.yaml`，以 0600 权限存放在 0700 目录下）。引用在每个操作开始时解析，绝不跨操作缓存——改过的凭据无需重启任何插件，就作用于下一次请求。
+也就是说：配置里永远不会出现 sk-xxx 这样的明文。你写的是**具名引用**（例如 LLM 适配器接受的 `apiKeyEnv: DEEPSEEK_API_KEY`）；真正的值存放在凭据提供方那里（本地是 `$DSH_HOME/.credentials.yaml`，以 0600 权限存放在 0700 目录下）。引用在每个操作开始时解析，绝不跨操作缓存——改过的凭据无需重启任何插件，就作用于下一次请求。
 
 这带来三个朴素的好处：
 
@@ -140,7 +146,9 @@ DSH 的用户设置通过**注册的命名空间**解析：每个插件在 setti
 
 DSH 的对应设计同样干脆。沙箱服务的 README 明确写着：
 
-> 只支持与宿主共享文件系统和内核的限制。容器、microVM 与远程执行器都不是该 seam 的后端：它们会以环境一致的分组替换整个能力 seam 的 Service provider（ctx.shell、ctx.fs）。
+> **只支持与宿主共享文件系统和内核的限制**——容器、microVM 与远程执行需要替换能力实现，而不是在此添加提供方。
+>
+> 当进程必须在隔离环境中运行时请另选方案——容器、microVM 或远程执行器会替换整个 `ctx.shell`/`ctx.fs` 能力，而不是在这里添加后端。
 >
 > —— 来源：packages/sandbox/sandbox/README.zh.md
 
@@ -153,9 +161,9 @@ DSH 的对应设计同样干脆。沙箱服务的 README 明确写着：
 1. **默认不信任**：能力来自声明与引用，不来自「你在环境里」。
 2. **声明即能力请求**：插件只能访问声明过的依赖，未声明访问被 Proxy 拒绝，加载时就能审查批准。
 3. **沙箱包装 argv**：进程及其后代都在限制下运行；没有可用后端就拒绝执行，绝不裸奔。
-4. **逐调用策略**：read-only（默认、故障安全）／workspace-write／danger-full-access，策略随调用走。
+4. **逐调用策略**：read-only（故障安全默认；`dsh-base` 部署默认为 workspace-write）／workspace-write／danger-full-access，策略随调用走。
 5. **文件策略事件**：写入前必须先读、版本 CAS 防覆盖；拒绝是结构化错误，不是悄悄失败。
-6. **密钥绝不内联**：settings 按插件分命名空间；credentials 具名引用、按操作解析、值归提供方。
+6. **密钥绝不内联**：settings 按插件（profile 条目）编辑各自的配置；credentials 具名引用、按操作解析、值归提供方。
 7. **沙箱不是万能的**：不可信代码需要换执行世界（容器／microVM／远程执行），而不只是加策略。
 
 > 🚀 下一课我们进入「感知与上下文」：模型怎么「看」到代码库、网页和运行中的环境——以及这些感知通道同样受策略与审批的约束。
@@ -185,19 +193,19 @@ DSH 的对应设计同样干脆。沙箱服务的 README 明确写着：
       ],
       answer: 1,
       explanation:
-        "来自 packages/sandbox/sandbox/README.zh.md：confine 返回取代原始 argv 的包装 argv，进程及其派生的所有进程都在限制下运行；没有可用后端时抛出异常，绝不会原样传递 argv 使其不受限制地运行。「只读」只是三档策略模式之一，不是包装本身的效果。",
+        "来自 packages/sandbox/sandbox/README.zh.md：confine() 返回用于强制执行限制的 argv，子进程及其派生的所有进程都在逐调用策略下运行；无法强制执行所请求的模式时以 SANDBOX_UNAVAILABLE（SandboxUnavailableError）拒绝，绝不会不受限制地运行。「只读」只是三档策略模式之一，不是包装本身的效果。",
     },
     {
       question: "在 read-only 模式下，模型想写入一个文件会发生什么？",
       options: [
         "写入成功，因为读取和写入总是被允许",
-        "收到结构化拒绝（如 FS_SANDBOX_DENIED，渲染为 [sandbox: file access denied under read-only mode]），并得到唯一一次更宽权限的升权重试引导，由守卫与审批决定是否放行",
+        "收到结构化拒绝（如 FS_SANDBOX_DENIED，渲染为 [sandbox: file access denied under read-only mode]），并得到唯一一次更宽权限的升权重试引导，由审批决定是否放行",
         "系统自动切换成 danger-full-access 并重试",
         "文件被静默写入到临时目录",
       ],
       answer: 1,
       explanation:
-        "文件系统后端对写入按模式围栏：read-only 下所有变更被结构化拒绝，拒绝携带当前模式；读取始终放行。工具层随后给出唯一一次升权重试引导，但它不是自动的——要过守卫与审批，获批后才是用更宽策略（如 workspace-write）发起的新调用。",
+        "文件系统后端对写入按模式围栏：read-only 下所有变更被结构化拒绝，拒绝携带当前模式；读取始终放行。工具层随后给出唯一一次升权重试引导，但它不是自动的——要经过审批（ask 策略交给应答者，never 直接拒绝），获批后才是用更宽策略（如 workspace-write）发起的新调用。",
     },
     {
       question: "关于凭据（credentials），下列说法正确的是？",

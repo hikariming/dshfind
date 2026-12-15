@@ -35,8 +35,8 @@ The traditional framework's answer is "copy the source + edit the code" — fork
 Cordis's convention is: export a `Config` type from the plugin, plus a Schemastery schema of the same name — **default values are written directly in the schema** (source: `docs/user/develop/basic/config.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
-import Schema from 'schemastery'
+import type { Context } from '@deepseek-ai/cordis'
+import Schema from '@deepseek-ai/schemastery'
 
 export const name = 'my-plugin'
 
@@ -102,7 +102,7 @@ From the official docs (source: `docs/user/develop/basic/config.zh.md`, "Design 
 The plugin is configurable now — how do others install it? First, distinguish two concepts (source: `docs/user/develop/basic/publish.zh.md`):
 
 - **Bundle**: an npm package that carries a config layer. Its manifest declares `dsh.bundle`, answering "what does this package contribute?" — a patch file that inserts or overrides plugin rows;
-- **Profile**: a directory under `$DSH_HOME/profiles/name` that describes a startable composition. Its manifest declares `dsh.profile`, answering "which bundles make up this configuration, and in what order?".
+- **Profile**: a directory under `$DSH_HOME/profiles/<name>` that describes a startable composition. Its manifest declares `dsh.profile`, answering "which bundles make up this configuration, and in what order?".
 
 Remember it in one sentence: **a bundle is what you write and distribute; a profile is what the user starts. Nothing is both.**
 
@@ -137,6 +137,20 @@ The patch file has the same shape as the `--patch` overlays you wrote earlier �
     - id: hello
       name: dsh-hello-plugin
 ```
+
+### Declare which DSH versions you support: engines.dsh
+
+There's one more field, and as of DSH 0.3 it matters a lot: use `engines.dsh` to write a SemVer range declaring which DSH versions this bundle can run on, for example:
+
+```json
+{
+  "engines": { "dsh": ">=0.3.0 <0.4.0" }
+}
+```
+
+**Both installation and profile startup gate on it**: if the running DSH version doesn't satisfy the range, the bundle can't be installed and won't be activated; when `engines.dsh` is absent, the `@deepseek-ai/dsh*` peer dependency ranges you declare are checked instead (source: `docs/user/develop/basic/publish.zh.md`, `packages/boot/app-boot/README.zh.md`). Plugin marketplaces use the same rule to mark each version's compatibility — dshfind's DSH index feed writes this range verbatim into `versions[].engines.dsh`.
+
+So every time DSH ships a major version, remember to check whether your plugin still runs on it, then widen the range and publish a new version; otherwise, once users upgrade DSH, your plugin will be locked out. To install an incompatible version anyway, the user has to grant a dedicated exemption for "this plugin version × this DSH version" (`dsh plugin allow-version`), and they'll be explicitly warned that it may crash or lose data.
 
 ### Build and the three distribution routes
 
@@ -174,16 +188,15 @@ Publish and you've distributed: others install your plugin with one command, and
 
 ### Install into a profile with one command
 
-Someone gets your package (or checkout) and runs this on their own machine (source: `docs/user/develop/basic/publish.zh.md`):
+Someone gets your package (or checkout) and runs this in the directory containing `hello-plugin` (source: `docs/user/develop/basic/publish.zh.md`):
 
 ```sh
-cd hello-plugin
-dsh plugin --profile demo add .
+dsh plugin --profile demo add ./hello-plugin
 ```
 
 Break this command down:
 
-- `dsh plugin --profile demo add .` **forwards to pnpm** inside the profile directory, so all pnpm subcommands are available;
+- `dsh plugin --profile <name> <args...>` **forwards to pnpm** inside the profile directory, so all pnpm subcommands are available;
 - The first use **initializes the profile** — `@deepseek-ai/dsh-base` as its first bundle;
 - Because your package declares `dsh.bundle`, `dsh` **appends it to `dsh.profile.bundles`**:
 
@@ -218,11 +231,12 @@ Want to remove it? `dsh plugin --profile demo remove dsh-hello-plugin` removes b
 
 The effective config is composed layer by layer, in order, on top of an empty root (source: `docs/user/develop/basic/publish.zh.md`, "Load order"):
 
-1. The patches of each bundle listed in the profile's `dsh.profile.bundles`, in list order;
+1. The patches of each bundle listed in the profile's `dsh.profile.bundles`, in list order (first `@deepseek-ai/dsh-base`, then each installed bundle in the order it was added);
 2. The profile's own `cordis.patch.yml`;
 3. The home-level `$DSH_HOME/cordis.patch.yml` (machine-local preferences shared across profiles);
-4. Each `--patch` overlay, in argv order;
-5. Launcher flag patches (e.g. `dsh web --port`).
+4. Each `--patch` overlay, in argv order.
+
+> ⚠️ **Changed in DSH 0.3**: there used to be a fifth layer, "launcher flag patches" (e.g. `dsh web --port`). The docs now state explicitly that "application arguments are not another patch layer" — surface bundles parse command-line arguments themselves through ordinary app-owned services (`cmdlineArgs` + `parseCmdline`).
 
 **Later layers win by row.** This gives bundle authors two corollaries:
 
@@ -253,10 +267,10 @@ The paper offers three remedies: **key namespacing** (give the key identity the 
 1. **Configurable**: the plugin exports a `Config` type + a same-named schema, with defaults written in the schema; users supply values via the `config` key in `cordis.yml`, and Cordis validates and fills in defaults; "can you change this value in the config without changing code?" is the test for hard-coding.
 2. **Incremental reload**: a config change triggers a plugin hot swap — unload the old instance, load the new one; registrations are effects and are cleaned up automatically; echoing the paper's "temporal composability".
 3. **Bundle and profile**: the bundle (`dsh.bundle`) is what authors distribute; the profile (`dsh.profile`) is the composition users start; the three distribution routes are npm, tarball, and GitHub; git installs pull source and need a `prepare` script + `allowBuilds` authorization.
-4. **Install and assemble**: `dsh plugin --profile demo add .` installs into a profile; the effective config is composed in layers, with later layers overriding earlier ones; patches replace the entire row's `config` instead of deep-merging.
+4. **Install and assemble**: `dsh plugin --profile demo add ./hello-plugin` installs into a profile; the effective config is composed in layers, with later layers overriding earlier ones; patches replace the entire row's `config` instead of deep-merging.
 5. **Naming and discovery**: unique package names, Semantic Versioning, and avoiding interface drift and key collisions — these are the three "no-ticket" cards Section 5.5 of the paper hands to publishers.
 
-> 🚀 In the next lesson, "Practical Deep Dive: LLM Adapters and Self-Referential Tools", we'll look at what real-world plugins look like — how to connect a new model provider to the agent, and what it's like to have a plugin that can "call itself".
+> 🚀 In the next lesson, "Advanced Practice: LLM Adapters and Self-Modification", we'll look at what real-world plugins look like — how to connect a new model provider to the agent, and how the agent can inspect its own runtime and, with your approval, install or disable plugins on itself.
 
 <Quiz
   title="Self-Test · Config and Publishing"
@@ -301,13 +315,13 @@ The paper offers three remedies: **key namespacing** (give the key identity the 
       question: "A colleague wants to use the plugin you published. What is the correct flow?",
       options: [
         "Compress the source folder into an archive and send it to him, so he can manually unpack it into node_modules and edit config files",
-        "Have him run dsh plugin --profile demo add . in his own profile; dsh automatically appends it to dsh.profile.bundles, and he can override the config in his own profile's cordis.patch.yml",
+        "Have him run dsh plugin --profile demo add <your package>; dsh automatically appends it to dsh.profile.bundles, and he can override the config in his own profile's cordis.patch.yml",
         "Have him fork your repo, compile it himself, and then use it",
         "Only you can log into his machine to deploy it",
       ],
       answer: 1,
       explanation:
-        "dsh plugin --profile demo add . forwards to pnpm inside the profile directory (the first use initializes the profile with @deepseek-ai/dsh-base as its first bundle); because the package declares dsh.bundle, dsh automatically appends it to dsh.profile.bundles. The effective config is composed in layers (bundle layer → the profile's cordis.patch.yml → home-level → --patch → launcher flags), with later layers overriding earlier ones, so the colleague can override your plugin row's config in his own cordis.patch.yml without touching your package — that's the complete loop of 'configurable, distributable'.",
+        "dsh plugin --profile demo add ./hello-plugin forwards to pnpm inside the profile directory (the first use initializes the profile with @deepseek-ai/dsh-base as its first bundle); because the package declares dsh.bundle, dsh automatically appends it to dsh.profile.bundles. The effective config is composed in layers (bundle layer → the profile's cordis.patch.yml → home-level → --patch overlays), with later layers overriding earlier ones, so the colleague can override your plugin row's config in his own cordis.patch.yml without touching your package — that's the complete loop of 'configurable, distributable'.",
     },
   ]}
 />

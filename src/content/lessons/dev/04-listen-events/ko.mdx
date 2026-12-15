@@ -18,9 +18,9 @@ import { Quiz } from "@/components/quiz";
 
 프레임워크에 확장 포인트가 없다면, 이 두 요구 사항은 같은 답으로 귀결됩니다. **소스를 fork해서 메인 루프를 수정하는 것**입니다. 그러면 업스트림이 업그레이드될 때마다 패치를 다시 병합해야 하고, 메인 루프의 핵심을 건드리면 예외 하나로 에이전트 전체가 다울될 수 있습니다.
 
-DSH의 답은 아무것도 fork할 필요가 없다는 것입니다. 메인 루프에는 중요한 타이밍마다 "슬롯"이 미리 마련되어 있고, 모든 타이밍이 이벤트로 브로드캐스트됩니다. `agent/request`는 모델 요청이 발송되기 전에, `tools/result`는 도구 호출이 끝난 후에, `agent/turn-stopping`은 턴이 종료되기 전에 발생합니다. 여러분은 작은 플러그인 하나를 작성해서 `ctx.on`으로 리스너를 등록하고 해당 슬롯에 "걸기"만 하면 됩니다. 문서는 단도직입적으로 말합니다.
+DSH의 답은 아무것도 fork할 필요가 없다는 것입니다. 메인 루프에는 중요한 타이밍마다 "슬롯"이 미리 마련되어 있고, 모든 타이밍이 이벤트로 브로드캐스트됩니다. `agent/pre-step`은 각 단계(모델 요청 한 번과 그 요청이 호출하는 도구들)가 시작되기 전에, `tools/result`는 도구 호출이 끝난 후에, `agent/turn-stopping`은 턴이 종료되기 전에 발생합니다. 여러분은 작은 플러그인 하나를 작성해서 `ctx.on`으로 리스너를 등록하고 해당 슬롯에 "걸기"만 하면 됩니다. 문서는 단도직입적으로 말합니다.
 
-> 이벤트는 플러그인 간 통신의 핵심 메커니즘입니다. Harness는 이벤트를 대량으로 사용하여 느슨하게 결합된 확장 포인트를 구현합니다. (출처: `docs/user/develop/framework/events.zh.md`)
+> 이벤트는 Cordis 플러그인 간 통신의 핵심 메커니즘입니다. Harness는 이벤트를 대량으로 사용하여 느슨하게 결합된 확장 포인트를 구현합니다. (출처: `docs/user/develop/framework/events.zh.md`)
 
 이는 이전 강의와 같은 맥락이며, 차이는 하나뿐입니다. 이전 강의는 "읽기"였고, 이번 강의는 "쓰기"입니다.
 
@@ -44,12 +44,13 @@ ctx.on('event-name', (payload) => {
 export const name = 'audit-logs'
 
 export function apply(ctx: Context) {
-  // 요구 사항 1: 모델 요청 전에 요청 로그 한 건 기록
-  ctx.on('agent/request', async (_payload, next) => {
-    console.log('[audit] 모델 요청이 곧 발송됩니다')
-    const config = await next() // 통과: 머신이 원래 사용할 호출 설정을 가져옴
-    console.log(`[audit] 이번 요청에 사용된 모델: ${config.model}`)
-    return config
+  // 요구 사항 1: 단계 시작 전(모델 요청 전)에 요청 로그 한 건 기록
+  ctx.on('agent/pre-step', async ({ agent, turn, step, modelSelection }, next) => {
+    const decision = await next() // 통과: 이 단계에 대한 다운스트림의 결정을 가져옴
+    if (decision.kind === 'enter') {
+      console.log(`[audit] 에이전트 ${agent.id}의 ${turn}번째 턴 ${step}번째 단계, 사용 모델: ${modelSelection.provider}/${modelSelection.model}`)
+    }
+    return decision // 그대로 돌려줌: 보기만 하고 바꾸지 않음
   })
 
   // 요구 사항 2: 도구 호출이 끝난 후 감사 수행
@@ -66,9 +67,11 @@ export function apply(ctx: Context) {
 
 한 부분씩 살펴 보겠습니다.
 
-- `agent/request`는 waterfall 이벤트로, 모델 요청이 발송되기 전에 발생합니다. 리스너는 페이로드와 `next()`라는 두 개의 인자를 받습니다. `await next()`로 머신이 원래 사용할 호출 설정(`config.model`이 선택된 모델입니다)을 가져오고, 로그를 기록한 뒤 그대로 반환합니다. **보기만 했을 뿐, 어떤 동작도 바꾸지 않았습니다**. 이 세 이벤트 이름과 발생 패턴은 저장소의 "이벤트 생산자-소비자 매트릭스"에서 확인할 수 있습니다(출처: `docs/event-producer-consumer.md`).
+- `agent/pre-step`은 waterfall 이벤트로, 각 단계가 시작되기 전, 모델 요청이 파생되기 전에 발생합니다. 리스너는 페이로드와 `next()`라는 두 개의 인자를 받습니다. 페이로드에는 `agent`, `turn`, `step`과 이번 단계에서 이미 캡처된 모델 선택 `modelSelection`(`provider`, `model`, 선택적 추론 강도)이 들어 있습니다. `await next()`로 다운스트림의 결정(`enter` 진입 또는 `reject` 거부)을 가져오고, 실제로 진입할 때만 로그를 기록한 뒤 그대로 반환합니다. **보기만 했을 뿐, 어떤 동작도 바꾸지 않았습니다**(출처: `packages/core/agent/src/runtime-types.ts`). 같은 단계의 요청 재시도에서는 `agent/pre-step`이 다시 실행되지 않으므로, 여기서 기록되는 것은 "단계당 한 건"입니다. 이 세 이벤트의 시그니처와 발생 패턴은 서브시스템 페이지에서 생성된 Cordis API 블록에서 확인할 수 있습니다(출처: `docs/subsystems/core.zh.md`, `docs/subsystems/tools.zh.md`).
 - `tools/result`는 emit 이벤트로, 도구 호출이 끝난 후 브로드캐스트됩니다. events.zh.md의 예제 로그 플러그인이 리스닝하는 것이 바로 이 이벤트입니다. 첫 번째 인자는 이번 실행(`exec.name`이 도구 이름)이고, 두 번째 인자는 동결된 결과 스냅샷입니다. 감사 용도로 이보다 적합할 수 없습니다(출처: `docs/user/develop/framework/events.zh.md`).
-- `agent/turn-stopping`은 serial 이벤트로, 턴이 종료되기 직전에 발생하며 **`next` 파라미터가 없습니다**. 순수한 관찰 지점으로, 리스너는 "보는" 역할만 하고 단락(short-circuit)할 수 없습니다(출처: `docs/event-producer-consumer.md` 및 `packages/core/agent/src/runtime-types.ts`의 선언).
+- `agent/turn-stopping`은 serial 이벤트로, 턴이 종료되기 직전에 발생하며 **`next` 파라미터가 없습니다**. 순수한 관찰 지점으로, 리스너는 "보는" 역할만 하고 단락(short-circuit)할 수 없습니다(출처: `docs/architecture.zh.md` 및 `packages/core/agent/src/runtime-types.ts`의 선언).
+
+> ⚠️ **DSH 0.3 변경 사항**: 이전 강의에서는 여기서 `agent/request`(모델 요청 전 호출 설정 폭포)를 사용했습니다. 이 이벤트는 0.3에서 폐기 예정(deprecated)이 되어 기존 리스너를 위해서만 유지되며, **새 리스너를 추가해서는 안 됩니다**. 프로바이더, 모델, 추론 강도는 단계 준비 시점에 고정되며, 리스너가 이를 바꾸면 해당 단계가 거부됩니다. 이번 단계에서 어떤 모델을 쓰는지 "보고" 싶다면 `agent/pre-step`의 `modelSelection` 또는 `agent.model.current()`를 읽으세요. 모델을 "바꾸고" 싶다면 단계 준비 전에 `agent.model.select()`를 호출하세요. 출력 상한은 `AgentOptions.maxTokens`를 사용합니다(출처: `packages/core/agent/README.zh.md`, `docs/upgrade-guide/v0.2.1-alpha.4/session-model-selection/guide.zh.md`).
 
 > ⚠️ 초보자가 반드시 밟는 함정: `tool/call`, `turn/start` 등은 **영속화되는 세션 이벤트 타입**이지, 같은 이름의 런타임 이벤트가 아닙니다. 이들을 관찰하려면 `session/event`를 리스닝하고 `event.type`을 확인해야 합니다(출처: `docs/user/develop/framework/events.zh.md`):
 >
@@ -108,16 +111,18 @@ waterfall의 시맨틱은 입문 문서에 명확히 적혀 있습니다.
 
 두 가지 실제 시나리오를 보겠습니다.
 
-**시나리오 1: 모델 요청의 "설정 교체".** `agent/request`의 `next()`는 머신이 동결한 호출 설정(`LlmCallConfig`, `provider`, `model`, `maxTokens` 등의 필드 포함)을 반환하며, 리스너가 무엇을 반환하든 머신은 그것을 사용합니다(출처: `packages/core/agent/src/runtime-types.ts`):
+**시나리오 1: 단계의 "관문 지키기".** `agent/pre-step`의 `next()`는 이 단계에 대한 다운스트림의 결정(`PreStepDecision`: `{ kind: 'reject' }` 또는 `{ kind: 'enter', messages }`)을 반환하며, 리스너가 무엇을 반환하든 머신은 그대로 따릅니다(출처: `packages/core/agent/src/runtime-types.ts`). 보관된 세션의 진입 게이트가 바로 이렇게 작성되어 있습니다. 세션이 보관된 상태라면 `next()`를 호출하지 않고 이 단계를 바로 거부하고, 그렇지 않으면 통과시킵니다(출처: `packages/api/session-controller/src/archived-session-gate.ts`, 약간 단순화):
 
 ```ts
-ctx.on('agent/request', async (_payload, next) => {
-  const config = await next()          // 머신의 기본 설정 가져오기
-  return { ...config, maxTokens: 512 } // 수정한 뒤 돌려주기: 이 폭포는 설정 교체 전용
-})
+ctx.on('agent/pre-step', (payload, next) =>
+  underArchivedSession(ctx, payload.agent)
+    ? Promise.resolve({ kind: 'reject' as const }) // next()를 호출하지 않음: 바로 인계, 이 단계는 진입하지 않음
+    : next())                                       // 통과: 다운스트림에 결정 맡기기
 ```
 
-**시나리오 2: 도구 호출에 안전 정책 걸기.** `tools/pre-execute`는 waterfall 이벤트로, 결정 타입은 "허용 / 거부 / 확인"입니다. 거부할 때는 `next()`를 호출하지 않고 `deny` 결정을 바로 반환하면 도구가 실행되지 않습니다. 통과시킬 때는 결정권을 다운스트림에 위임합니다(출처: `packages/core/tools/src/index.ts`):
+반면 plan-mode(계획 모드)는 다른 길을 갑니다. 먼저 `await next()`로 다운스트림의 결정을 받고, 거부되었다면 그대로 반환하며, 진입할 때 자신의 내용을 덧붙입니다. 이것이 "다운스트림 반환값 래핑"입니다(출처: `packages/plan/plan-mode/src/index.ts`).
+
+**시나리오 2: 도구 호출에 안전 정책 걸기.** `tools/pre-execute`는 waterfall 이벤트로, 결정 타입은 "허용 / 거부 / 취소 / 확인"입니다. 거부할 때는 `next()`를 호출하지 않고 `deny` 결정을 바로 반환하면 도구가 실행되지 않습니다. 통과시킬 때는 결정권을 다운스트림에 위임합니다(출처: `packages/core/tools/src/events.ts`, `packages/core/tools/src/contracts.ts`):
 
 ```ts
 ctx.on('tools/pre-execute', async (exec, next) => {
@@ -136,19 +141,19 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 ### 4.1 이벤트 선정 표
 
-아래 이벤트는 모두 저장소의 "이벤트 생산자-소비자 매트릭스"에서 가져온 것입니다(출처: `docs/event-producer-consumer.md`):
+아래 이벤트의 모드와 시그니처는 모두 서브시스템 페이지에서 생성된 Cordis API 블록에서 확인할 수 있습니다(출처: `docs/subsystems/core.zh.md`, `docs/subsystems/tools.zh.md`, `docs/subsystems/session.zh.md`, `docs/subsystems/filesystem.zh.md`). 이전 강의가 인용한 `docs/event-producer-consumer.md` 매트릭스는 0.3부터 더 이상 문서로 커밋되지 않고, 필요할 때 생성하는 방식으로 바뀌었습니다: `pnpm gen-doc-graphs --print=event-producer-consumer`(출처: `docs/architecture.zh.md`).
 
 | 이벤트 | 모드 | 발생하는 단계 | 주요 용도 |
 |---|---|---|---|
 | `agent/pre-step` | waterfall | 각 단계 시작 전, 이번 단계에 들어갈 메시지 배치를 담고 있음 | 단계 전체를 거부하거나 메시지를 교체/주입. plan-mode(계획 모드), agent-instructions(워크스페이스 컨텍스트)가 여기에 있습니다 |
-| `agent/request` | waterfall | 모델 요청 발송 전, 동결된 호출 설정을 담고 있음 | provider, model, maxTokens 등의 설정 교체. 단, 이 폭포는 메시지 내용을 바꿀 수 없습니다 |
+| `agent/request`(폐기 예정) | waterfall | `step/start` 이후, 모델 요청 발송 전, 동결된 호출 설정을 담고 있음 | 기존 리스너를 위해서만 유지되며 새로 추가하지 마세요. 샘플링 등의 제어 파라미터만 조정할 수 있고 provider, model, 추론 강도는 바꿀 수 없습니다. 모델 교체는 `agent.model.select()`, 출력 상한은 `AgentOptions.maxTokens`를 사용합니다 |
 | `agent/request-error` | waterfall | 모델 요청 실패 후, 재시도 또는 단계를 닫기 전 | 재시도 여부를 결정. llm-retry(재시도 플러그인)가 여기에 있습니다 |
 | `agent/turn-stopping` | serial | 턴 종료 직전(모델이 더 이상 응답 의무가 없음) | 턴 종료 관찰. 중지를 막으려면 `agent.steer()`로 새 입력을 하나 넣으면 머신이 한 단계 더 실행합니다 |
-| `tools/pre-execute` | waterfall | 도구 실행 전 | 사전 검사, 위험한 호출 가로채기. 결정은 허용 / 거부 / 확인 |
+| `tools/pre-execute` | waterfall | 도구 실행 전 | 사전 검사, 위험한 호출 가로채기. 결정은 허용 / 거부 / 취소 / 확인 |
 | `tools/post-execute` | waterfall | 도구 실행 후, 결과가 확정되기 전 | 도구 결과 교체 또는 풍부화(너무 긴 결과 요약, 컨텍스트 첨부) |
 | `tools/result` | emit | 도구 호출이 완전히 끝나고 결과가 동결된 후 | 감사, 로그, 통계. 보기만 하고 건드리지 않음 |
 | `session/event` | emit | 영속 로그 사실이 기록될 때마다 | 로그 스트림 관찰: UI 렌더링, 텔레메트리 보고, 토큰 통계가 모두 이를 리스닝합니다 |
-| `fs/write-intent` | waterfall | 파일 쓰기 의도가 발생할 때 | 파일 안전 정책: fs-observation-policy(파일 정책 플러그인)가 여기에 있습니다 |
+| `fs/write-intent` | waterfall | 파일 쓰기 의도가 발생할 때 | 단일 슬롯 쓰기 결정(존재하지 않을 때만 생성 / 버전이 바뀌지 않았을 때만 교체): fs-observation-policy(편집 전 읽기 정책 플러그인)가 여기에 있습니다 |
 
 선정 시 판단 순서: **먼저 "동작을 바꾸고 싶은가?"를 묻습니다**. 동작을 바꾸고 싶다면 → waterfall 이벤트를 선택(가로채기/재작성). 관찰만 하고 싶다면 → emit 이벤트(또는 serial 관찰 지점)를 선택합니다.
 
@@ -156,13 +161,13 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 리스너는 프레임워크의 메인 루프 경로 위에서 실행되므로, 던져진 예외 하나가 전체 요청을 중단시킬 수 있습니다. 두 가지 실천 규칙이 있습니다.
 
-- **관찰형 리스너(emit)는 자신의 로직을 try/catch로 감쌉니다**: 감사 로그 쓰기 실패나 네트워크 보고 타임아웃으로 모델 요청까지 실패하게 해서는 안 됩니다. `tools/result` 같은 emit 이벤트의 리스너 실패는 격리되지만(출처: `packages/core/tools/src/index.ts`), "프레임워크가 받쳐 주겠지"에 의존하는 것은 좋은 습관이 아닙니다. 자신의 예외는 스스로 받아내세요.
+- **관찰형 리스너(emit)는 자신의 로직을 try/catch로 감쌉니다**: 감사 로그 쓰기 실패나 네트워크 보고 타임아웃으로 모델 요청까지 실패하게 해서는 안 됩니다. `tools/result` 같은 emit 이벤트의 리스너 실패는 격리되지만(출처: `packages/core/tools/src/events.ts`의 선언), "프레임워크가 받쳐 주겠지"에 의존하는 것은 좋은 습관이 아닙니다. 자신의 예외는 스스로 받아내세요. DSH 0.3이 Cordis 4.0.0-rc.12로 업그레이드되면서 `ctx.emit()`의 동작도 바뀌었습니다. **먼저 모든 리스너를 끝까지 실행한 뒤, 동기적으로 던져진 에러를 하나의 `AggregateError`로 모아 발생시킨 쪽에 던집니다**. 비동기 거부는 각 리스너의 로그에 기록됩니다(출처: DSH 0.3.0 릴리스 노트). 여러분의 예외가 뒤쪽 리스너를 막지는 않지만, 발생시킨 쪽은 여전히 에러를 받게 됩니다.
 - **waterfall 리스너는 통과시키거나 명확한 결정을 내리거나 둘 중 하나여야 하며, 중간에 예외를 던지지 않습니다**: 여러분의 레이어에서 던지면 다운스트림이 `next()`의 값을 받지 못합니다. 정말로 오류가 발생했다면 파이프라인을 여러분의 손에서 죽이는 것보다 `return next()`로 통과시키는 편이 낫습니다.
 
 ### 4.3 주의 사항 2: 읽기 전용 리스닝 vs 페이로드 수정
 
 - **emit 이벤트는 브로드캐스트입니다**: 모든 리스너가 등록 순서대로 동기적으로 "한 번씩 보기"만 하고, 반환값은 무시됩니다. 페이로드가 전달되기는 하지만, 계약상 이것은 **읽기 전용 관찰 지점**입니다. 데이터를 바꾸고 싶다면 emit의 페이로드를 몰래 수정할 것이 아니라 waterfall 이벤트를 선택해야 합니다.
-- **수정이 허용되는 것은 waterfall 이벤트뿐입니다**: 여러분이 반환하는 것이 다운스트림이 보는 것입니다. `agent/request`의 선언에는 "모델에 보이는 콘텐츠는 기록된 채널을 사용해야 하며, 이 폭포는 메시지를 변경해서는 안 된다"고까지 명시되어 있습니다(출처: `packages/core/agent/src/runtime-types.ts`). 바꿀 수 있다고 해서 모든 것을 바꿔야 하는 것은 아닙니다.
+- **수정이 허용되는 것은 waterfall 이벤트뿐입니다**: 여러분이 반환하는 것이 다운스트림이 보는 것입니다. 하지만 "무엇을 바꿀 수 있는가"는 각 이벤트의 선언이 정합니다. 폐기 예정인 `agent/request`의 선언에는 "모델에 보이는 콘텐츠는 기록된 채널을 사용해야 하며, 이 폭포는 메시지를 변경해서는 안 된다"고 명시되어 있고, 설정을 교체할 때도 프로바이더, 모델, 추론 강도는 유지해야 합니다(출처: `packages/core/agent/src/runtime-types.ts`). 바꿀 수 있다고 해서 모든 것을 바꿔야 하는 것은 아닙니다.
 
 한 문장으로 정리하면: **emit은 보는 것, waterfall은 바꾸는 것**. 모드를 잘못 고륾면 플러그인은 효과가 없거나(가로채고 싶었는데 emit을 쓴 경우) 권한을 넘어서게 됩니다(관찰만 하고 싶었는데 페이로드를 몰래 바꾼 경우).
 
@@ -171,7 +176,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 ## 5. 핵심 포인트 복습
 
 1. **리스닝 = 삽입**: `ctx.on('event-name', handler)`로 리스너를 등록하면 프레임워크 메인 루프의 어떤 슬롯에든 로직을 삽입할 수 있으며, 프레임워크 소스는 전혀 건드리지 않습니다(출처: `docs/user/develop/framework/events.zh.md`)
-2. **세 가지 실제 슬롯**: `agent/request`(모델 요청 전, waterfall), `tools/result`(도구 호출 후, emit), `agent/turn-stopping`(턴 종료 전, serial 관찰 지점). 모드는 "이벤트 생산자-소비자 매트릭스"에서 확인할 수 있습니다(출처: `docs/event-producer-consumer.md`)
+2. **세 가지 실제 슬롯**: `agent/pre-step`(단계 시작, 모델 요청 전, waterfall), `tools/result`(도구 호출 후, emit), `agent/turn-stopping`(턴 종료 전, serial 관찰 지점). 모드는 서브시스템 페이지에서 생성된 Cordis API 블록에서 확인할 수 있습니다(출처: `docs/subsystems/core.zh.md`). `agent/request`는 폐기 예정이며, 모델 교체는 `agent.model.select()`를 사용합니다
 3. **waterfall의 두 갈래 길**: `next()`를 호출해서 통과시키고 반환값을 래핑하기. 호출하지 않고 바로 반환 = 단락 인계. 결정권을 가진 정책 리스너가 이를 사용하고, 관찰형 리스너는 반드시 위임해야 합니다(출처: `docs/cordis-primer.zh.md`)
 4. **선정 판단**: 동작을 바꾸려면 waterfall(가로채기/재작성), 관찰만 하려면 emit. `tool/call` 같은 영속 세션 이벤트는 `session/event`를 통해 관찰합니다
 5. **두 가지 주의 사항**: 리스너 에러는 스스로 받아내어 메인 루프가 함께 물리지 않게 합니다. emit은 읽기 전용 관찰 지점이므로, 데이터 변경은 waterfall을 통해 합니다
@@ -182,16 +187,16 @@ ctx.on('tools/pre-execute', async (exec, next) => {
   title="자가 테스트 · 이벤트 리스닝"
   questions={[
     {
-      question: "「모델이 요청할 때마다」 로그 한 건을 기록하려면 어떤 이벤트를 리스닝해야 합니까?",
+      question: "DSH 0.3에서 「각 단계의 모델 요청 전」에 로그 한 건(턴, 단계, 사용 모델)을 기록하려면 어떤 이벤트를 리스닝하는 것이 권장됩니까?",
       options: [
-        "agent/request",
+        "agent/pre-step",
         "tools/result",
         "agent/turn-stopping",
         "session/event",
       ],
       answer: 0,
       explanation:
-        "agent/request는 waterfall 이벤트로, 모델 요청이 발송되기 전에 발생하며 동결된 호출 설정을 담고 있습니다. await next()로 머신의 기본 설정을 가져온 뒤 로그를 기록하고 그대로 반환하면 됩니다. tools/result는 도구 호출이 끝난 후의 이벤트로, 인자에는 이미 「요청 전」 정보가 없습니다. agent/turn-stopping은 턴 종료 직전의 관찰 지점으로 타이밍이 너무 늦습니다. session/event는 영속 세션 로그의 알림 이벤트로, tool/call 같은 영속 이벤트를 관찰할 때 사용합니다.",
+        "agent/pre-step은 waterfall 이벤트로, 각 단계가 시작되고 모델 요청이 파생되기 전에 발생하며, 페이로드에는 agent, turn, step과 이번 단계에서 캡처된 modelSelection이 들어 있습니다. await next()로 다운스트림의 결정을 가져온 뒤 로그를 기록하고 그대로 반환하면 됩니다. 예전 방식인 agent/request는 폐기 예정이므로 새 리스너를 추가하지 마세요. tools/result는 도구 호출이 끝난 후의 이벤트로 타이밍이 맞지 않습니다. agent/turn-stopping은 턴 종료 직전의 관찰 지점으로 타이밍이 너무 늦습니다. session/event는 영속 세션 로그의 알림 이벤트로, tool/call 같은 영속 이벤트를 관찰할 때 사용합니다.",
     },
     {
       question: "waterfall 이벤트에서 next()에 대한 설명으로 올바른 것은 무엇입니까?",
@@ -215,7 +220,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
       ],
       answer: 0,
       explanation:
-        "tools/pre-execute는 waterfall 이벤트로, 도구 실행 전에 발생하며 결정 타입은 「허용 / 거부 / 확인」입니다. 검사를 통과하지 못하면 next()를 호출하지 않고 바로 { kind: 'deny', reason }을 반환하면 도구가 실행되지 않습니다. tools/result는 emit 이벤트로 결과가 이미 동결되어 관찰만 가능하고 가로챌 수 없습니다. agent/turn-stopping이 다루는 것은 턴 종료이므로 개별 도구 호출과는 무관합니다. session/event는 영속 로그 알림이므로 예외를 던져도 로그 관찰자에게만 영향을 미칩니다.",
+        "tools/pre-execute는 waterfall 이벤트로, 도구 실행 전에 발생하며 결정 타입은 「허용 / 거부 / 취소 / 확인」입니다. 검사를 통과하지 못하면 next()를 호출하지 않고 바로 { kind: 'deny', reason }을 반환하면 도구가 실행되지 않습니다. tools/result는 emit 이벤트로 결과가 이미 동결되어 관찰만 가능하고 가로챌 수 없습니다. agent/turn-stopping이 다루는 것은 턴 종료이므로 개별 도구 호출과는 무관합니다. session/event는 영속 로그 알림이므로 예외를 던져도 로그 관찰자에게만 영향을 미칩니다.",
     },
     {
       question: "「읽기 전용 관찰」과 「페이로드 수정」은 각각 어떤 종류의 이벤트를 선택해야 합니까?",
@@ -227,7 +232,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
       ],
       answer: 0,
       explanation:
-        "emit은 브로드캐스트입니다. 모든 리스너가 등록 순서대로 관찰하고 반환값은 무시되는 읽기 전용 관찰 지점입니다. 감사, 로그, 통계가 모두 이를 선택합니다. waterfall은 래핑 미들웨어로, 반환하는 것이 다운스트림이 보는 것이며 수정/가로채기 전용입니다. 모델 설정 교체와 도구 호출 거부가 모두 이를 선택합니다. 모드를 잘못 고륾면 플러그인은 효과가 없거나(가로채고 싶었는데 emit을 쓴 경우) 권한을 넘어서게 됩니다(관찰만 하고 싶었는데 페이로드를 몰래 바꾼 경우).",
+        "emit은 브로드캐스트입니다. 모든 리스너가 등록 순서대로 관찰하고 반환값은 무시되는 읽기 전용 관찰 지점입니다. 감사, 로그, 통계가 모두 이를 선택합니다. waterfall은 래핑 미들웨어로, 반환하는 것이 다운스트림이 보는 것이며 수정/가로채기 전용입니다. 단계 전체 거부와 도구 호출 거부가 모두 이를 선택합니다. 모드를 잘못 고륾면 플러그인은 효과가 없거나(가로채고 싶었는데 emit을 쓴 경우) 권한을 넘어서게 됩니다(관찰만 하고 싶었는데 페이로드를 몰래 바꾼 경우).",
     },
   ]}
 />

@@ -1,6 +1,6 @@
 # Lesson 12: Frontend and Web UI: How Sessions Become Interfaces
 
-> **One-liner**: The entire DSH Web interface you see is not "a single hard-coded webpage" but a collection of Cordis UI plugins assembled on the browser side: the web shell starts → the client runtime provides services → the connection talks to the host over RPC; on the host side, `ctx.agents` drives agents and pushes the `session/event` event stream down, and the UI projects the chat, tool tree, and goal panel out of that event stream — **the interface is a composition of plugins, and the log is the interface's data source**.
+> **One-liner**: The entire DSH Web interface you see is not "a single hard-coded webpage" but a collection of Cordis UI plugins assembled on the browser side: the web shell starts → client modules load plugins according to the boot graph → the Client model maintains session and workspace state → the connection talks to the host over RPC; on the host side, `ctx.agents` drives agents and pushes the `session/event` event stream down, and the UI projects the chat, tool tree, and goal panel out of that event stream — **the interface is a composition of plugins, and the log is the interface's data source**.
 
 import { WebUi } from "@/components/diagrams/web-ui";
 import { Quiz } from "@/components/quiz";
@@ -17,20 +17,23 @@ Little D types `dsh web` in the terminal, the browser opens automatically, and a
 
 Little D is curious: which "frontend project" produced this beautiful workbench? He digs into the source repository and finds a surprising answer — there is no giant project called "frontend" under `packages/client`; instead there are dozens of tidy little packages, all named `@deepseek-ai/dsh-client-*`:
 
-- `ui-conversation`: renders the current session and its input interface;
+- `ui-conversation`: renders the current conversation and its input interface;
+- `ui-chat`: projects and renders the Chat conversation target;
 - `ui-tool`: orchestrates the tool call tree and views keyed by tool;
 - `ui-goal`: renders and manages the current goal;
-- `ui-sidebar`: renders Workspace and session navigation;
+- `ui-sidebar`: renders workspace and session navigation;
 - `ui-layout`: arranges the main regions of the app;
 - `ui-commands`, `ui-permission-presets`, `ui-settings`… (source: `packages/client/README.zh.md`)
 
-That list keeps growing — `packages/client` now holds 40-odd packages. Besides the ones above there are `ui-jobs` (this session's background jobs in the conversation header), `ui-subagent` (subagent navigation and child transcript states), `ui-workflow-run` (replays durable workflow runs as nested disclosures), `ui-attachment` (draft-image rail, message gallery, lightbox), `ui-user-questions` (interactive questions requested by the agent), `ui-agent-preset` (selecting and authoring a session's agent preset), `ui-model-selection`, `ui-skill`, `ui-input-trigger`, `ui-workspace`, `ui-message-feedback`, plus the settings-section group `ui-settings-general` / `ui-settings-models` / `ui-settings-plugins` / `ui-settings-plugin-inventory`. **Every new piece of interface is a new package** — that rule has not changed.
+That list keeps growing — as of DSH 0.3, `packages/client` holds 80-odd packages. Besides the ones above there are `ui-jobs` (this session's background task list and streaming output panel), `ui-subagent` (subagent navigation and child transcript states), `ui-workflow-run` (replays durable workflow runs as nested collapsible items), `ui-attachment` (attachment presentation for the input box and message images), `ui-user-questions` (interactive questions requested by the agent), `ui-agent-preset` (selecting and authoring a session's agent preset), `ui-model-selection`, `ui-skill`, `ui-input-trigger`, `ui-workspace`, `ui-message-feedback`, `ui-plugin-manager` (the sidebar's "Plugins" panel), plus the settings-section group `ui-settings-general` / `ui-settings-models` / `ui-settings-account` / `ui-settings-shell`. **Every new piece of interface is a new package** — that rule has not changed.
 
 In other words: **every interface region you see is an independent UI plugin**. Even "booting the whole browser app" is itself plugin-based — the `web/` package's README says:
 
-> `new AppWebEntry(el, seams?).run()` mounts the entire client through a two-phase startup (web2). Phase one (module side): builds the client module system (`@deepseek-ai/dsh-client-modules`) on top of the configuration graph pushed by the host (`window.__DSH_BOOT__`)… Phase two (plugin side): mounts the Cordis Loader bundled in the repository… (source: `packages/client/web/README.zh.md`)
+> `dsh-client-web` boots the web GUI: it first loads the client module system from the boot graph provided by the Host, then activates client plugins before the app mounts. The UI mounts once all required plugins and the plugins they wait on are ready; any other plugins that fail are reported in the console and skipped. (source: `packages/client/web/README.zh.md`)
 
-In one sentence: **the frontend holds no "magic", only the exact same plugin mechanism as Lessons 1 and 2** — at startup a set of plugins is loaded according to the configuration graph, each plugin contributes one piece of the interface, and together they form the complete workbench. In this lesson, we explain this mechanism from start to finish.
+Concretely, the entry point is the Vite entry of `apps/web` running `new AppWebEntry(container).run()` on the mount point: the module phase builds the module system (`@deepseek-ai/dsh-client-modules`) from the boot graph the Host writes into `window.__DSH_BOOT__`, and the plugin phase mounts the Cordis Loader, creates every entry in the graph, and waits until all of them are ready (source: `packages/client/web/README.zh.md`, `docs/subsystems/web-client.zh.md`).
+
+In one sentence: **the frontend holds no "magic", only the exact same plugin mechanism as Lessons 1 and 2** — at startup a set of plugins is loaded according to the boot graph, each plugin contributes one piece of the interface, and together they form the complete workbench. In this lesson, we explain this mechanism from start to finish.
 
 > 🎁 An analogy: imagine DSH's Web interface as a mall. The mall (the shell) is responsible for opening the doors and supplying water and electricity, but every store in the mall (a UI plugin) operates independently: the chat store, the tool-tree store, the goal store, the settings store… If the owner wants to close the "goal store" today, there is no need to tear down the mall — just remove that store from the tenant list (the cordis.yml composition).
 
@@ -40,46 +43,49 @@ In one sentence: **the frontend holds no "magic", only the exact same plugin mec
 
 The whole Web GUI is split into two halves connected by a communication pipe in the middle (verbatim from `packages/client/README.zh.md`):
 
-> The browser side of the dsh web GUI: shell startup, browser–host communication, shared UI services, and feature plugins. …The host half is [`host/`](../host/README.md).
+> The `client/` group provides the browser experience of the dsh web GUI, including conversations, navigation, settings, approvals, file access, and other interactive features. …Server-side page delivery and host integration use [`host/`](../host/README.zh.md).
 
-**The browser side (`packages/client`) is itself divided into three layers** (source: the package table in `packages/client/README.zh.md`):
+**The browser side can itself be divided into several layers** (source: the package table in `packages/client/README.zh.md` and the "Layering and ownership" section of `docs/subsystems/web-client.zh.md`):
 
 | Layer | Package | Responsibility |
 |---|---|---|
-| Shell | `web/` | Boots the browser shell from the client entry graph (two-phase startup) |
-| Services | `runtime/` | Provides shared client services for sessions, Workspace, and UI composition |
-| Communication | `connection/` | Maintains RPC communication and event delivery between the browser and the host |
+| Shell | `client/web/` | Boots the browser shell (two-phase startup) |
+| Modules | `client/modules/` | Loads browser-side client modules (`ctx.clientModules` / `ctx.modules`) |
+| Client model | `api/session-controller/client`, `api/workspace-controller/client` | Maintains a React-independent mirror of Host state and exposes narrowed command services |
+| Communication | `client/connection/` | Maintains RPC communication and event delivery between the browser and the host (`ctx.connection`) |
 
-`runtime/` hosts "object services" that do not depend on React: `SessionsService` owns Session objects and their list, scope, and event-window state; `WorkspacesService` owns Workspace objects and their list; `SlotsService` wraps the slot registry and provides the data source for renderers — the data the chat interface sees must first pass through this layer to be organized (source: `packages/client/runtime/README.zh.md`).
+The Client model hosts "object services" that do not depend on React: `ClientSessions` provides `ctx.sessions`, and the `SessionManager` beneath it owns the session list, live updates, and projection stores, while each `Session` owns a contiguous event window, pagination, and follow state; `ClientWorkspaceModel`, as `ctx.workspaces`, exposes the Workspace list and order; and the slot registry is provided by `ui-slots` and bound to React by `ui-renderer` — the data the chat interface sees must first pass through this layer to be organized (source: `docs/subsystems/web-client.zh.md`).
+
+> ⚠️ **Changed in DSH 0.3**: the old unified `packages/client/runtime/` (`SessionsService` / `WorkspacesService` / `SlotsService`) no longer exists; those responsibilities have been split across the Client model in the table above, `ui-session`, `ui-slots` / `ui-renderer`, and other packages. The architecture docs state explicitly that "there is no unified Client `Runtime`, `HostFrame`, `events.mux`, `events.host`, or generic `resync()` API in the architecture" (source: `docs/subsystems/web-client.zh.md`).
 
 `connection/` is the communication pipe itself; its `README.zh.md` describes in one sentence how it transmits data:
 
-> The browser transport sends unary/respond over HTTP POST and opens one downlink-only WebSocket each for `events.mux` and `events.host`; the in-process transport satisfies the same two-stream abstraction. (source: `packages/client/connection/README.zh.md`)
+> The browser performs Remote unary calls over HTTP POST; the API Gateway itself owns the `/api/remote.mux` WebSocket and its logical streams. (source: `packages/client/connection/README.zh.md`)
 
-Breaking it down: when the browser needs to "ask about something" (for example, send a message or list sessions), it uses RPC over HTTP POST; when the host needs to "push something" (for example, a new log event or a state change), it uses the two downlink-only WebSockets. One asks, one pushes, and neither blocks the other.
+Breaking it down: when the browser needs to "ask about something" (for example, send a message or list sessions), it uses unary RPC over HTTP POST; when the host needs to "push something" (for example, a new log event or a state change), it uses logical streams on the multiplexed `/api/remote.mux` WebSocket (for example, a session's `follow` stream). One asks, one pushes, and neither blocks the other.
 
 **The host side (`packages/host`)** is the other half facing the browser (source: `packages/host/README.zh.md`):
 
-> The host side of the dsh Web GUI: the API gateway shared by all client forms, plus the plain HTTP server that carries it.
+> The `host/` group provides the Web GUI's HTTP(S) server, an SPA dist server that serves the built Web shell, a workspace directory-picker seam with native / browse / adaptive bundles, app detection and launch routes for open-in-app, a read-only plugin inventory projection, and explicit product event reporting.
 
-It is made up of several product packages (source: `packages/host/README.zh.md`):
+It is made up of several product packages (excerpt, source: `packages/host/README.zh.md`):
 
 | Package | Responsibility | ctx key |
 |---|---|---|
-| `apiproxy/` | The shared host API gateway and protocol conventions | `ctx.apiProxy` |
-| `webserver/` | The HTTP routing transport | `ctx.webServer` |
+| `webserver/` | The browser HTTP server: named routes, upgrades, index transforms, and the fallback slot | `ctx.webServer` |
 | `frontend-static/` | The SPA dist server occupying webserver's fallback slot | consumes `ctx.webServer` |
 | `directory-picker/` + `-native` / `-browse` / `-auto` | The workspace directory-picker seam and its three backends | `ctx.directoryPicker` |
 | `plugin-inventory/` | A read-only projection of the current Loader entries | Remote `pluginInventory/list` |
+| `authentication-token/` | Default startup-token authentication and HTTP cookie exchange | registers on `ctx.connection.authentication` |
 
-The host side is where the real work happens: agents are driven by `ctx.agents`, every action is appended to the `session/event` event stream, and then pushed to the browser over WebSocket (source: `packages/host/README.zh.md`, `docs/architecture.zh.md`).
+The host side is where the real work happens: agents are driven by `ctx.agents`, every action is appended to the session log and broadcast through `session/event`, and then pushed to the browser via Remote's `follow`/`page` streams (source: `docs/architecture.zh.md`, `docs/subsystems/web-client.zh.md`).
 
 ### 2.1 The Typert API Gateway: making "call a host method" type-safe too
 
-When the browser needs to call a business method on the host (say, "create a goal"), it used to go through `apiproxy`'s hand-written protocol conventions. That path is now taken over by the **Typert API Gateway** (`packages/api/`, source: `packages/api/README.zh.md`, `docs/api-gateway.zh.md`):
+When the browser needs to call a business method on the host (say, "create a goal"), early on it went through the host-side `apiproxy`'s hand-written protocol conventions; as of DSH 0.3, the `apiproxy` package has been removed from `packages/host`, and that path is handled entirely by the **Typert API Gateway** (`packages/api/`, source: `packages/api/README.zh.md`, `docs/api-gateway.zh.md`):
 
 - A business service extends `TypertRemoteService` and marks methods with `@Remote('create')` or `@RemoteScope(key)`; **only marked methods enter the generated Client types and runtime contributions**.
-- At build time `typert/generator` produces the type graph and the `InvocationDescriptor` contract. The host gets `ctx.typertGateway`, the browser gets `ctx.remote`, and both sides share one descriptor set.
+- At build time `@deepseek-ai/dsh-typert-generator` produces the type graph and the invocation descriptors. The host gets `ctx.typertGateway`, the browser gets `ctx.remote`, and both sides share one descriptor set.
 - Complex host objects such as `Agent` cannot cross the wire directly, so the business package declares their association with a wire identity through `TypertLookupMap` — a host parameter named `agent` produces an `agentId` wire field, and the Gateway resolves that id to the host object before invoking the business method.
 
 ```ts
@@ -95,7 +101,7 @@ export class GoalService extends TypertRemoteService {
 }
 ```
 
-> 💡 Note how old and new coexist: `api-remotes` owns the host-side Agent/Session resolution policy, the Gateway claims migrated endpoints, and **unclaimed endpoints still fall back to the old API Proxy** — both paths share one identity policy, so migration can proceed one method at a time (source: the "Known Limitations and Deferred Work" section of `packages/api/README.zh.md`). This is the seam idea applied once more, this time at the protocol layer.
+> 💡 Note that "who exposes what" is composable too: the Client app assembles only `@deepseek-ai/dsh-api-remotes`, which decides which Host Remote capabilities get mounted; adding a Host Remote package is an explicit choice by the owner of the Client composition (source: `docs/api-gateway.zh.md`, `packages/api/remotes/README.zh.md`). The old transitional path where "unclaimed endpoints fall back to the old API Proxy" has been closed in 0.3: the Typert Gateway claims the generated Remote endpoints, feature packages register exact Fetch routes for non-JSON responses such as session log downloads and raw file uploads, and **unclaimed requests simply return 404** (source: `packages/client/connection/README.zh.md`). This is the seam idea applied once more, this time at the protocol layer.
 
 <WebUi />
 
@@ -109,20 +115,24 @@ In the previous lesson we dissected "what a DSH package looks like" — `name` +
 
 What is a slot? The `ui-slots` package defines the entire set of rules (source: `packages/client/ui-slots/README.zh.md`):
 
-> A single `register({ name, children?, store?, inject?, ...kind }, Component)` call contributes a component to a declared slot while declaring child slots (declaration = render authorization = runtime spec, all three sharing one table), a store seat, and the registering party's business surface layer.
+> Every client plugin composes its UI through this package: register a component into a slot its parent has declared, or declare the child slots the component will render. Five kinds cover the composition shapes — `single` (a single occupant), `list` (ordered entries), `keyed` (dispatch by key), `chain` (entries nominate themselves), and `hoc` (each layer wraps the owner's `children`…).
+>
+> A plain Slot design is a single table: declaration = render authorization = runtime spec.
 
 No need to understand it fully; just remember this sentence: **every "vacancy" on the page is a declared extension point, and plugins fill components into the vacancies**. Real slots that exist in the repository look like this:
 
 | slot | What vacancy on the page | Who fills it |
 |---|---|---|
 | `root` | The root of the whole app | `ui-layout` (three-column AppFrame) |
-| `conversation.chat.node` | One row node in the chat stream | `ui-conversation`, `ui-tool`, and every Chat node plugin |
-| `conversation.input.dock` | The card stack above the input area | `ui-conversation` (TodoDock), `ui-goal` (GoalBar), Queue |
-| `conversation.view` | Tabs of the conversation view | Chat view, `ui-trajectory`, etc. |
+| `conversation.chat.node` | One row node in the chat stream | `ui-chat` (user messages, assistant replies, etc.), `ui-tool` (`tool-call`), and every Chat node plugin |
+| `conversation.input.dock` | The card stack above the input area | `ui-conversation` (Todo, Queue), `ui-goal` (goal strip) |
+| `conversation.view` | Tabs of the conversation view | `ui-chat`'s chat view, `ui-trajectory`, etc. |
 
-Moreover, "which UI plugins to install" and "which backend plugins to install" are decided by the same composition file. The `ui-conversation` README has a perfect example — one interaction surface (the deliverables row) does not belong to it but to another plugin, `@deepseek-ai/dsh-client-ui-deliverables`:
+(slot hierarchy source: `docs/subsystems/slots.zh.md`)
 
-> This package owns only the slot; `@deepseek-ai/dsh-client-ui-deliverables` accumulates the rewrite tool's `locations` into Turn data and owns the deliverables row, chip limits, and copy, so composing that plugin out of cordis.yml closes that interaction surface, and the slot renders as empty at zero cost. (source: `packages/client/ui-conversation/README.zh.md`)
+Moreover, "which UI plugins to install" and "which backend plugins to install" are decided by the same composition file. The `ui-deliverables` README has a perfect example — interaction surfaces such as the changed-files card and the delivered-files card at the end of a turn do not belong to the conversation shell but to this standalone plugin:
+
+> This package renders the changed-files card at the end of a completed turn… and cards for explicitly delivered files… Only the officially provided Web patch loads this package; deleting its cordis.yml entry removes the guidance, the cards, and the in-text links together. …Composing the plugin out removes every surface, and the view's empty list is left behind at zero cost. (source: `packages/client/ui-deliverables/README.zh.md`)
 
 This passage says it all: **interface = slot + the plugin that fills it**; when the plugin is composed out, the interface disappears and everything else remains intact. This is the same thing Lesson 2 called "registration is a reversible side effect" — when a frontend plugin is unloaded, the components it contributed, the slot entries it registered, and the store it attached are all revoked together (the slot entry disposer in `ui-slots` recursively removes the child slots it declared, source: `packages/client/ui-slots/README.zh.md`).
 
@@ -136,15 +146,15 @@ This passage says it all: **interface = slot + the plugin that fills it**; when 
 
 UI plugins draw the data, but where does the data come from? The answer is the architecture-doc quote we already saw in Lesson 9:
 
-> The session log is the authoritative basis. `deriveMessages()` projects the model history; the raw `assistant/chunk` events guarantee replay and UI fidelity. Fork, resume, transcript (text record) rendering, telemetry, and persistence are all derived from this event stream. (source: `docs/architecture.zh.md`)
+> The session log is the source of the context the model sees. `deriveMessages()` projects the model history from it. Each `assistant/message` embeds the exact compact timed stream that produced its assembled content… Fork, resume, transcripts, telemetry, and persistence are all derived from these persisted settlements, while live UI deltas come from `agent/assistant-stream`… (source: `docs/architecture.zh.md`)
 
-So **the browser does not keep a second copy of the chat history** — it merely subscribes to the `session/event` event stream pushed down by the host and projects the events into an interface. This is an echo of Lesson 3's "runs are reconstructable": replay, resume, and UI rendering are all derived from the same log, and there is no second truth.
+So **the browser does not keep a second copy of the chat history** — it merely obtains windows of the host's session log via Remote `follow`/`page` and projects the events into an interface; live assistant deltas arrive as Client-only transient `assistant/live-chunk` events, and are ultimately closed out by the persisted `assistant/message` (source: `docs/subsystems/web-client.zh.md`, `docs/subsystems/conversation.zh.md`). This is an echo of Lesson 3's "runs are reconstructable": replay, resume, and UI rendering are all derived from the same log, and there is no second truth.
 
 Evidence is everywhere. For example, the goal panel `ui-goal` README:
 
-> Live values arrive via `useProjection('goal')` — the full values computed by the host are seeded by the tail of history and updated by `session/projection` frames — so this plugin holds no domain store, sets up no refresh chain, and attaches no event listeners. (source: `packages/client/ui-goal/README.zh.md`)
+> The persisted goal arrives via `useProjection('goal')` (seeded by the tail of history and updated by `session/projection` frames). …The strip holds no domain store or cross-plugin cache. (source: `packages/client/ui-goal/README.zh.md`)
 
-A UI plugin **holds no domain store of its own and attaches no event listeners**; it only reads the projected values computed by the host — "the host manages the truth, the browser manages presentation" also holds at the data layer.
+A UI plugin **holds no domain store of its own**; for the goal itself it only reads the projected values computed by the host — "the host manages the truth, the browser manages presentation" also holds at the data layer. (In 0.3, `ui-goal` additionally reads `ctx.remote.goals.get` and subscribes to `goal/activation-changed`, but that is only the process-local "is it active" state, not a second copy of the goal data.)
 
 ### 4.2 Chat Nodes: Adding Custom Content Blocks to the Conversation
 
@@ -153,27 +163,31 @@ If every row in the chat stream were hard-coded, then "adding a new kind of row"
 | Goal | Mechanism |
 |---|---|
 | Add a UI or editor integration | Drive `ctx.agents` and render from `session/event` |
-| Web Client Chat node | Register a `ConversationNodeDefinition` + keyed renderer |
+| Add a Web Client Chat node | Register a `ConversationNodeDefinition` + keyed renderer |
 
 (source: `docs/architecture.zh.md`)
 
 Chat nodes (Conversation Nodes) are the most elegant design in this mechanism. The `ui-conversation` README, verbatim:
 
-> Chat business rows are independent registry contributions, not a closed built-in union. Client plugins use declaration merging to add typed `ChatNodeDataMap` keys, register a `ConversationNodeDefinition` on `ctx.conversationEvents`, and then register a matching keyed renderer to `conversation.chat.node`; there is no need to modify the Session fold or the central renderer switch. (source: `packages/client/ui-conversation/README.zh.md`)
+> A target package extends the snapshot and Location data maps through declaration merging, then calls `ctx.uiConversation.events.register(...)` and `ctx.uiConversation.views.register(...)`. …Registration is a Cordis effect, and the returned disposer removes the contribution from the same registry. (source: `packages/client/ui-conversation/README.zh.md`)
 
-And how events become nodes is handled by `ConversationNodeAssembler` in `runtime/`:
+For Chat specifically: a plugin uses declaration merging to add typed keys to `ChatNodeDataMap` (exported by `ui-chat`), registers a `ConversationNodeDefinition` on `ctx.uiConversation.events`, and then registers a matching keyed renderer to `conversation.chat.node` — with no changes to the conversation shell or the central renderer. And how events become nodes is handled by the `ConversationNodeAssembler`:
 
-> Each `Session` hands its window of consecutive events to the `ConversationNodeAssembler`. Plugins register business Definitions that map individual events to a stable `{kind, id}`, create State at the single start event, fold related updates, and finally construct the resulting node for the registered view target. (source: `packages/client/runtime/README.zh.md`)
+> Each Session has one `ConversationNodeAssembler`, which applies every registered Definition and publishes an independent source for each registered view target. (source: `docs/subsystems/conversation.zh.md`)
 
-The hands-on cookbook (`docs/cookbook/adding-a-conversation-node.md`) gives the complete registration shape; a "review job" node looks like this (illustrative; event definitions and the Definition's internal implementation are omitted):
+A Definition's `match(event)` only does identity extraction: it returns a stable `(kind, id)` and a start / update role; the earliest start initializes the State, later Matches are folded in as updates, and finally `buildViewNode` constructs the node for the target view (source: `docs/subsystems/conversation.zh.md`).
+
+> ⚠️ **Changed in DSH 0.3**: the old `ctx.conversationEvents` registration entry, `packages/client/runtime/`, and `docs/cookbook/adding-a-conversation-node.md` no longer exist; the registration entry is now `ctx.uiConversation.events`, and the complete example has moved to the "Definitions and typed Chat payloads" section of `docs/subsystems/conversation.zh.md`.
+
+`docs/subsystems/conversation.zh.md` gives the complete registration shape; a "review job" node looks like this (illustrative; event definitions and the Definition's internal implementation are omitted):
 
 ```ts
-export const inject = ['conversationEvents', 'slots']
+export const inject = ['uiConversation', 'slots']
 
 export function apply(ctx: ClientContext): void {
   // ① Register the Definition: fold review/start · review/progress · review/end
   //    into one Context by the same reviewId, incrementally building the State
-  ctx.conversationEvents.register(reviewDefinition)
+  ctx.uiConversation.events.register(reviewDefinition)
   // ② Register a renderer with a matching key to conversation.chat.node
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node',
@@ -188,9 +202,11 @@ The key point is in the comment on the second line: the plugin **declares the ma
 
 Finally, look at a living example of "frontend/backend division of labor" — Plan mode. The `ui-plan` README:
 
-> The Plan mode status badge, a pure-browser surface plugin. The browser side occupies the session-declared `conversation.input.plan` single-instance seat (to the right of the access mode control); the node side is an empty apply (roster row). The plan behavior itself — the `/plan` command, the `plan/mode` state submitted at boundaries or on idle, the `plan` projection unit and policy segment — belongs to `@deepseek-ai/dsh-plan-mode`, composed independently by the host roster. (source: `packages/client/ui-plan/README.zh.md`)
+> The badge occupies the conversation-declared `conversation.input.plan` single-instance seat; the node half is an empty apply (roster row). Reads go through standard-kit's `useProjection` via the generic projection pair… folding host values rather than client optimistic state… The seat's injected surface carries one verb, `exitPlanMode`, which executes `/plan off` via `ctx.remote.commands.execute`. (source: `packages/client/ui-plan/README.zh.md`)
 
-Translated into plain language: **the state and rules of Plan mode (whether a Plan can be produced, when to submit, how boundaries are handled) all live in host-side plugins**; the browser-side `ui-plan` does only one thing — when the `plan` projection computed by the host says "plan mode is on", it renders a prominent "Plan ×" button in the input area, and clicking it executes `/plan off`. State, rules, and commands all belong to the host; the browser is only responsible for "drawing a button and sending a command".
+Plan mode itself, the `/plan` command, the projection, and the policy segment all belong to the host-side `@deepseek-ai/dsh-plan-mode` (source: the "Further exploration" section of `packages/client/ui-plan/README.zh.md`).
+
+Translated into plain language: **the state and rules of Plan mode (whether Plan can be entered, when it takes effect, how to exit) all live in host-side plugins**; the browser-side `ui-plan` mainly does one thing — when the `plan` projection computed by the host says "plan mode is on", it renders a blue "Plan" status button in the input area (which turns into × on hover), and clicking it executes `/plan off`. In 0.3, `ui-plan` also renders the submitted plan as a deliverable card at the end of the turn and opens it in the right sidebar for review, but that too is just "read history, draw interface". State, rules, and commands all belong to the host; the browser is only responsible for "drawing a button and sending a command".
 
 This is a microcosm of the lesson's conclusion: **the look of the interface is a composition of plugins, the content of the interface is a projection of the log, and the state of the interface always defers to the host**.
 
@@ -199,11 +215,11 @@ This is a microcosm of the lesson's conclusion: **the look of the interface is a
 ## Key Points Recap
 
 1. **The frontend has no magic, only plugins**: after `dsh web` opens, the chat, tool tree, goal panel, sidebar, and layout are all `@deepseek-ai/dsh-client-*` UI plugins; even the shell itself is a plugin composition booted by `AppWebEntry`'s two-phase startup (source: `packages/client/README.zh.md`, `packages/client/web/README.zh.md`).
-2. **Layering**: the browser side goes `web shell → client runtime → connection`, connecting over RPC (HTTP POST sends unary/respond, plus the two downlink-only WebSockets `events.mux` and `events.host`) to the host side `packages/host` (apiproxy / webserver / frontend-static) — the host drives agents with `ctx.agents` and pushes the `session/event` event stream to the browser.
-3. **UI as plugins**: UI plugins contribute components to declared slots through `ui-slots`' `register`, and "declaration = render authorization = runtime spec"; remove a plugin from the cordis.yml composition and its interface disappears while everything else remains intact (source: `packages/client/ui-slots/README.zh.md`, `packages/client/ui-conversation/README.zh.md`).
-4. **Chat nodes**: registering a `ConversationNodeDefinition` + keyed renderer adds custom content blocks to the conversation stream — events are mapped to `{kind, id}` and folded into nodes by the `ConversationNodeAssembler`, without touching the central renderer switch (source: `docs/architecture.zh.md`, `packages/client/runtime/README.zh.md`).
-5. **Event-driven rendering**: the `session/event` session log is the UI's data source — replay, resume, and UI rendering are all projected from the same log, echoing Lesson 3's "runs are reconstructable"; UI plugins hold no domain store and only read the projected values computed by the host (source: `docs/architecture.zh.md`, `packages/client/ui-goal/README.zh.md`).
-6. **Plan mode is a template for division of labor**: behavior and rules belong to the host plugin `dsh-plan-mode`, and the browser plugin only renders the "Plan ×" button and executes `/plan off` — the host manages the truth, the browser manages presentation (source: `packages/client/ui-plan/README.zh.md`).
+2. **Layering**: the browser side goes `web shell → client modules → Client model (ctx.sessions / ctx.workspaces) → connection`, connecting via HTTP POST unary RPC + logical streams on the `/api/remote.mux` WebSocket to the host (the Typert Gateway in `packages/api` + webserver / frontend-static in `packages/host`) — the host drives agents with `ctx.agents` and pushes the session log to the browser (source: `docs/subsystems/web-client.zh.md`, `packages/client/connection/README.zh.md`).
+3. **UI as plugins**: UI plugins contribute components to slots declared by their parent through `ui-slots`, and "declaration = render authorization = runtime spec"; remove a plugin from the cordis.yml composition and its interface disappears while everything else remains intact (source: `packages/client/ui-slots/README.zh.md`, `packages/client/ui-deliverables/README.zh.md`).
+4. **Chat nodes**: registering a `ConversationNodeDefinition` on `ctx.uiConversation.events` + a keyed renderer to `conversation.chat.node` adds custom content blocks to the conversation stream — events are mapped to `(kind, id)` and folded into nodes by the `ConversationNodeAssembler`, without touching the central renderer (source: `docs/architecture.zh.md`, `docs/subsystems/conversation.zh.md`).
+5. **Event-driven rendering**: the session log is the UI's data source — replay, resume, and UI rendering are all projected from the same log, echoing Lesson 3's "runs are reconstructable"; UI plugins hold no domain store and only read the projected values computed by the host (source: `docs/architecture.zh.md`, `packages/client/ui-goal/README.zh.md`).
+6. **Plan mode is a template for division of labor**: behavior and rules belong to the host plugin `dsh-plan-mode`, and the browser plugin only renders the "Plan" status button and executes `/plan off` — the host manages the truth, the browser manages presentation (source: `packages/client/ui-plan/README.zh.md`).
 
 > 🚀 With this, Chapter 3 "DSH Core Concepts" is complete: from startup, ctx, the agent loop, tools, and the sandbox, to events, plugin anatomy, and today's frontend and Web UI — you have accumulated the complete vocabulary needed to understand DSH. In the next chapter, "Chapter 4 · Hands-On Plugin Development", we will not just read code but **write it ourselves**: create your first plugin from scratch, get it running in the Web UI, and then learn step by step to register tools, listen to events, configure, and publish — you can even write your own UI plugin and stuff a custom interface into some slot.
 
@@ -214,49 +230,49 @@ This is a microcosm of the lesson's conclusion: **the look of the interface is a
       question: "How do browser-side UI plugins communicate with the host side?",
       options: [
         "The browser serializes the entire React component tree and syncs it to the host process",
-        "Through the connection layer: HTTP POST sends unary/respond over RPC, and the two downlink-only WebSockets events.mux and events.host push events",
+        "Through the connection layer: HTTP POST performs Remote unary calls, and the API Gateway's /api/remote.mux WebSocket carries logical streams that push data",
         "Both sides share one database and stay in sync by polling",
         "The host does not communicate with the browser at all; the page is purely static",
       ],
       answer: 1,
       explanation:
-        "The connection package's README says, verbatim: \"The browser transport sends unary/respond over HTTP POST and opens one downlink-only WebSocket each for events.mux and events.host.\" When the browser \"asks about something\" it goes over RPC (one question, one answer); when the host \"pushes something\" it goes over WebSocket (event stream). The two channels each do their own job (source: packages/client/connection/README.zh.md).",
+        "The connection package's README says, verbatim: \"The browser performs Remote unary calls over HTTP POST; the API Gateway itself owns the /api/remote.mux WebSocket and its logical streams.\" When the browser \"asks about something\" it goes over unary RPC (one question, one answer); when the host \"pushes something\" it goes over logical streams on the WebSocket (such as a session's follow stream). The two channels each do their own job (source: packages/client/connection/README.zh.md).",
     },
     {
       question: "How does a UI plugin (for example, a custom interface region) get registered into the page?",
       options: [
         "Directly modify the ui-conversation source and hard-code the component into its rendering logic",
-        "Through a register call on ui-slots, contributing a component to a declared slot and declaring child slots, a store seat, and a business surface layer",
+        "Through ui-slots, registering the component into a slot its parent has declared, or declaring the child slots the component will render",
         "Just list an entry in package.json and the framework mounts it automatically",
         "The frontend has no plugin mechanism; all interfaces are built into the framework",
       ],
       answer: 1,
       explanation:
-        "ui-slots defines how UI features register and how extension slots are composed: \"A single register({ name, children?, store?, inject?, ...kind }, Component) call contributes a component to a declared slot while declaring child slots (declaration = render authorization = runtime spec, all three sharing one table), a store seat, and the registering party's business surface layer.\" UI plugins, like backend plugins, are composed and assembled via cordis.yml (source: packages/client/ui-slots/README.zh.md).",
+        "The ui-slots README: \"Every client plugin composes its UI through this package: register a component into a slot its parent has declared, or declare the child slots the component will render\", and \"declaration = render authorization = runtime spec\". UI plugins, like backend plugins, are composed and assembled via cordis.yml (source: packages/client/ui-slots/README.zh.md).",
     },
     {
       question: "What is a \"Chat node (ConversationNodeDefinition)\"?",
       options: [
         "A built-in union of components that can only be modified in the repository source code",
-        "A definition a plugin registers on ctx.conversationEvents: it maps events to stable nodes, then registers a matching keyed renderer to conversation.chat.node to render them, without modifying the Session fold or the central renderer switch",
+        "A definition a plugin registers on ctx.uiConversation.events: it maps events to stable nodes, then registers a matching keyed renderer to conversation.chat.node to render them, without modifying the conversation shell or the central renderer",
         "A database table structure for saving chat history",
         "A DOM selector tool in the browser",
       ],
       answer: 1,
       explanation:
-        "The architecture doc's extension table states \"Web Client Chat node | register ConversationNodeDefinition + keyed renderer\"; the ui-conversation README is more specific: \"Client plugins use declaration merging to add typed ChatNodeDataMap keys, register a ConversationNodeDefinition on ctx.conversationEvents, and then register a matching keyed renderer to conversation.chat.node; there is no need to modify the Session fold or the central renderer switch.\" The cookbook (docs/cookbook/adding-a-conversation-node.md) gives the registration code shape (source: docs/architecture.zh.md, packages/client/ui-conversation/README.zh.md).",
+        "The architecture doc's extension table states \"Add a Web Client Chat node | register ConversationNodeDefinition + keyed renderer\"; the ui-conversation README says a target package \"calls ctx.uiConversation.events.register(...) and ctx.uiConversation.views.register(...)\", and each Session's ConversationNodeAssembler applies every registered Definition. The complete registration code is in docs/subsystems/conversation.zh.md (source: docs/architecture.zh.md, packages/client/ui-conversation/README.zh.md, docs/subsystems/conversation.zh.md).",
     },
     {
       question: "Where does the data rendered by the frontend interface ultimately come from?",
       options: [
         "The browser calls the model API itself in real time to generate it",
         "Each UI plugin maintains its own independent chat database",
-        "The host-side session log (the session/event event stream): the UI shares its origin with replay, resume, and fork, all projected and rendered from the same event stream",
+        "The host-side session log: the UI shares its origin with replay, resume, and fork, all projected and rendered from the same event stream",
         "The host periodically sends rendered HTML snapshots to the browser",
       ],
       answer: 2,
       explanation:
-        "The architecture doc: \"The session log is the authoritative basis. deriveMessages() projects the model history; the raw assistant/chunk events guarantee replay and UI fidelity. Fork, resume, transcript rendering, telemetry, and persistence are all derived from this event stream.\" UI plugins do not even hold a domain store — the ui-goal goal panel's \"live values arrive via useProjection('goal')\", with no refresh chain and no event listeners (source: docs/architecture.zh.md, packages/client/ui-goal/README.zh.md). This is exactly how Lesson 3's \"runs are reconstructable\" lands in the frontend.",
+        "The architecture doc: \"The session log is the source of the context the model sees. deriveMessages() projects the model history from it\", and fork, resume, transcripts, telemetry, and persistence are all derived from the persisted settlements. UI plugins do not even hold a domain store — in the ui-goal goal strip, \"the persisted goal arrives via useProjection('goal')\", and \"the strip holds no domain store or cross-plugin cache\" (source: docs/architecture.zh.md, packages/client/ui-goal/README.zh.md). This is exactly how Lesson 3's \"runs are reconstructable\" lands in the frontend.",
     },
   ]}
 />

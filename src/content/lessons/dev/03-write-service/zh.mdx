@@ -49,9 +49,9 @@ Cordis 入门教程说得更直白（来源：`docs/cordis-tutorial/03-services.
 官方教程对「写一个服务」的完整示范——greeter 服务（来源：`docs/cordis-tutorial/03-services.zh.md`）：
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
-declare module 'cordis' {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     greeter: GreeterService
   }
@@ -82,11 +82,11 @@ export function apply(ctx: Context) {
 
 1. 服务叫什么名字——`greeter`（就是 `super(ctx, 'greeter')` 里那个名字）；
 2. 它提供哪些公开方法——`greet(who: string)`；
-3. 消费方拿到的是什么类型——`declare module 'cordis'` 把 `greeter` 加进 `Context` 接口，`ctx.greeter` 从此有类型。
+3. 消费方拿到的是什么类型——`declare module '@deepseek-ai/cordis'` 把 `greeter` 加进 `Context` 接口，`ctx.greeter` 从此有类型。
 
 Definition 只定「契约」，不干任何活。官方教程的原话（来源：`docs/cordis-tutorial/03-services.zh.md`）：
 
-> 编译时：`declare module 'cordis'` 块使用 TypeScript 声明合并，把 `greeter` 加入 `Context` 接口，使 `ctx.greeter` 在各处都能通过类型检查。它不会生成代码；没有该声明时，服务在运行时仍能工作，但消费方会失去类型安全。
+> 编译时：`declare module '@deepseek-ai/cordis'` 块使用 TypeScript 声明合并，把 `greeter` 加入 `Context` 接口，使 `ctx.greeter` 在各处都能通过类型检查。它不会生成代码；没有该声明时，服务在运行时仍能工作，但消费方会失去类型安全。
 
 ### 2.2 Service Provider：实现——谁来干活
 
@@ -99,7 +99,7 @@ Definition 只定「契约」，不干任何活。官方教程的原话（来源
 消费方完全不 import 提供方，只写两行（来源：`docs/cordis-tutorial/03-services.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'consumer'
 export const inject = ['greeter']
@@ -186,15 +186,13 @@ export function apply(ctx: Context) {
 
 这就是「接缝（seam）」：**定义与实现之间那条缝，就是可替换发生的地方**。能力清单文档的原话（来源：`docs/capability-seams.zh.md`）：
 
-> 服务可以是核心主干服务、可替换的能力 seam，也可以是组合包／组合点。
+> 服务可以是核心主干服务、可替换的能力 seam、组合包／组合点或独立服务。
 
-仓库实操手册对包的组织建议（来源：`docs/cookbook/adding-a-package.md`，原文为英文，此处译出）：
+仓库实操手册对包的组织建议（来源：`docs/cookbook/adding-a-package.zh.md`）：
 
-> 对于可替换的能力，当 Service Definition／Service provider／Consumer 角色需要独立演进时，将它们拆分到不同包中——bash 三组件是模板。
+> 对于可替换的能力，当 Service Definition／Service Provider／Consumer 角色需要独立演进时，将它们拆分到不同包中（……shell 三组件是模板）。单一用途的插件保持为一个包。
 
-（英文原文：For a swappable capability, separate Service Definition / Service provider / Consumer roles into packages when they evolve independently … the bash trio is the template.）
-
-生产仓库里，`bash` 家族就是这套模板的活标本（来源：`docs/capability-seams.zh.md`）：
+生产仓库里，`shell` 家族（bash 执行器那一套）就是这套模板的活标本（来源：`docs/capability-seams.zh.md`）：
 
 | 角色 | 包 | 职责 |
 |---|---|---|
@@ -223,10 +221,10 @@ export function apply(ctx: Context) {
 ## 关键点回顾
 
 - **服务是一个插件向其他插件公开的能力**：挂载在 `ctx` 上的命名能力（`tools`、`llm`、`agents` 都是服务）；消费方只指定名字、不 import 提供方。
-- **三角色**：Service Definition（能力契约：名字、方法签名、`declare module 'cordis'` 类型声明）、Service Provider（实现：`Service` 子类 + `super(ctx, 'greeter')` 注册 + `ctx.plugin(...)` 挂载）、Consumer（使用者：`export const inject = ['greeter']`，`apply` 里直接用 `ctx.greeter`）。
+- **三角色**：Service Definition（能力契约：名字、方法签名、`declare module '@deepseek-ai/cordis'` 类型声明）、Service Provider（实现：`Service` 子类 + `super(ctx, 'greeter')` 注册 + `ctx.plugin(...)` 挂载）、Consumer（使用者：`export const inject = ['greeter']`，`apply` 里直接用 `ctx.greeter`）。
 - **注册到 ctx 的真实写法**：底层是 `ctx.provide(name, value)`（提供，返回撤销函数）、`ctx.get(name)`（按名取，可空）、`ctx.set(name, value)`（覆盖已提供值）；`super(ctx, name)` 就是 `provide` 的封装。
 - **必需依赖与可选依赖**：`inject` 声明必需（未就绪则 PENDING 等待）；跳过 inject 用 `ctx.get()` 探测可选依赖。服务消失自动 dispose、重现自动重载。
-- **三角色分离 = 可替换的 seam**：换提供者（`storage-json` 换 `storage-sqlite`、`bash-local` 换 `bash-sandbox`）不影响任何消费者；仓库按「Definition／Provider／Consumer 独立成包」组织，bash 三组件是模板。
+- **三角色分离 = 可替换的 seam**：换提供者（`storage-json` 换 `storage-sqlite`、`bash-local` 换 `bash-sandbox`）不影响任何消费者；仓库按「Definition／Provider／Consumer 独立成包」组织，shell 三组件是模板。
 - **本质是余效应**：消费方「声明依赖」就是第二章 3.2 的余效应——系统自动注入、依赖齐了自动激活；提供方「注册服务」是可回退的效应——卸载即还原。服务 = 契约 + 效应 + 余效应。
 
 > 🚀 服务让插件之间「隔着名字协作」，那如果想让插件之间「隔着事件协作」呢？下一课第 4 课「监听事件：插件间的松耦合通信」——用 `ctx.on` 发消息，连服务都不用共享。
@@ -244,7 +242,7 @@ export function apply(ctx: Context) {
       ],
       answer: 0,
       explanation:
-        "三角色是：Service Definition 定义能力长什么样（名字、公开方法、`declare module 'cordis'` 类型声明）；Service Provider 真正干活（`Service` 子类实现方法，`super(ctx, name)` 注册、`ctx.plugin(...)` 挂载）；Consumer 只声明需要（`inject` 列出服务名，`apply` 里直接用 `ctx.greeter`）。三者只隔着契约协作，谁都不 import 谁的实现。",
+        "三角色是：Service Definition 定义能力长什么样（名字、公开方法、`declare module '@deepseek-ai/cordis'` 类型声明）；Service Provider 真正干活（`Service` 子类实现方法，`super(ctx, name)` 注册、`ctx.plugin(...)` 挂载）；Consumer 只声明需要（`inject` 列出服务名，`apply` 里直接用 `ctx.greeter`）。三者只隔着契约协作，谁都不 import 谁的实现。",
     },
     {
       question: "为什么三角色分离能让能力「可替换」？",

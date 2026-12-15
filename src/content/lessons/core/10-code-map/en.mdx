@@ -27,8 +27,8 @@ First, look at the repo root (source: `ls` of the repo root). The top level is n
 | Top-level directory | Role | What's inside |
 |---|---|---|
 | `apps/` | **Entry point (things that can be started)** | `cli` (the `dsh` command itself), `web` (the browser side of the Web UI); the automation entry point ACP lives at `packages/acp` and can be started with `pnpm run demo:acp` (source: root `README.zh.md`) |
-| `packages/` | **All capabilities (plugin bricks)** | 200+ packages spread across 49 "capability groups", e.g. `core/`, `shell/`, `sandbox/`, `skill/`, `web/`, `llm/` |
-| `docs/` | **Manual (architecture, tutorials, maps)** | `architecture.zh.md`, `module-graph.md`, `graph-atlas.md`, `tool-catalog.md`, etc. |
+| `packages/` | **All capabilities (plugin bricks)** | 400+ packages spread across 50+ "capability groups", e.g. `core/`, `shell/`, `sandbox/`, `skill/`, `web/`, `llm/` |
+| `docs/` | **Manual (architecture, tutorials, maps)** | `architecture.zh.md`, `capability-seams.md`, `agent-lifecycle.md`, `tool-catalog.md`, etc. (the dependency graph is now generated on demand with `pnpm run gen-module-graph`) |
 
 <CodeMap />
 
@@ -48,19 +48,24 @@ The three entry points each have their own job:
 
 ### 3.1 The First Line: packages/core Is the Default Flow
 
-Once inside `packages/`, the first directory to recognize is `core/`. The package index doc calls it the "**product API backbone**": session logs, system prompt assembly, the tool registry, agent vocabulary, default model selection, the concrete loop — "constituting the harness's default control backbone" (source: `packages/core/README.zh.md`). It contains only 7 packages:
+Once inside `packages/`, the first directory to recognize is `core/`. The package index doc calls it the "**product API backbone**": session logs, system prompt assembly, the tool registry, agent vocabulary, default model selection, the concrete loop (source: `packages/core/README.zh.md`). DSH 0.3 splits the session and tool parts more finely, so there are now 12 packages in total:
 
 | Packages in core | Responsibility (ctx key in parentheses) |
 |---|---|
 | `scope/` | Scope context registration primitives (library, no ctx key) |
-| `session/` | Event-sourced session logs and in-memory storage (`ctx.sessions`) |
+| `session/` | Session definitions: event and header types, the `Session` / `SessionStore` interfaces, validators (library, no ctx key) |
+| `session-data/` | Session data layer: read-only and writable session views, incremental state maps (`ctx.sessionData`) |
+| `session-store/` | Session storage: creating, forking, and refreshing live sessions (`ctx.sessions`) |
 | `system-prompt/` | Registry for assembling prompts and tool schemas (`ctx.systemPrompt`) |
-| `tools/` | Scoped tool registry and execution pipeline (`ctx.tools`) |
-| `agent/` | Agent interface, registry, and event vocabulary (`ctx.agents`) |
-| `agent-default-model/` | Default model selection shared by agent entry points (`ctx.agentDefaultModel`) |
-| `agent-loop/` | Default concrete agent driver (`ctx.agentLoop`) |
+| `tools/` | Tool registry and guarded execution pipeline (`ctx.tools`) |
+| `tool-registry-native/` | Native tool registry: the model calls tools directly, one by one (registered on `ctx.tools`) |
+| `tool-registry-ptc/` | PTC tool registry: the model writes programs that call tools, executed via `run_code` (registered on `ctx.tools`) |
+| `agent-tool-presentation/` | Chooses the tool presentation per agent (deprecated: new configs mount one of the two registries above directly; no ctx key) |
+| `agent/` | The `Agent` handle for programmatic use by plugins, plus the live registry and events (`ctx.agents`) |
+| `agent-default-model/` | The deployment's default model, used when a new agent doesn't specify one (`ctx.agentDefaultModel`) |
+| `agent-loop/` | Default agent driver: creates agents, runs turns and steps (`ctx.agentLoop`) |
 
-A one-sentence memory hook: **core is the minimal skeleton that gets an agent running** — session, prompts, tools, agent, model, loop, all right here. The concepts from previous lessons land on these 7 packages in the code.
+A one-sentence memory hook: **core is the minimal skeleton that gets an agent running** — session, prompts, tools, agent, model, loop, all right here. There are more packages, but the skeleton hasn't changed: the extra ones just split "session" into three layers — definition / data / storage — and split "tools" into a registry + two calling styles.
 
 ### 3.2 The Second Line: All Other packages Are "Swappable Capability Families" (Seams)
 
@@ -71,11 +76,12 @@ Beyond core there are dozens of packages, which are **not the core flow but capa
 | `llm/` | LLM capability family: abstract services + provider adapters |
 | `shell/` | Bash capability family: executor seam, local/sandboxed/PowerShell implementations, model-facing tools |
 | `terminal/` | Persistent PTY family: owner-isolated sessions, local implementation, and `terminal_*` tools |
-| `code-runtime/` | Code execution family: Service Definition + worker-thread provider + the Code Mode consumer |
+| `ptc-runtime/` | PTC execution family: Service Definition + sandboxed Node provider + the PTC mode consumer |
 | `sandbox/` | Process confinement seam: bwrap / Landlock / Seatbelt backends |
 | `fs/` | Filesystem: seam, local implementation, model-facing file tools, discovery tools backed by packaged ripgrep |
 | `lsp/` | LSP semantic navigation: seam, generic stdio provider and `lsp` tool |
 | `skill/` | Skills: provider registry, filesystem provider, catalog and loader |
+| `connector/` | Connectors: plugins that hook up third-party services by leveraging existing capabilities (MCP, CLI, etc.) |
 | `web/` | Web capabilities: search and fetch provider implementations, model-facing Web tools |
 | `subagent/`, `workflow/`, `jobs/`, `goal/`, `schedule/` | Collaboration and task management (delegation, multi-agent orchestration, background jobs, persistent goals, in-session scheduling) |
 | `session/`, `session-query/` | Persisted session data plane, session retrieval |
@@ -93,7 +99,7 @@ The directory names alone are not enough — a single capability group may hold 
 
 | Package | Owns | `ctx` key |
 |---|---|---|
-| `core/session` | The append-only `SessionEvent` log and in-memory store | `ctx.sessions` |
+| `core/session`, `core/session-store`, `core/session-data` | `SessionEvent` definitions; the append-only log and in-memory store; the session data seam | `ctx.sessions`, `ctx.sessionData` |
 | `core/system-prompt` | Prompt-section and tool-schema assembly | `ctx.systemPrompt` |
 | `core/tools` | The scoped tool registry and guarded execution pipeline | `ctx.tools` |
 | `core/agent` | The `Agent` interface, live registry, and `agent/*` events | `ctx.agents` |
@@ -115,11 +121,11 @@ The directory names alone are not enough — a single capability group may hold 
 | `ctx.subagents` | `subagent/` | Named delegation providers |
 | `ctx.workflowEngine` | `workflow/` | Script-driven multi-agent orchestration |
 | `ctx.compaction` | `compaction/` | When to compact history and how to summarize it |
-| `ctx.codeRuntime` | `code-runtime/` | Running model-written programs (the backend of Code Mode) |
+| `ctx.ptcRuntime` | `ptc-runtime/` | Running model-written programs (the backend of PTC) |
 | `ctx.sessionQuery` | `session-query/` | Bounded reads and retrieval over the session corpus |
 | `ctx.storage` / `ctx.spillStore` | `storage/` / `spill/` | Non-session storage hub / oversized-output spill |
 
-**Layer 3: the subsystem pages under `docs/subsystems/`.** There are now 40-odd of them, one per capability (`shell.md`, `terminal.md`, `jobs.md`, `code-runtime.md`, `session-query.md`, `spill.md`, `typert.md`, …), each carrying a generated Cordis API region — go straight here when you want a capability's complete types and events.
+**Layer 3: the subsystem pages under `docs/subsystems/`.** There are now 70-odd of them, one per capability (`shell.md`, `terminal.md`, `jobs.md`, `ptc-runtime.md`, `session-query.md`, `spill.md`, `typert.md`, …), each carrying a generated Cordis API region — go straight here when you want a capability's complete types and events.
 
 > 💡 **One naming convention that saves a lot of guessing**: the repository now has an explicit naming contract — **a singular ctx key means one engine / runtime / policy / controller; a plural ctx key means a registry**, and the class's role name must agree with the key's number. So `ctx.workflowEngine` tells you it is an engine (not a registry), while `ctx.terminals`, `ctx.agents`, and `ctx.jobs` tell you they own many named members. In the same spirit, `local` is used only when same-host execution is part of the contract — which is why the fetch implementation is `web-fetch-http` (named by protocol) rather than `web-fetch-local`, and the LSP provider is `lsp-stdio` (named by transport) rather than `lsp-local`.
 
@@ -132,23 +138,31 @@ How to use it:
 
 ## 4. Reading Dependencies from Graphs: module-graph and graph-atlas
 
-The last tool in the kit is **graphs**. The docs put it plainly: the graphs under `docs/` "form a relationship layer above the generated directories" — to figure out dependencies between packages, you don't need to dig through code by hand, just look at the graphs (source: `docs/graph-atlas.zh.md`).
+The last tool in the kit is **graphs**. To figure out the relationships between packages and between services, you don't need to dig through code by hand, just look at the graphs.
 
-**`docs/module-graph.md` (module dependency graph)**: automatically generated by a tool from each package's `peerDependencies` (the canonical runtime dependency signal), grouped hierarchically by `packages/<group>/<pkg>`; each edge `a --> b` means "package a depends on package b" (source: `docs/module-graph.zh.md`). Note how to read it: the package names in the graph have the `@deepseek-ai/dsh-` prefix stripped. To regenerate, run `pnpm run gen-module-graph` — and CI has a "freshness gate": commits are blocked when the graph is stale (source: the dependencies section of `packages/README.zh.md`).
+> ⚠️ **Changed in DSH 0.3**: the `docs/module-graph.md` and the graph index `docs/graph-atlas.md` that used to be committed in the repo have both been removed. The dependency graph is now **generated on demand**, and the other relationship graphs live on as a few standalone docs generated by scripts and checked by gates. The rest of this section follows how things actually are in 0.3.
 
-**`docs/graph-atlas.md` (atlas of doc graphs)**: a list of graphs that organizes the scattered graphs into an "atlas": the module dependency graph, the tool schema catalog with package mappings (`tool-catalog.md`), capability seams and core services (`capability-seams.md`), application composition graph, the event producer/consumer matrix, the agent turn and step lifecycle, the tool execution pipeline (source: `docs/graph-atlas.zh.md`).
+**module-graph (module dependency graph, generated on demand)**: run `pnpm run gen-module-graph` to generate the peer-dependency graph; by default it prints to the terminal, and passing `--out <path>` writes it to a file (source: the dependencies section of `packages/README.zh.md`). It is generated from each package's peer dependencies — a peer means the consumer must provide a shared instance, and it excludes ordinary runtime dependencies and dev-only relationships; the graph is grouped hierarchically by `packages/<group>/<pkg>`, each edge `a --> b` means "package a peer-depends on package b", and the package names in the graph have the `@deepseek-ai/dsh-` prefix stripped (source: `scripts/gen-module-graph.ts`). Since it is no longer committed to the repo, there is no longer any "blocked because the graph is stale" — if you want the latest dependencies, just generate a fresh one.
 
-> 💡 Practical tip: before changing `packages/fs`, first check who depends on it in the module graph — if both `bash` and `sandbox` point to it, you know the blast radius of your change; if you want to know "which steps exactly does an agent go through in one turn", look at the agent lifecycle graph. The atlas is the catalog for "finding graphs"; module-graph is the graph for "finding dependencies".
+**Relationship graphs ready-made in the repo (replacing the old graph-atlas)**: `pnpm run gen-doc-graphs` generates three docs with Mermaid diagrams, and the CI gate uses `verify-doc-graphs` to check that they are up to date (source: `scripts/gen-doc-graphs.ts`, `scripts/run-gates.ts`):
+
+- `docs/capability-seams.zh.md`: capability seams and core services — the packages that own service declarations, known implementation packages, and packages that consume the service directly;
+- `docs/agent-lifecycle.zh.md`: a sequence diagram of the agent turn and step lifecycle;
+- `docs/tool-execution-pipeline.zh.md`: the tool execution pipeline — at which step policies, hooks, the sandbox, filesystem guards, and result rewriting run.
+
+In addition, `docs/tool-catalog.zh.md` is the tool schema catalog generated by `gen-tool-catalog` (source: the header comment of `docs/tool-catalog.zh.md`).
+
+> 💡 Practical tip: before changing `packages/fs`, first run `pnpm run gen-module-graph` to see who peer-depends on it — if packages like `shell` and `sandbox` point to it, you know the blast radius of your change; to find which implementations and consumers a `ctx.*` service has, look at `capability-seams`; if you want to know "which steps exactly does an agent go through in one turn", look at the `agent-lifecycle` sequence diagram. module-graph is the graph for "finding dependencies"; the others are graphs for "finding relationships".
 
 ---
 
 ## Key Points Recap
 
 1. **Three top-level directories**: `apps/` is the entry point (cli, web, acp), `packages/` is all the capabilities, `docs/` is the manual.
-2. **`packages/core` is the default flow**: the seven-piece set of scope, session, system-prompt, tools, agent, agent-default-model, agent-loop is the minimal skeleton that gets an agent running.
+2. **`packages/core` is the default flow**: scope, sessions (session / session-data / session-store), system-prompt, tools (tools + the native / PTC registries), agent, agent-default-model, and agent-loop form the minimal skeleton that gets an agent running.
 3. **All other packages are swappable capability families (seams)**: navigation rule = whatever capability you want → go find the package with the matching name under `packages/xxx`; the name is the index.
 4. **Table-based navigation (three layers)**: the "Core packages" table in `docs/architecture.zh.md` covers the seven spine rows; **the group README is the authority** for the package/ctx key mapping; `docs/subsystems/<capability>.md` gives one capability's complete types and events.
-5. **Reading dependencies from graphs**: `module-graph.md` shows package dependencies (tool-generated, kept fresh by CI); `graph-atlas.md` is the index of these graphs.
+5. **Reading dependencies from graphs**: the package dependency graph is generated on demand with `pnpm run gen-module-graph` (since 0.3, `module-graph.md` is no longer committed, and the `graph-atlas.md` index has also been removed); for service relationships, the agent lifecycle, and the tool pipeline, see the three generated docs `capability-seams`, `agent-lifecycle`, and `tool-execution-pipeline` (kept fresh by CI checks).
 
 > 🚀 Starting next lesson, we go deep into the code with this map in hand: beginning with `packages/core/agent-loop` — how the default loop actually "spins up".
 
@@ -165,26 +179,26 @@ The last tool in the kit is **graphs**. The docs put it plainly: the graphs unde
       ],
       answer: 1,
       explanation:
-        "In the repo root: apps/ contains the startable entry points (apps/cli is the dsh command, apps/web is the browser side, and the automation entry point ACP is in packages/acp); the 40+ packages under packages/ are all the capabilities; docs/ holds the manual such as architecture.zh.md, module-graph.md, and graph-atlas.md.",
+        "In the repo root: apps/ contains the startable entry points (apps/cli is the dsh command, apps/web is the browser side, and the automation entry point ACP is in packages/acp); the hundreds of packages under packages/ are all the capabilities; docs/ holds the manual such as architecture.zh.md, capability-seams.md, and tool-catalog.md (the package dependency graph is generated on demand with pnpm run gen-module-graph).",
     },
     {
       question: "Which statement about packages/core is correct?",
       options: [
         "It is the only package in DSH; all other packages are empty",
-        "It is the 'default flow': scope, session, system-prompt, tools, agent, agent-default-model, and agent-loop form the minimal skeleton that gets an agent running",
+        "It is the 'default flow': scope, sessions, system-prompt, tools, agent, agent-default-model, and agent-loop form the minimal skeleton that gets an agent running",
         "It only contains test cases",
-        "It contains all 40+ capability packages",
+        "It contains all 60+ capability packages",
       ],
       answer: 1,
       explanation:
-        "packages/core/README.zh.md calls core the 'product API backbone' that brings together the default flow: session logs (session), prompt assembly (system-prompt), the tool registry (tools), agent vocabulary and the concrete loop (agent, agent-loop), etc. The architecture doc also states that 'packages/core brings together the default flow; the individual capabilities still exist as plugins'.",
+        "packages/core/README.zh.md calls core the 'product API backbone' that brings together the default flow: session logs (session, session-data, session-store), prompt assembly (system-prompt), the tool registry (tools plus the native / PTC root registries), agent vocabulary and the concrete loop (agent, agent-loop), etc. The architecture doc also states that 'packages/core brings together the default flow; the individual capabilities still exist as plugins'.",
     },
     {
       question: "You want to give the agent a new sandbox implementation. According to DSH's navigation rule, where should you look?",
       options: [
         "Go to packages/sandbox (the sandbox capability family)",
         "Go to apps/web (the browser UI)",
-        "Go to docs/module-graph.md to change the graph",
+        "Run pnpm run gen-module-graph to generate the dependency graph and then edit the graph by hand",
         "Go to the root to edit pnpm-lock.yaml",
       ],
       answer: 0,
@@ -201,7 +215,7 @@ The last tool in the kit is **graphs**. The docs put it plainly: the graphs unde
       ],
       answer: 1,
       explanation:
-        "The 'Core packages' table in architecture.zh.md is exactly the three-column lookup of package → owns → ctx key, covering the seven spine rows: ctx.sessions → core/session, ctx.tools → core/tools, ctx.agents → core/agent, ctx.agentLoop → core/agent-loop, ctx.llm → llm/llm, and so on. Capability packages are NOT in that table — the package index doc states that 'the group README is responsible for the package/ctx key mapping', so ctx.shell, ctx.jobs, and ctx.terminals are looked up in packages/<group>/README.zh.md, with finer types and events in docs/subsystems/.",
+        "The 'Core packages' table in architecture.zh.md is exactly the three-column lookup of package → owns → ctx key, covering the seven spine rows: ctx.sessions → core/session-store, ctx.tools → core/tools, ctx.agents → core/agent, ctx.agentLoop → core/agent-loop, ctx.llm → llm/llm, and so on. Capability packages are NOT in that table — the package index doc states that 'the group README is responsible for the package/ctx key mapping', so ctx.shell, ctx.jobs, and ctx.terminals are looked up in packages/<group>/README.zh.md, with finer types and events in docs/subsystems/.",
     },
   ]}
 />

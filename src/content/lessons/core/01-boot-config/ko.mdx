@@ -9,7 +9,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 1. 사용자 스토리: 왜 「설정 변경」만으로 충분한가?
 
-디(D) 군은 어제 `dsh --profile headless "이 저장소를 요약해 줘"`로 작업을 실행했고, agent는 `deepseek-v4-flash` 모델을 사용했습니다. 오늘 그가 하고 싶은 일은 세 가지입니다:
+디(D) 군은 어제 `dsh --profile headless "이 저장소를 요약해 줘"`로 작업을 실행했고, agent는 `deepseek-flash` 모델을 사용했습니다. 오늘 그가 하고 싶은 일은 세 가지입니다:
 
 1. agent를 다른 모델로 교체하기;
 2. agent에 「웹 검색」 도구 추가하기;
@@ -33,41 +33,41 @@ DSH에서는 답이 완전히 다릅니다: **모델, 도구, 정책, 심지어 
 
 DSH는 `cordis.yml`로 에이전트가 어떤 플러그인을 로드하고 각 플러그인이 어떤 매개변수를 갖는지를 기술합니다. 공식 문서는 명확하게 말합니다: 「**설정 파일은 능력 조합을 담당한다**」(출처: `docs/user/develop/basic/config.zh.md`).
 
-최소한의 설정은 플러그인 항목들의 집합입니다(출처: `docs/user/develop/basic/config.zh.md`):
+하나의 설정은 플러그인 항목들의 집합입니다. 아래 몇 줄은 DSH에 기본 포함된 `dsh-base` 번들에서 발췌한 것입니다(출처: `packages/bundle/base/cordis.patch.yml`, 일부 생략):
 
 ```yaml
 - id: llm-deepseek
   name: '@deepseek-ai/dsh-llm-deepseek'
 
-- id: bash
+- id: bash-local
   name: '@deepseek-ai/dsh-bash-local'
+
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
 
 - id: agent-loop
   name: '@deepseek-ai/dsh-agent-loop'
-  config:
-    agents:
-      - id: main
-        provider: deepseek-official
-        model: deepseek-v4-flash
 ```
 
 이 파일을 이해하면 DSH의 절반을 이해한 것입니다:
 
 - `name`: 어떤 npm 패키지(또는 `cordis.yml` 기준 상대 경로의 로컬 모듈)를 로드할지 지정합니다;
 - `id`: 이 플러그인 인스턴스에 **안정적인 식별자**를 부여해, 다른 설정 레이어가 id로 이 행을 찾아 패치할 수 있게 합니다;
-- `config`: 플러그인 자신에게 전달하는 매개변수 — 예를 들어 `agent-loop`의 `config.agents`는 「`main`이라는 이름의 agent를 시작하고, `deepseek-official` 제공자와 `deepseek-v4-flash` 모델을 사용한다」고 선언합니다.
+- `config`: 플러그인 자신에게 전달하는 매개변수 — 예를 들어 `agent-default-model`의 `config`는 「새 agent는 기본적으로 `deepseek-official` 제공자와 `deepseek-flash` 모델을 사용한다」고 선언합니다.
 
-따라서: **모델 교체** = `model:` 행의 값을 바꾸는 것(또는 다른 제공자 플러그인으로 교체하는 것); **도구 추가** = 도구 플러그인 항목을 추가하는 것; **어떤 능력 제거** = 항목을 삭제하거나 `disabled: true`를 표시해 일시적으로 건너뛰는 것.
+`agent-loop` 행에는 **`config`가 전혀 없다**는 점에 주목하세요: 이 플러그인은 agent를 「구동」하는 일(모델 호출, 도구 실행, 반복 순환)만 담당하고, agent를 「시작」하지는 않습니다. agent는 진입점 플러그인(Web UI, headless runner, IM 게이트웨이……)이 필요할 때 `ctx.agents.create()`로 생성하며, 생성 시 모델을 지정하지 않으면 `agent-default-model`에 묻습니다(출처: `packages/core/agent-loop/README.zh.md`, `docs/user/develop/practice/llm-adapter.zh.md`).
 
-현실 세계는 이 최소 예시보다 훨씬 풍부합니다: DSH는 「모든 profile이 공유하는」 능력을 `dsh-base` 번들로 패키징하고, 그 `cordis.patch.yml`은 긴 플러그인 목록입니다 — 모델 어댑터, 세션 영속화, 샌드박스, 파일 도구, 서브 에이전트, 워크플로, 텔레메트리……(출처: `packages/bundle/base/cordis.patch.yml`). 예를 들어 그 안에 정의된 기본 모델 라우팅은 다음과 같습니다:
+> ⚠️ **DSH 0.3 변경 사항**: 초기 버전에서는 `agent-loop` 아래에 `config.agents` 목록을 써서 「`main`이라는 agent를 시작하고 어떤 모델을 사용한다」고 선언할 수 있었습니다. 이 선언형 방식은 제거되었습니다 — 0.3의 agent-loop는 이를 무시하고 로드할 때마다 경고를 하나 남기며, 이로 인해 agent가 생성되는 일은 **없습니다**. 기존 profile에 아직 `agents:`가 남아 있다면 삭제하고, 기본 모델은 `agent-default-model` 행의 설정으로 옮기세요.
 
-```yaml
-- id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
-  config:
-    provider: deepseek-official
-    model: deepseek-v4-flash
-```
+따라서: **모델 교체** = `agent-default-model`의 `model:` 행 값을 바꾸는 것(또는 다른 제공자 플러그인으로 교체하는 것); **도구 추가** = 도구 플러그인 항목을 추가하는 것; **어떤 능력 제거** = 항목을 삭제하거나 `disabled: true`를 표시해 일시적으로 건너뛰는 것. 일상적인 사용에서는 Web UI의 「설정 → 모델」에서 전환하고 저장해도 효과는 같습니다 — 저장된 선택은 현재 profile의 패치 레이어에 다시 기록됩니다(출처: `packages/core/agent-default-model/README.zh.md`).
+
+현실 세계는 이 발췌보다 훨씬 풍부합니다: `dsh-base`의 `cordis.patch.yml`은 긴 플러그인 목록입니다 — 모델 어댑터, 세션 영속화, 샌드박스, 파일 도구, 서브 에이전트, 워크플로, 텔레메트리……모든 profile은 이를 기반으로 조합됩니다.
 
 > 🎁 비유: `cordis.yml`은 에이전트의 「조립 지시서」와 같습니다 — 같은 생산 라인에서 조립 지시서를 바꾸면, 만들어지는 것은 다른 능력을 가진 기계입니다. 모델, 도구, 루프는 모두 조립 지시서에 적힌 부품입니다.
 
@@ -140,7 +140,7 @@ CLI 문서는 `dsh` 명령을 「profiles(설정 프로필)를 위한 제품 런
       ],
       answer: 1,
       explanation:
-        "모델 어댑터는 플러그인이며, agent-loop의 config.agents에도 provider와 model이 선언되어 있습니다. 모델 교체 = 설정의 플러그인 매개변수를 수정하면 시스템이 다시 조립됩니다. fork하거나 소스를 컴파일할 필요가 없습니다.",
+        "모델 어댑터는 플러그인이며, 기본 모델은 agent-default-model 행의 provider와 model 설정으로 결정됩니다. 모델 교체 = 설정의 플러그인 매개변수를 수정하면(또는 설정 화면에서 전환하면) 시스템이 다시 조립됩니다. fork하거나 소스를 컴파일할 필요가 없습니다.",
     },
     {
       question: "cordis.yml 플러그인 항목의 id, name, config는 각각 무엇인가요? (docs/user/develop/basic/config.zh.md 기준)",
@@ -152,7 +152,7 @@ CLI 문서는 `dsh` 명령을 「profiles(설정 프로필)를 위한 제품 런
       ],
       answer: 3,
       explanation:
-        "name은 npm 패키지 또는 cordis.yml 기준 상대 경로의 로컬 모듈을 지정합니다; id는 플러그인 인스턴스에 안정적인 식별자를 부여해 다른 설정 레이어가 id로 이 행을 패치할 수 있게 합니다; config는 해당 플러그인 자신의 매개변수, 예를 들어 agent-loop의 agents 목록을 전달합니다.",
+        "name은 npm 패키지 또는 cordis.yml 기준 상대 경로의 로컬 모듈을 지정합니다; id는 플러그인 인스턴스에 안정적인 식별자를 부여해 다른 설정 레이어가 id로 이 행을 패치할 수 있게 합니다; config는 해당 플러그인 자신의 매개변수, 예를 들어 agent-default-model의 provider와 model을 전달합니다.",
     },
     {
       question: "profile 레이어의 「뒤의 레이어가 앞의 레이어를 덮어쓴다」에 대해 올바른 설명은?",

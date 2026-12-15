@@ -49,9 +49,9 @@ First, put up a diagram to remember where the three roles sit:
 The official tutorial's complete example of "writing a service" — the greeter service (source: `docs/cordis-tutorial/03-services.zh.md`):
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
-declare module 'cordis' {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     greeter: GreeterService
   }
@@ -82,11 +82,11 @@ The "definition" answers three questions:
 
 1. What the service is called — `greeter` (the name in `super(ctx, 'greeter')`);
 2. Which public methods it provides — `greet(who: string)`;
-3. What type the consumer gets — `declare module 'cordis'` adds `greeter` to the `Context` interface, so `ctx.greeter` is typed from then on.
+3. What type the consumer gets — `declare module '@deepseek-ai/cordis'` adds `greeter` to the `Context` interface, so `ctx.greeter` is typed from then on.
 
 The Definition only sets the "contract"; it does no work at all. The official tutorial's exact words (source: `docs/cordis-tutorial/03-services.zh.md`):
 
-> Compile time: the `declare module 'cordis'` block uses TypeScript declaration merging to add `greeter` to the `Context` interface, so `ctx.greeter` passes type checking everywhere. It generates no code; without the declaration the service still works at runtime, but consumers lose type safety.
+> Compile time: the `declare module '@deepseek-ai/cordis'` block uses TypeScript declaration merging to add `greeter` to the `Context` interface, so `ctx.greeter` passes type checking everywhere. It generates no code; without the declaration the service still works at runtime, but consumers lose type safety.
 
 ### 2.2 Service Provider: The Implementation — Who Does the Work
 
@@ -99,7 +99,7 @@ The Definition only sets the "contract"; it does no work at all. The official tu
 The consumer never imports the provider; it only writes two lines (source: `docs/cordis-tutorial/03-services.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'consumer'
 export const inject = ['greeter']
@@ -186,15 +186,13 @@ Back to the three-role diagram: the consumer depends only on the "definition" �
 
 This is the "seam": **the seam between definition and implementation is where swap-ability happens**. The capability-list document's exact words (source: `docs/capability-seams.zh.md`):
 
-> A service can be a core backbone service, a swappable capability seam, or a composition package / composition point.
+> A service can be a core backbone service, a swappable capability seam, a composition package / composition point, or a standalone service.
 
-The repository cookbook's advice on package organization (source: `docs/cookbook/adding-a-package.md`, originally in English, translated here):
+The repository cookbook's advice on package organization (source: `docs/cookbook/adding-a-package.zh.md`):
 
-> For a swappable capability, split Service Definition / Service provider / Consumer roles into separate packages when they need to evolve independently — the bash trio is the template.
+> For a swappable capability, split Service Definition / Service Provider / Consumer roles into separate packages when they need to evolve independently (… the shell trio is the template). Keep a single-purpose plugin as one package.
 
-(English original: For a swappable capability, separate Service Definition / Service provider / Consumer roles into packages when they evolve independently … the bash trio is the template.)
-
-In the production repository, the `bash` family is a living specimen of this template (source: `docs/capability-seams.zh.md`):
+In the production repository, the `shell` family (the bash executor set) is a living specimen of this template (source: `docs/capability-seams.zh.md`):
 
 | Role | Package | Responsibility |
 |---|---|---|
@@ -223,10 +221,10 @@ Consumer:  inject / ctx.get   →   coeffect (what do I need: connect automatica
 ## Key Points Recap
 
 - **A service is a capability one plugin exposes to other plugins**: a named capability mounted on `ctx` (`tools`, `llm`, and `agents` are all services); consumers only specify the name and never import the provider.
-- **The three roles**: Service Definition (the capability contract: name, method signatures, the `declare module 'cordis'` type declaration), Service Provider (the implementation: a `Service` subclass + `super(ctx, 'greeter')` registration + `ctx.plugin(...)` mounting), and Consumer (the user: `export const inject = ['greeter']`, using `ctx.greeter` directly in `apply`).
+- **The three roles**: Service Definition (the capability contract: name, method signatures, the `declare module '@deepseek-ai/cordis'` type declaration), Service Provider (the implementation: a `Service` subclass + `super(ctx, 'greeter')` registration + `ctx.plugin(...)` mounting), and Consumer (the user: `export const inject = ['greeter']`, using `ctx.greeter` directly in `apply`).
 - **The real API for registering on ctx**: underneath it's `ctx.provide(name, value)` (provide; returns a dispose function), `ctx.get(name)` (fetch by name; nullable), and `ctx.set(name, value)` (override an already-provided value); `super(ctx, name)` is just a wrapper around `provide`.
 - **Required vs. optional dependencies**: `inject` declares required ones (wait in PENDING until ready); skip inject and probe optional ones with `ctx.get()`. When a service disappears, dependents are disposed automatically; when it reappears, they reload automatically.
-- **Three-role separation = a swappable seam**: swapping providers (`storage-json` for `storage-sqlite`, `bash-local` for `bash-sandbox`) affects no consumer; the repo organizes packages by "Definition / Provider / Consumer split into separate packages", with the bash trio as the template.
+- **Three-role separation = a swappable seam**: swapping providers (`storage-json` for `storage-sqlite`, `bash-local` for `bash-sandbox`) affects no consumer; the repo organizes packages by "Definition / Provider / Consumer split into separate packages", with the shell trio as the template.
 - **At its core it's a coeffect**: the consumer's "dependency declaration" is the coeffect from Section 3.2 of Chapter 2 — the system injects automatically and activates once dependencies are complete; the provider's "service registration" is a reversible effect — unload and it's restored. A service = contract + effect + coeffect.
 
 > 🚀 Services let plugins "collaborate across a name" — but what if you want plugins to "collaborate across events"? Next up, Lesson 4, "Listening to Events: Loose-Coupled Communication Between Plugins" — send messages with `ctx.on` without even sharing a service.
@@ -244,7 +242,7 @@ Consumer:  inject / ctx.get   →   coeffect (what do I need: connect automatica
       ],
       answer: 0,
       explanation:
-        "The three roles are: Service Definition defines what the capability looks like (name, public methods, the `declare module 'cordis'` type declaration); Service Provider does the actual work (a `Service` subclass implements the methods, registers via `super(ctx, name)`, and mounts via `ctx.plugin(...)`); Consumer only declares what it needs (`inject` lists the service name, and `apply` uses `ctx.greeter` directly). The three collaborate only across the contract; no one imports anyone else's implementation.",
+        "The three roles are: Service Definition defines what the capability looks like (name, public methods, the `declare module '@deepseek-ai/cordis'` type declaration); Service Provider does the actual work (a `Service` subclass implements the methods, registers via `super(ctx, name)`, and mounts via `ctx.plugin(...)`); Consumer only declares what it needs (`inject` lists the service name, and `apply` uses `ctx.greeter` directly). The three collaborate only across the contract; no one imports anyone else's implementation.",
     },
     {
       question: "Why does three-role separation make a capability \"swappable\"?",

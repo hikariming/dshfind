@@ -1,6 +1,6 @@
 # Lesson 8: Self-Evolution: The Agent Modifies Itself
 
-> **TL;DR**: DSH ships a set of **self-referential Cordis tools** that must be explicitly enabled. They let an agent **inspect its own live runtime** and **mount or unmount plugins on itself while it runs**. Combined with Code Mode (the `run_code` tool + the generated SDK), an agent can even write its own code, install it, and tear it down if it doesn't work — and none of this is self-destructive, because underneath it all is Cordis's **spatiotemporal composability**: what gets mounted can be unmounted, and unmounting leaves no trace.
+> **TL;DR**: DSH gives the agent two tools for modifying itself — the read-only `cordis_inspect` lets it **see its own live runtime clearly**, and `plugin_manager`, which requires approval, lets it **install, enable, disable, and remove plugins on itself**. Combined with PTC mode (the `run_code` tool + the generated SDK), an agent can even write its own plugin, install it, and switch it off if it doesn't work — and none of this is self-destructive, because underneath it all is Cordis's **spatiotemporal composability**: what gets installed can be removed, and removal restores the previous state.
 
 import { SelfEvolution } from "@/components/diagrams/self-evolution";
 import { Quiz } from "@/components/quiz";
@@ -13,98 +13,97 @@ Late at night, an agent assigned to tidy up an old project is hard at work. For 
 
 It doesn't post to a forum for help, nor does it wait for a human engineer to come to the rescue. Instead, it does something that only human engineers used to do — **modify itself**:
 
-1. **Inspect**: First it calls `cordis_inspect` to see which plugins are currently installed and which tools are registered, confirming that "config parsing" is indeed provided by nobody;
-2. **Generate**: It writes a snippet of JavaScript implementing the config-parsing logic;
-3. **Mount**: It uses `cordis_mount` to mount that code as a plugin, gaining a new tool on the spot;
+1. **Inspect**: First it calls `cordis_inspect` to query its own runtime — which plugins are currently mounted, which tools exist, and what the type of `ctx.tools.register` looks like — confirming that "config parsing" is indeed provided by nobody;
+2. **Generate**: Following the API it found, it writes a small plugin package itself — declaring `dsh.bundle` in `package.json`, plus a `cordis.patch.yml` and an entry file;
+3. **Install**: It calls `plugin_manager`'s `install_bundle` to install this local directory into the current profile. This step pops up an approval prompt; you click approve, the plugin takes effect on the spot, and the agent gains a new tool;
 4. **Get feedback**: Over the next few task rounds it uses the tool — only to discover a bug in the parsing logic for one field that keeps causing errors;
-5. **Unmount**: It uses `cordis_unmount` to take down the temporary plugin, fixes the code, and remounts a new version.
+5. **Swap it out**: It uses `plugin_manager` to disable it first, fixes the code, and installs a new version.
 
-Throughout this whole process, DSH **is never restarted**, the session never breaks, and other plugins remain completely unharmed. That is the title of this lesson — **Self-Evolution: The Agent Modifies Itself**. The diagram below shows this loop:
+In a profile that supports hot reload (HMR), DSH **is never restarted** throughout this whole process, the session never breaks, and other plugins remain completely unharmed. That is the title of this lesson — **Self-Evolution: The Agent Modifies Itself**. The diagram below shows this loop:
 
 <SelfEvolution />
 
-> 🎁 Analogy: it's like a surgeon **operating on themselves** — first looking in the mirror (inspecting the runtime), then transplanting an organ into themselves (mounting a plugin), and removing it if rejection occurs (unmounting the plugin). Sounds like science fiction? DSH has turned it into a real, operable feature with a safety net.
+> 🎁 Analogy: it's like a surgeon **operating on themselves** — first looking in the mirror (inspecting the runtime), then transplanting an organ into themselves (installing a plugin), and removing it if rejection occurs (disabling or removing the plugin). Sounds like science fiction? DSH has turned it into a real, operable feature with a safety net.
 
 ---
 
-## 2. Self-Referential Cordis Tools: Inspect, Mount, Unmount
+## 2. Inspect and Refit: cordis_inspect + plugin_manager
 
-DSH has turned this capability into three model-facing tools, collectively called the **self-referential Cordis toolset**. "Self-referential" means these tools operate **not on some external system, but on the very runtime the agent itself lives in**. The repo-root README contains the most concise official summary:
+"Self-referential" means these tools operate **not on some external system, but on the very runtime the agent itself lives in**. DSH 0.3 splits this into two halves — one half only looks, the other half acts.
 
-> **Self-referential Cordis tools are opt-in.** They let the agent inspect its live runtime and mount or unmount plugins while it runs.
-> — Source: repo-root README.md (DeepSeek Harness)
+> ⚠️ **Changed in DSH 0.3**: earlier versions had a trio of "self-referential Cordis tools": `cordis_inspect`, `cordis_mount`, and `cordis_unmount`, with which the model could mount JavaScript it wrote directly as a "temporary plugin that lives only in memory". Since 0.3 the latter two tools have been removed, and `tool-cordis` keeps only the read-only `cordis_inspect` — in the official words, "**no model tool creates dynamic definitions**" (source: `packages/extensions/cordis-host-runner/README.zh.md`). When the model wants to modify itself, everything goes through the plugin manager.
 
-The three tools have clearly divided roles, like three "scalpels":
-
-| Tool | What it does (from the official README) | In plain words |
+| Tool | What it does | In plain words |
 |---|---|---|
-| `cordis_inspect` | A **read-only report** of the current process's runtime: services, all live plugins, registered tools, and the list of temporary plugins | First, look in the mirror: what am I carrying right now? |
-| `cordis_mount` | Immediately evaluates JavaScript written by the model, **saving it nowhere**; the code must return a temporary plugin that lives only in memory and is tracked as `dyn-1`, `dyn-2`... | Install a brand-new part on yourself on the spot |
-| `cordis_unmount` | Unmounts a temporary plugin and returns **only after its effects have fully settled**; it cannot remove Loader plugins, configured plugins, or installed plugins | Take the installed part back off, down to the very last trace |
+| `cordis_inspect` | **Read-only** queries of the Host and Client (browser page) runtime APIs: registered API declarations, current tool schemas, running plugin entries and their Config, and the current DSH version | First, look in the mirror: what am I carrying right now, and what do the interfaces look like? |
+| `plugin_manager` | Lists the current profile's plugins and bundles, **enables / disables** a row, **installs / removes** bundles, and manages version exemptions | Actually get to work: install parts on yourself or take them off |
 
-⚠️ Note the boundary on the last row: `cordis_unmount` **can only remove temporary plugins mounted by `cordis_mount`** — it can't touch formally installed plugins. The power of self-reference is real, but the boundaries are drawn very clearly.
+(source: `packages/extensions/tool-cordis/README.zh.md`, `packages/boot/plugin-manager/README.zh.md`)
 
-### The Life of a Temporary Plugin
+Both appear by default in the desktop app's standard mode, creative mode, and the SDK profile; other bundles need to mount `dsh-cordis-host-runner` + `dsh-tool-cordis` themselves, plus the `tool-plugin-manager` row.
 
-So what exactly is a "temporary plugin"? The official README spells out its lifecycle very clearly (source: `packages/extensions/tool-cordis/README.zh.md`):
+### Refits Are "Persistent", So Every Step Needs Approval
 
-> A temporary plugin exists only in the memory of the shared DSH process. It can stay alive across subsequent rounds and may affect other sessions in the same process, but it disappears after `cordis_unmount`, toolset unload, or a DSH restart. It creates no plugin files, installs no packages, modifies no `cordis.yml` or personal/project configuration, does not survive restarts, and cannot automatically become a formal plugin.
+Unlike the earlier in-memory temporary plugins, the changes `plugin_manager` makes are **written into the profile and take effect across sessions** — enable / disable is written to the profile's `cordis.patch.yml`, and install / remove is written to the profile's `package.json`. So its bar is also higher (source: `packages/boot/plugin-manager/README.zh.md`):
 
-Break it down into three points:
+- **Every call needs approval**: unless the session is already in `danger-full-access` mode, every operation requests approval; if it is rejected, cancelled, or the approval channel is unavailable, nothing is executed. An approval is valid only for that one call and does not change the session's permission mode;
+- **Build scripts count separately**: if the package to install has install scripts, the user must also give a separate nod in the conversation;
+- **Incompatible versions are rejected outright**: if the package's declared `engines.dsh` (or DSH peer dependency) doesn't match the current DSH version, it is stopped before downloading;
+- **Honest when there's no hot reload**: after a change is saved it returns `restart-required`, and it takes effect only after a restart.
 
-- **It lives in memory**: no files written, no packages installed, no configuration changed — the filesystem stays completely untouched;
-- **It can vanish at any time**: unmounting, toolset unload, or a DSH restart all make it disappear, and the system **will never restore it automatically**;
-- **It can't be promoted**: want to keep the results of an experiment? The agent must go through the **normal development process** and implement it as a formal local, project, or repo plugin.
+### Another Route: Let the Creator Write the UI for You
 
-So from the agent's perspective, this toolset behaves like "experiments on scratch paper": write freely, tweak freely, discard freely; the real business (formal plugins) always goes through the proper process.
+If what you want is not a tool but a piece of **UI** (say, a sidebar viewer), the Web and desktop apps have an even easier route: at the end of its answer the agent gives you a "creation card"; you choose a location and click create, and the Creator in the background generates a new plugin and installs it into the profile; undo removes it, and restore reinstalls it (source: `packages/extensions/creation-recommendations/README.zh.md`).
 
 ---
 
-## 3. Code Mode: Make the Agent "Write Programs" Instead of "Issue Tool Calls One by One"
+## 3. PTC Mode: Make the Agent "Write Programs" Instead of "Issue Tool Calls One by One"
 
-The self-referential tools solve "mount/unmount", but half the picture is still missing: **how does the code the agent writes actually get executed?** The answer is **Code Mode** — it makes the model **write programs** instead of **issuing tool calls one by one**.
+`cordis_inspect` and `plugin_manager` solve "look / install / remove", but half the picture is still missing: **how does the code the agent writes actually get executed?** The answer is **PTC mode** (programmatic tool calling; called Code Mode in earlier versions) — it makes the model **write programs** instead of **issuing tool calls one by one**.
 
 First, consider the pain points of the native mode. By default, DSH advertises each tool to the model as a JSON Schema function definition; the model issues one tool call per step, and **every intermediate `tool-result` re-enters the model context on the next request**. If a job takes five tool calls, the model has to go back and forth five times, each trip dragging along all the previous intermediate results — heavy token overhead, and the model **cannot compose tools**: iterating over result sets, branching on intermediate values, fan-out, post-processing — none of these are possible in a "one call per step" model.
 
-Code Mode takes a different approach, based on a very simple observation: **LLMs are better at writing code than at issuing tool calls** — because they've seen millions of lines of real code, whereas hand-constructed tool-call sequences are comparatively rare.
+PTC takes a different approach, based on a very simple observation: **LLMs are better at writing code than at issuing tool calls** — because they've seen millions of lines of real code, whereas hand-constructed tool-call sequences are comparatively rare.
 
-Official description (source: `packages/core/tools/README.zh.md`):
+In DSH 0.3, "how the model sees tools" is decided by the **root registry**, and each scope can have only one (source: `packages/core/tools/README.zh.md`):
 
-> In `code` or `both` mode, the registry exposes a reserved `run_code` transport and a deterministic SDK generated according to the loaded runtime's language for the current scope... Only the program's outer-level logs and return value re-enter the model context.
+> The [native](../tool-registry-native/README.zh.md) root registry provides every visible tool directly; the [PTC](../tool-registry-ptc/README.zh.md) root registry provides `run_code` and declares those tools as a generated SDK.
 
-Concretely, what the model sees looks like this:
+`dsh-base` mounts the native root registry by default, and the PTC row is `disabled: true` by default; to have the agent use PTC instead, enable `@deepseek-ai/dsh-tool-registry-ptc` in the configuration and disable the native row (source: `packages/bundle/base/cordis.patch.yml`). Concretely, what the model sees looks like this (source: `packages/core/tool-registry-ptc/README.zh.md`):
 
-- **The `run_code` tool**: a reserved tool entry point that takes two parameters, `{ code, description }`, and hands a program to the code runtime for execution;
-- **The generated SDK**: DSH generates TypeScript declarations (the default language; Python is also supported) based on the currently visible tool set — every tool becomes a callable, precisely typed function inside the program;
+- **The `run_code` tool**: the only entry point that can be called directly; it takes `code` and `description` and hands a program to the PTC runtime (`ctx.ptcRuntime`, by default Node inside the sandbox) for execution;
+- **The generated SDK**: DSH generates TypeScript declarations based on the currently visible tool set — every tool becomes a callable, precisely typed function inside the program (PTC supports only TypeScript);
 - **The model writes programs**: inside the program it calls tools with `await tools.xxx(args)`; loops, branches, and concurrency (`Promise.all`) all happen inside the program, and intermediate results **exist only in the execution scope**;
-- **Only outer-level logs and the return value re-enter the model context**: what the model sees is exactly what it `print`ed or returned itself — the context is no longer flooded with intermediate results.
+- **Only what the program deliberately shows re-enters the model context**: the program uses `inspect(...values)` to pick the values it wants the model to see; function return values and the value of the trailing expression are both omitted — the context is no longer flooded with intermediate results.
 
-> 💡 Analogy: native mode is "one step, one question" — every step must consult the model; Code Mode is "write a small program at once" — a whole chain of work is handed to the program to orchestrate itself, and only the results are reported back.
+To keep programs from running out of control, PTC also gives each `run_code` a tool-call budget (by default 1024 calls per minute, prorated by the timeout): once the budget is used up, the whole program is terminated and the model receives a hint that "there may be an infinite loop".
 
-Put the two pieces together and the loop is complete: **Code Mode handles "write it yourself", and the self-referential tools handle "mount it yourself, unmount it yourself"** — the programs you write are executed via `run_code`, and the tools you experiment with are mounted via `cordis_mount`. Missing a tool → write a tool → mount a tool → use a tool → it doesn't work → unmount the tool. This is exactly the complete mechanism behind the story in Section 1 of this lesson.
+> 💡 Analogy: native mode is "one step, one question" — every step must consult the model; PTC is "write a small program at once" — a whole chain of work is handed to the program to orchestrate itself, and only the results are reported back.
+
+Put the two pieces together and the loop is complete: **PTC handles "write it yourself, run it yourself", and `cordis_inspect` + `plugin_manager` handle "look yourself, install it yourself, remove it yourself"** — one-off work is done by writing a program with `run_code` that runs and is gone, while capabilities worth keeping long-term are packaged as plugins and installed into the profile after your approval. Missing a tool → write a tool → install a tool → use a tool → it doesn't work → disable it and swap in a new one. This is exactly the complete mechanism behind the story in Section 1 of this lesson.
 
 ---
 
 ## 4. Why It Can't Self-Destruct: Spatiotemporal Composability as the Safety Net
 
-At this point, a rational question is bound to surface: **if you let an agent modify itself freely, won't it self-destruct?** The code the model writes could be buggy — what if a bad plugin gets mounted?
+At this point, a rational question is bound to surface: **if you let an agent modify itself, won't it self-destruct?** The code the model writes could be buggy — what if a bad plugin gets installed?
 
 The answer has two layers.
 
 **The first layer, and the most fundamental one: every self-modification is, in essence, a "dynamic composition" — and the safety of dynamic composition is precisely the core contribution of the Cordis paper we studied in depth in Chapter 2.** Remember that "spatiotemporal composability"? Here it is, honored point by point:
 
-- **What's mounted can be unmounted (temporal composability)**: every effect in Cordis comes with an inverse function, and unmounting restores everything completely in LIFO order. Applied to the self-referential tools, `cordis_unmount` waits until all of a plugin's effects have **fully settled** before returning — the teardown is spotless, leaving no residue behind;
-- **Unmounting leaves no trace (spatial composability)**: temporary plugins create no files, install no packages, and change no configuration; restoring a persisted session **rebuilds only the conversation history, never the temporary plugins** — nowhere in the system does any trace of "the last self-modification" linger.
+- **What's installed can be removed (temporal composability)**: every effect in Cordis comes with an inverse function, and unmounting restores everything completely in LIFO order. Applied to the plugin manager, disabling a plugin makes hot reload revoke the tools, services, and listeners it registered all at once — the teardown is spotless, leaving no residue behind;
+- **Removal restores the previous state (spatial composability)**: the plugin manager records in the profile only "where things differ from the bundle defaults" — switching a plugin back to its default state deletes the corresponding override rather than stacking another one on top; when an install fails, the profile's `package.json` and lockfile are restored to their original state. Changes are persistent, but every one of them can be rolled back the way it came.
 
-So the risk of "self-destruction" is **structurally** dissolved: anything mounted can always be unmounted, and after unmounting it's as if it was never there. The worst outcome of mounting a bad plugin is unmounting it — no process restart needed, and certainly no risk of corrupting the very process used to recover the system (remember what Chapter 2 said: without temporal composability, a defective self-modification could burn even the "lifeline" itself).
+So the risk of "self-destruction" is **structurally** dissolved: anything installed can always be removed, and after removal the system returns to how it was before the install. The worst outcome of installing a bad plugin is disabling or removing it — in a profile that supports hot reload, no process restart is needed, and certainly no risk of corrupting the very process used to recover the system (remember what Chapter 2 said: without temporal composability, a defective self-modification could burn even the "lifeline" itself).
 
-**The second layer is an important honest statement: this is still a development-grade toolset, not a security boundary.** The docs are explicit that the sandbox merely "constrains honest code", and the trust level is on par with bash — mounted plugins can reach Node, and can access the real filesystem and network. That's why it **must be explicitly enabled**, and the deployer should enable it with the same caution as granting the bash tool.
+**The second layer is an important honest statement: this is not a security boundary — approval is.** The docs are explicit that the Host code of an installed plugin **runs inside the host process and is not restricted by the workspace sandbox** — it can reach Node, and can access the real filesystem and network. That's why every `plugin_manager` call needs your approval (or the session is already in `danger-full-access`), and you should click "approve" with the same caution as granting the bash tool.
 
 Finally, let's zoom out. The future pointed to by the paper's conclusion is:
 
 > **Self-evolving agent framework** — AI agents, under minimal human supervision, continuously generate and replace their own framework components.
 
-DSH's mechanism is a prototype of this direction; and **the form that has landed in reality first is "model-synthesized reusable tools"** — which, as we said in Chapter 2, is a narrower precursor form of "component-level self-modification". Today, tools written by agents are consolidated through the normal development process into formal plugins and skills, to be reused by future tasks; tomorrow, once the closed loop of self-referential tools and Code Mode is mature enough, agents will be able to continuously refit themselves at runtime — and the foundation of that day remains the four words repeated throughout this whole chapter: **what's mounted can be unmounted, and unmounting leaves no trace**.
+DSH's mechanism is a prototype of this direction; and **the form that has landed in reality first is "model-synthesized reusable tools"** — which, as we said in Chapter 2, is a narrower precursor form of "component-level self-modification". Today, tools written by agents are consolidated through the normal development process into formal plugins and skills, to be reused by future tasks; tomorrow, once the closed loop of inspection, refitting, and PTC is mature enough, agents will be able to continuously refit themselves at runtime — and the foundation of that day remains the four words repeated throughout this whole chapter: **what's mounted can be unmounted, and unmounting leaves no trace**.
 
 ---
 
@@ -112,10 +111,10 @@ DSH's mechanism is a prototype of this direction; and **the form that has landed
 
 This lesson closes out Chapter 3 — remembering these five points is enough:
 
-1. **Self-referential Cordis tools = an opt-in trio** — `cordis_inspect` (inspect the live runtime: plugins, services, tools), `cordis_mount` (mount in-memory temporary plugins), `cordis_unmount` (tear a temporary plugin down until its effects have fully settled).
-2. **Temporary plugins live only in process memory** — no files created, no packages installed, no `cordis.yml` modified; they disappear after unmounting, toolset unload, or a DSH restart, and are never auto-promoted; to keep experimental results, follow the normal development process.
-3. **Code Mode = `run_code` + the generated SDK** — the model writes programs to orchestrate tool calls, with loops, branches, and concurrency done inside the program; **only the program's outer-level logs and return value re-enter the model context** — intermediate results don't flow back.
-4. **The root reason it can't self-destruct is spatiotemporal composability** — what's mounted can be unmounted (inverse functions + full LIFO restoration), and unmounting leaves no trace (no files, no config, and restoring a session never rebuilds temporary plugins); every self-modification is a reversible dynamic composition.
+1. **Looking and changing are separate** — the read-only `cordis_inspect` queries the Host and browser-side runtime APIs; `plugin_manager` handles installing, enabling, disabling, and removing plugins. DSH 0.3 removed `cordis_mount` / `cordis_unmount`, so the model can no longer mount in-memory temporary plugins directly.
+2. **Refits are persistent, so they need approval** — `plugin_manager`'s changes are written into the profile and take effect across sessions; every call needs approval (unless in `danger-full-access`), build scripts need separate consent, and packages with incompatible versions are rejected before downloading.
+3. **PTC mode = `run_code` + the generated TypeScript SDK** — the model writes programs to orchestrate tool calls, with loops, branches, and concurrency done inside the program; **only the values the program shows with `inspect` re-enter the model context** — intermediate results don't flow back. It and native mode are mutually exclusive root registries, and `dsh-base` uses native by default.
+4. **The root reason it can't self-destruct is spatiotemporal composability** — what's installed can be removed (inverse functions + full LIFO restoration; disabling revokes all registrations), and removal restores the previous state (the profile records only overrides that differ from defaults, and failed installs roll back automatically); every self-modification is a reversible dynamic composition.
 5. **Looking ahead** — the paper's conclusion points to an unsupervised "self-evolving agent framework", and DSH's mechanism is a prototype; what appears first in reality is "model-synthesized reusable tools".
 
 > 🎓 **By the end of Chapter 3, you should be able to answer these questions**: "How does DSH start, and why can a session be resumed, forked, and replayed at any time?" "How does the agent loop work, and how are tools defined, executed, and constrained?" "How do the sandbox and approvals draw the line between what's 'touchable' and 'untouchable'?" "How does an agent perceive the world and manage goals and collaboration?" — and the core of this lesson: "Why can it safely modify itself?" If you can answer all of them, congratulations — you now hold all of DSH's core concepts. In the next chapter, "Plugin Development in Practice", we'll write plugins with our own hands — and by then you'll find that the "dynamic composition" discussed today isn't an abstract concept, but something you use every day.
@@ -124,52 +123,52 @@ This lesson closes out Chapter 3 — remembering these five points is enough:
   title="Self-Test Quiz · Self-Evolution"
   questions={[
     {
-      question: "Which of the following statements about the 'self-referential Cordis tools' is correct?",
+      question: "In DSH 0.3, when an agent wants to 'modify itself', which of the following statements is correct?",
       options: [
-        "They are enabled by default, and every DSH session can use them directly",
-        "They are development tools that must be explicitly enabled, letting the agent inspect its own live runtime and mount or unmount plugins while it runs",
-        "They can only view the plugin list and cannot make any changes to the runtime",
-        "They only take effect after a DSH restart",
+        "It uses cordis_mount to mount JavaScript it wrote as an in-memory temporary plugin",
+        "It uses the read-only cordis_inspect to understand the runtime APIs, then installs, enables, or disables plugins through plugin_manager, with every call requiring approval",
+        "It directly modifies DSH's source code and then recompiles",
+        "plugin_manager requires no approval at all, and the model can install plugins freely",
       ],
       answer: 1,
       explanation:
-        "The self-referential Cordis tools must be explicitly enabled (the official README explicitly says opt-in), with a trust level on par with bash — they are not a product default. They consist of three tools: cordis_inspect (read-only runtime inspection), cordis_mount (mounting in-memory temporary plugins), and cordis_unmount (unmounting temporary plugins); they operate on the live running runtime and require no restart.",
+        "DSH 0.3 removed cordis_mount / cordis_unmount; tool-cordis keeps only the read-only cordis_inspect, and the docs state explicitly that \"no model tool creates dynamic definitions\". Hands-on refits all go through plugin_manager: listing, enabling / disabling, and installing / removing plugins and bundles. Its changes are written into the profile and take effect across sessions, so every call requires danger-full-access or approval for that call.",
     },
     {
-      question: "Which is the most accurate description of a 'temporary plugin' mounted by the agent via cordis_mount?",
+      question: "Which is the most accurate description of the agent disabling a plugin via plugin_manager?",
       options: [
-        "It is saved as a formal plugin file in the project and remains valid across restarts",
-        "It exists only in the memory of the shared DSH process, creates no files and changes no configuration, and disappears after unmounting or a restart",
-        "It is automatically promoted to a formal plugin in the next session",
-        "It is visible only to the current session, and other sessions in the same process are completely unaffected",
+        "It affects only the current turn, and the plugin is automatically re-enabled on the next turn",
+        "It is written to the profile's cordis.patch.yml and takes effect across sessions; with hot reload, all of the plugin's registrations are revoked on the spot, and without hot reload it returns restart-required",
+        "It deletes the plugin's code files from disk",
+        "It is visible only to the current session, and other sessions in the same profile are completely unaffected",
       ],
       answer: 1,
       explanation:
-        "A temporary plugin exists only in the memory of the shared DSH process; it can stay alive across subsequent rounds and may affect other sessions in the same process. But it creates no plugin files, installs no packages, modifies no cordis.yml or any configuration, disappears after cordis_unmount, toolset unload, or a DSH restart, and the system never restores it automatically, nor can it be automatically promoted to a formal plugin.",
+        "A plugin toggle only updates the disabled field of the corresponding entry in the profile's cordis.patch.yml; the change persists across sessions and affects every session of that profile. With HMR, Cordis revokes everything the plugin registered according to the scope lifecycle; without HMR it returns restart-required and takes effect after a restart. Disabling does not delete code; only removing a bundle takes it out of the profile's dependencies.",
     },
     {
-      question: "Which of the following statements about Code Mode is correct?",
+      question: "Which of the following statements about PTC mode (called Code Mode in earlier versions) is correct?",
       options: [
         "The model issues one tool call per step, and every intermediate result re-enters the model context",
-        "The model writes a program against the generated SDK (run_code), and only the program's outer-level logs and return value re-enter the model context",
-        "It completely replaces native tool calls and is enabled by default",
+        "The model writes a program against the generated SDK (run_code), and only the values the program shows with inspect re-enter the model context",
+        "It is active at the same time as native tool calls, the model can use both, and it is enabled by default",
         "When the program runs, it prints all intermediate bound values into the context",
       ],
       answer: 1,
       explanation:
-        "Code Mode (with mode set to code or both) exposes the reserved run_code transport and a deterministic SDK generated according to the loaded runtime's language, letting the model write programs to orchestrate tool calls (loops, branches, and concurrency all happen inside the program). Official description: only the program's outer-level logs and return value re-enter the model context — intermediate results exist only in the execution scope, which is exactly what solves the native mode's 'context bloat'.",
+        "The PTC root registry exposes the reserved run_code and a deterministic TypeScript SDK, letting the model write programs to orchestrate tool calls (loops, branches, and concurrency all happen inside the program). The program shows selected values via inspect(...values), while function return values and trailing expressions are omitted; intermediate bound values exist only in the execution scope — which is exactly what solves the native mode's 'context bloat'. Each scope can choose only one of it and the native root registry; dsh-base mounts native by default, and the PTC row is disabled by default.",
     },
     {
       question: "Why doesn't an agent's self-modification 'self-destruct'? What is the most fundamental reason?",
       options: [
         "Because code written by the model is strictly verified and can never be buggy",
         "Because underneath it all is Cordis's spatiotemporal composability: mounted plugins can be cleanly unmounted, unmounting leaves no trace, and every self-modification is a reversible dynamic composition",
-        "Because mounted plugins run in an isolated container and cannot affect the main process at all",
+        "Because installed plugins run in an isolated container and cannot affect the main process at all",
         "Because the system automatically backs up the entire runtime before every self-modification",
       ],
       answer: 1,
       explanation:
-        "The self-referential tools are not themselves a security boundary (their trust level is on par with bash); safety comes from Cordis's composition semantics: cordis_unmount returns only after a plugin's effects have fully settled (what's mounted can be unmounted — complete restoration on the temporal dimension); temporary plugins create no files and change no configuration, and restoring a session never rebuilds them (unmounting leaves no trace — no residue on the spatial dimension). So the worst outcome of mounting a bad plugin is unmounting it; no process restart is needed, and the very process needed for recovery cannot be corrupted.",
+        "The Host code of an installed plugin runs inside the host process and is not restricted by the workspace sandbox, so the security boundary is per-call approval; \"not self-destructing\" comes from Cordis's composition semantics: disabling a plugin revokes all its registrations via inverse functions + LIFO (what's installed can be removed — complete restoration on the temporal dimension); the profile records only overrides that differ from defaults, and failed installs roll back automatically (removal restores the previous state — no residue on the spatial dimension). So the worst outcome of installing a bad plugin is disabling or removing it, and the very process needed for recovery cannot be corrupted.",
     },
   ]}
 />

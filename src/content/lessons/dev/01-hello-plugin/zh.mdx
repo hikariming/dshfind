@@ -29,36 +29,25 @@ import { Quiz } from "@/components/quiz";
 
 ## 2. 环境准备：克隆仓库、构建、拿到 dsh 命令
 
-要写插件，先得有 DSH 本体。官方快速开始给的清单是（来源：`docs/user/guide/index.zh.md`）：
+要写插件，先得有 DSH 本体。准备清单（来源：仓库根 `package.json` 与 README）：
 
 | 需要 | 版本 |
 |---|---|
-| Node.js | ^22.19 或 >= 24 |
+| Node.js | ^24.22.3 或 >= 26.13.1（DSH 0.3 起的要求） |
 | pnpm | 11（通过 Corepack 启用） |
-| API 密钥 | DeepSeek Platform 的 `DEEPSEEK_API_KEY` |
+| API 密钥 | [DeepSeek Platform](https://platform.deepseek.com/) 的 API 密钥 |
 
-依次执行：
+按根 README 的「从源码运行」依次执行（来源：`README.zh.md`）：
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness-sdk.git
+git clone https://github.com/deepseek-ai/deepseek-harness.git
 cd deepseek-harness
 pnpm install
 pnpm run build
+pnpm dsh web
 ```
 
-在仓库根目录创建已被 Git 忽略的 `.env`，写入你的密钥：
-
-```sh
-DEEPSEEK_API_KEY=sk-your-key-here
-```
-
-然后验证环境就绪：
-
-```sh
-pnpm run dsh web
-```
-
-打开 `http://127.0.0.1:3080`——浏览器里出现 Web UI，说明你的开发环境已经能跑 DSH 了。
+`pnpm run build` 准备仓库产物，`pnpm dsh web` 直接使用这些产物启动 Web UI。打开终端打印的地址（默认 `http://127.0.0.1:3080`），进入 **设置 → 模型**，填入 DeepSeek API 密钥并保存——模型路由立即可用，不需要重启（来源：`docs/user/guide/index.zh.md`）。再点 **选择工作区** 添加一个项目目录，就能开始对话了。浏览器里出现 Web UI，说明你的开发环境已经能跑 DSH 了。
 
 > 💡 插件开发教程假定你**从已完成快速开始的仓库检出**开始（来源：`docs/user/develop/basic/index.zh.md`）。也就是说：先能跑，再开发。后面所有命令都默认你在仓库根目录执行。
 
@@ -75,7 +64,7 @@ pnpm run dsh web
 最简插件长这样——这就是**全部**结构：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -101,7 +90,7 @@ export function apply(ctx: Context) {
 照葫芦画瓢，写一个会打招呼的插件（来源：`docs/user/develop/basic/index.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'hello-plugin'
 
@@ -118,7 +107,7 @@ export function apply(ctx: Context) {
 如果你的插件要**使用**别的插件提供的能力（比如工具注册表 `tools`），就补一行 `inject`（来源：`docs/user/develop/basic/index.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -145,43 +134,54 @@ packages/<group>/<pkg>/
   README.md        # 服务 API、事件、扩展点、设计说明
 ```
 
-其中 `<group>` 是纯容器分组（`core`、`llm`、`bash`、`subagent`、`todo`、`util` 等），`package.json` 有严格的不变式：`private: true`、`type: module`、`main: "lib/index.js"`、`types: "lib/types/index.d.ts"`、`cordis` 同时出现在 peerDependencies 和 devDependencies 中。
+其中 `<group>` 是纯容器分组（`core`、`llm`、`shell`、`subagent`、`todo`、`util` 等），`package.json` 有严格的不变式：`private: true`、`type: module`、`main: "lib/index.js"`、`types: "lib/types/index.d.ts"`、`@deepseek-ai/cordis` 同时出现在 peerDependencies 和 devDependencies 中（范围相同），每个 DSH peer 依赖也都要在 devDependencies 里镜像一份。
 
-### 3.5 真实生产插件长这样：agent-spine-demo
+> ⚠️ **包名要带 `@deepseek-ai/` 作用域**：DSH 把 Cordis 框架及其基础库 vendored 进仓库，并以 `@deepseek-ai` 作用域发布——`cordis` → `@deepseek-ai/cordis`，`schemastery` → `@deepseek-ai/schemastery`，`@cordisjs/plugin-xxx` → `@deepseek-ai/cordis-plugin-xxx`（来源：`docs/rescope.zh.md`）。import、`declare module`、`package.json` 依赖键都要用新名字。依赖旧的无作用域 `cordis` 包的插件，会被插件市场（包括 dshfind 的一键安装检查）判为旧内核插件。
 
-别被「最小」吓到——真实的 DSH 插件，本质就是同样的 `name` + `apply`，只是 `apply` 里干的事多。仓库里有个可运行的最小示例包 `agent-spine-demo`，它把**一整个智能体主干**（十几个子插件）作为组合包挂载起来（来源：`packages/examples/agent-spine-demo/src/index.ts`，已省略大部分子节点）：
+### 3.5 真实生产插件长这样：deliverable-file-references
+
+别被「最小」吓到——真实的 DSH 插件，本质就是同样的 `name` + `inject` + `apply`，只是 `apply` 里干的是正事。看一个仓库里真正在用的小插件：它给桌面端风格的客户端加一段系统提示词，教模型怎么引用文件（来源：`packages/deliverables/deliverable-file-references/src/index.ts`，提示词正文有删节）：
 
 ```ts
-import type { Context } from 'cordis'
-import Timer from '@cordisjs/plugin-timer'
-import LlmService from '@deepseek-ai/dsh-llm'
-// ...更多子插件 import...
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-system-prompt'
 
-export const name = 'agent-spine-demo'
+export const name = 'deliverable-file-references'
 
-export function apply(ctx: Context, config: Config): void {
-  // ...
-  ctx.plugin(Timer)
-  ctx.plugin(LlmService)
-  ctx.plugin(AgentRegistry)
-  ctx.plugin(AgentLoop, { agents: config.agents ?? [] })
-  // ...
+export const inject = ['systemPrompt']
+
+const FILE_REFERENCE_PROMPT = 'Prefer showing the primary results within your final response...'
+
+export function apply(ctx: Context): void {
+  ctx.systemPrompt.section({
+    name: 'ui:deliverable-file-references',
+    order: ctx.systemPrompt.getSectionOrder('DELIVERABLE_FILE_REFERENCES'),
+    text: FILE_REFERENCE_PROMPT,
+    retirement: 'The instructions for ui:deliverable-file-references no longer apply.',
+  })
 }
 ```
 
-注意两件事：一是它的 `apply` 拿到了第二个参数 `config`——插件可以用它接受用户配置；二是它通过 `ctx.plugin(...)` **把其他插件作为子节点挂载**——插件可以嵌套插件，这正是「一切皆插件」的组合方式。它的 `package.json` 也印证了 3.4 节的不变式（来源：`packages/examples/agent-spine-demo/package.json`）：
+注意三件事：一是 `inject = ['systemPrompt']`——它依赖提示词注册表，框架保证 `ctx.systemPrompt` 就绪后才调用 `apply`；二是那行 `import type {} from '@deepseek-ai/dsh-system-prompt'`——只导入类型，让 `ctx.systemPrompt` 在 TypeScript 里有类型（第 3 课会讲这种「声明合并」）；三是 `retirement`——插件卸载时，这段提示词会被正式「退役」，模型会被告知它不再适用。这正是「装上能拆、拆下还原」在提示词上的体现。它的 `package.json` 也印证了 3.4 节的不变式（来源：`packages/deliverables/deliverable-file-references/package.json`，有删节）：
 
 ```json
 {
-  "name": "@deepseek-ai/dsh-agent-spine-demo",
+  "name": "@deepseek-ai/dsh-deliverable-file-references",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "peerDependencies": {
-    "cordis": "^4.0.0-rc.7"
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
   }
 }
 ```
+
+（`workspace:` 是仓库内部的写法；你自己发布到 npm 的插件，peer 依赖要写成具体的版本范围，比如 DSH 0.3 自己发布的包写的是 `"@deepseek-ai/cordis": "~4.2.0"`。）
 
 所以，「写插件」与「写 hello-plugin」是同一件事，只是规模不同：**结构永远是 `name` + `inject` + `apply`**。
 
@@ -202,16 +202,16 @@ mkdir -p scratch-plugin/src
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-`id` 是装配里的名字，`name` 指向插件模块——可以是相对路径，也可以是 npm 包名。然后带着这份覆盖层启动 Web UI：
+`id` 是装配里的名字，`name` 指向插件模块——npm 包名，或者本地文件的**绝对路径**。把上面的路径换成你在仓库根目录运行 `pwd` 打印的结果：patch 文件只贡献配置，不会改变 loader 解析模块路径时使用的 profile 目录，所以相对路径在这里找不到你的文件（来源：`docs/user/develop/basic/index.zh.md`）。然后带着这份覆盖层启动 Web UI：
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-加载器（Loader）读取 `cordis.yml`、解析 `./src/my-plugin.ts`、把它作为子插件挂载，然后 Cordis 调用你的 `apply(ctx)`（来源：`docs/cordis-tutorial/01-first-plugin.zh.md`）。打开 `http://127.0.0.1:3080`，**启动期间，终端会打印 `[hello-plugin] plugin loaded!`**——这就是「Hello, DSH！」真正跑起来了。
+加载器（Loader）读取 `cordis.yml`、解析 `my-plugin.ts`、把它作为子插件挂载，然后 Cordis 调用你的 `apply(ctx)`（来源：`docs/cordis-tutorial/01-first-plugin.zh.md`）。打开 `http://127.0.0.1:3080`，**启动期间，终端会打印 `[hello-plugin] plugin loaded!`**——这就是「Hello, DSH！」真正跑起来了。
 
 > 📝 cordis.yml 里的各项会并发启动，所以列表位置不保证加载先后；真正的顺序由服务依赖（`inject`）决定，而不是文件里的位置（来源：`docs/cordis-tutorial/01-first-plugin.zh.md`）。
 
@@ -219,7 +219,7 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 
 | 方式 | 场景 | 怎么用 |
 |---|---|---|
-| `cordis.yml` + `--patch` | 本地开发、试自己的插件 | `pnpm run dsh web --patch ./scratch-plugin/cordis.yml` |
+| `cordis.yml` + `--patch` | 本地开发、试自己的插件 | `pnpm dsh web --patch ./scratch-plugin/cordis.yml` |
 | profile（配置组合包） | 日常启动、组合多个插件 | `dsh --profile <name>` 按 manifest 顺序组合各 bundle 补丁层 |
 | `dsh plugin add` | 安装**正式发布**的插件包 | 把包打包成 bundle，`dsh plugin add your-package` 装进 profile |
 
@@ -238,17 +238,17 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 
 这就是 fiber 的 `dispose` 在起作用：`console.log` 只是打个招呼，但换成注册工具、监听事件、挂定时器也一样——**每一样都被记账，卸载时一次结清**。只有少数需要手动管理的资源（比如一个网络连接）才用 `ctx.effect()` 告诉框架怎么清理。
 
-> 🔁 呼应第二章与第三章：第二章说 Cordis 的「时空可组合性」承诺**装上能拆下、拆下不留痕**，第三章说这个承诺靠 fiber 的 `dispose` 实现——现在你亲手验证了它。DSH 敢让智能体「自指修改」、敢热更新插件，底气都在这里。
+> 🔁 呼应第二章与第三章：第二章说 Cordis 的「时空可组合性」承诺**装上能拆下、拆下不留痕**，第三章说这个承诺靠 fiber 的 `dispose` 实现——现在你亲手验证了它。DSH 敢让智能体给自己装卸插件、敢热更新插件，底气都在这里。
 
 ---
 
 ## 关键点回顾
 
 - **插件 = 导出 `apply` 函数的 TypeScript 模块**：`name`（我是谁）、`inject`（我需要什么，框架保证就绪后才执行）、`apply`（我贡献什么，往 `ctx` 上注册能力）。
-- **环境准备**：克隆 `deepseek-harness-sdk` 仓库 → `pnpm install` → `pnpm run build` → `.env` 里配好 `DEEPSEEK_API_KEY` → `pnpm run dsh web` 能开 Web UI。
+- **环境准备**：Node.js ^24.22.3 或 >= 26.13.1 → 克隆 `deepseek-harness` 仓库 → `pnpm install` → `pnpm run build` → `pnpm dsh web` 开 Web UI → 在「设置 → 模型」里填好 API 密钥。
 - **最小 hello-plugin**：`export const name = 'hello-plugin'` + `export function apply(ctx) { console.log('[hello-plugin] plugin loaded!') }`——这就是全部。
-- **真实包结构**：`packages/<group>/<pkg>/` 下的 `package.json`、`tsconfig.json`、`src/index.ts`、`README.md`；`package.json` 有 `main` / `types` / `type: module` / `cordis` 双依赖等不变式；真实例子见 `agent-spine-demo`（`apply` 里用 `ctx.plugin` 组合子插件）。
-- **本地加载**：`cordis.yml` 里 `insert` 一条（`id` + 指向源码的 `name`），用 `pnpm run dsh web --patch ./scratch-plugin/cordis.yml` 启动；正式安装走 bundle + `dsh plugin add` / profile。
+- **真实包结构**：`packages/<group>/<pkg>/` 下的 `package.json`、`tsconfig.json`、`src/index.ts`、`README.md`；`package.json` 有 `main` / `types` / `type: module` / `@deepseek-ai/cordis` 双依赖等不变式；真实例子见 `deliverable-file-references`（`inject` 提示词注册表、`apply` 里注册一段可退役的提示词）。
+- **本地加载**：`cordis.yml` 里 `insert` 一条（`id` + 指向源码绝对路径的 `name`），用 `pnpm dsh web --patch ./scratch-plugin/cordis.yml` 启动；正式安装走 bundle + `dsh plugin add` / profile。
 - **加载即生效、卸载即还原**：通过 `ctx` 注册的一切在插件卸载时自动清理，你不需要手动 removeListener 或 clearInterval——这是 Cordis「装上能拆下」承诺的落地。
 
 > 🚀 恭喜，你亲手写下了 DSH 里的第一个插件——虽然它只会打一声招呼。下一步让插件真正干活：**写一个能被模型调用的工具**，让「Hello」变成「我能帮你做事」。下一课见！
@@ -284,13 +284,13 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
       question: "本地开发时，怎么把一个插件加载进运行中的 DSH？",
       options: [
         "把 .ts 文件放进任意目录，DSH 启动时会自动扫描并加载",
-        "在 cordis.yml 里用 insert 登记插件（name 指向源码路径），再用 pnpm run dsh web --patch ./scratch-plugin/cordis.yml 启动",
+        "在 cordis.yml 里用 insert 登记插件（name 指向源码的绝对路径），再用 pnpm dsh web --patch ./scratch-plugin/cordis.yml 启动",
         "修改 dsh 的 package.json，往 dependencies 里加一个条目",
         "把插件代码粘贴进 Web UI 的设置页面",
       ],
       answer: 1,
       explanation:
-        "本地开发用 --patch 覆盖层：cordis.yml 里 insert 一条（id 是装配里的名字，name 指向插件模块，如 './src/my-plugin.ts'），带着覆盖层启动 dsh web，插件就进装配了。DSH 不会自动扫描任意目录；生产安装则走 bundle + dsh plugin add / profile。",
+        "本地开发用 --patch 覆盖层：cordis.yml 里 insert 一条（id 是装配里的名字，name 指向插件模块——npm 包名或源码的绝对路径），带着覆盖层启动 dsh web，插件就进装配了。DSH 不会自动扫描任意目录；生产安装则走 bundle + dsh plugin add / profile。",
     },
     {
       question: "「加载即生效、卸载即还原」是什么意思？",
@@ -302,7 +302,7 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
       ],
       answer: 0,
       explanation:
-        "这是 Cordis「时空可组合性」承诺（第二章）与 fiber dispose 机制（第三章）的落地：通过 ctx 注册的任何东西在插件卸载时都被自动清理，你不需要手动 removeListener 或 clearInterval。DSH 敢让智能体「自指修改」、敢热更新插件，正是因为有这个保证。",
+        "这是 Cordis「时空可组合性」承诺（第二章）与 fiber dispose 机制（第三章）的落地：通过 ctx 注册的任何东西在插件卸载时都被自动清理，你不需要手动 removeListener 或 clearInterval。DSH 敢让智能体给自己装卸插件、敢热更新插件，正是因为有这个保证。",
     },
   ]}
 />

@@ -17,8 +17,8 @@ After "thinking," the model decides not to act on its own but to **declare a too
 {
   "name": "bash",
   "arguments": {
-    "command": "git log --oneline -3",
-    "description": "Show last 3 commits"
+    "description": "Show last 3 commits",
+    "command": "git log --oneline -3"
   }
 }
 ```
@@ -71,17 +71,17 @@ This is the real schema of the bash tool in the DSH repo (the complete form as s
 {
   "type": "object",
   "properties": {
-    "command": {
-      "type": "string",
-      "description": "The bash command to execute."
-    },
     "description": {
       "type": "string",
       "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"npm install\" → \"Install package dependencies\"."
     },
+    "command": {
+      "type": "string",
+      "description": "The bash command to execute."
+    },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed."
     },
     "workdir": {
       "type": "string",
@@ -93,31 +93,35 @@ This is the real schema of the bash tool in the DSH repo (the complete form as s
     }
   },
   "required": [
-    "command",
-    "description"
+    "description",
+    "command"
   ]
 }
 ```
 
 (Source: the bash tool section of `docs/tool-catalog.zh.md`; the schema is generated from `packages/shell/tool-bash/src/index.ts`)
 
-Note that `required` only contains `command` and `description` — the model at minimum has to state "what to run" and "one sentence on what this does"; all the other arguments (timeout, working directory, background run) are optional.
+Note that `required` only contains `description` and `command` — the model at minimum has to state "one sentence on what this does" and "what to run" (the tool description also asks for `description` before `command`); all the other arguments (timeout, working directory, background run) are optional.
+
+> ⚠️ **Changed in DSH 0.3**: When a foreground command reaches `timeoutMs`, it is no longer killed by default; instead it **moves to a background job** and keeps running (the result shows `[still running after …ms; moved to background job …]`). This is controlled by `dsh-tool-bash`'s `promoteOnTimeout` config (default `true`); only when background capability is turned off or there is no job registry does it fall back to "kill on expiry". Also, if `enableRunInBackground` is turned off or the composition has no job registry, `run_in_background` doesn't appear in the schema at all (source: `packages/shell/tool-bash/src/index.ts`).
 
 ### 2.2 The Registry Itself: `ctx.tools`
 
 In DSH, the registry is the `ctx.tools` service in the context, and it provides a few key operations:
 
 - `ctx.tools.register(definition)`: registers a tool — binds a "manual" (schema) to an "executor" (execute function);
-- `ctx.tools.schemas(scope)`: returns all schemas visible in the current scope — this is the "collection of manuals" the model sees on each request;
-- `ctx.tools.guard(guard)`: registers a guard — makes an allow/deny decision before a call actually executes.
+- `ctx.tools.getAll(scope)`: returns the tool definitions currently visible to the viewer's scope — the agent loop captures them before every step and declares them to the model; this is the "collection of manuals" the model sees on each request;
+- `ctx.tools.guard(guard)`: registers a monotonic guard — makes a final denial decision after `tools/pre-execute`, which later listeners cannot overturn.
 
-After a tool plugin is registered, its schema automatically flows into the assembly of the system prompt, and the model can see and call it in the next round of requests.
+After a tool plugin is registered, its schema flows through the selected **root registry** into the assembly of the system prompt, and the model can see and call it in the next step's request.
+
+> ⚠️ **Changed in DSH 0.3**: Tool execution is now handled by a "root registry", so a deployment must mount a root registry in addition to `@deepseek-ai/dsh-tools`: the default `@deepseek-ai/dsh-tool-registry-native` declares every visible tool directly to the model (parallel-safe calls can overlap, exclusive calls form barriers); the optional `@deepseek-ai/dsh-tool-registry-ptc` offers the model only a single `run_code` and generates the remaining tools as a TypeScript SDK, letting the model write programs to call them (formerly called Code Mode, now called PTC). `dsh-base` mounts native by default, with PTC disabled by default (source: `packages/core/tools/README.zh.md`, `packages/core/tool-registry-native/README.zh.md`, `packages/core/tool-registry-ptc/README.zh.md`, `packages/bundle/base/cordis.patch.yml`).
 
 ### 2.3 The Execution Pipeline: The Life of a Call
 
 Every tool call is not as simple as "execute directly" — it **goes through an entire pipeline**. The repo documentation puts it this way:
 
-> "Tool plugins register their own schemas and executors; the agent loop runs each call through `tools/pre-execute` (extensible allow/deny gate) → registered monotonic guards → `tools/execute` (wrapping dispatch layer for timeout/retry/metrics plugins) → `tools/post-execute` (inspect/replace results, attach context) → the `finalizeContent` boundary owned by the definition → observation-only `tools/result` notifications."
+> "The built-in registries reuse a shared pipeline: `tools/pre-execute` (extensible allow/deny/ask) → registered monotonic guards → `tools/execute` (wrapping dispatch layer) → `tools/post-execute` (inspect/replace, attach context) → the definition-owned `finalizeContent` → observation-only `tools/result` events."
 >
 > —— Source: `packages/core/tools/README.zh.md`
 
@@ -144,30 +148,30 @@ The registry is responsible for "dispatch," but the actual work is done by the *
 
 ### 3.1 bash: Foreground and Background
 
-`ctx.shell` is the canonical contract for the bash executor seam, and the model-side `bash` tool is registered on this seam:
+`ctx.shell` is the canonical contract for the bash executor seam; the model-side `bash` tool is registered on `ctx.tools` by `@deepseek-ai/dsh-tool-bash`, which is this seam's model-facing consumer:
 
-- **Foreground**: waits for the command to finish and returns stdout/stderr and the exit code. The bash tool's contract is "each call runs in a new shell: no state (cwd, variables, functions) is preserved between calls; pass `workdir` instead of using `cd`" (source: `docs/tool-catalog.zh.md`);
+- **Foreground**: waits for the command to finish and returns stdout/stderr and the exit code. The bash tool's contract is "each call runs in a new shell; pass `workdir` instead of using `cd`" (source: `docs/tool-catalog.zh.md`);
 - **Background**: `run_in_background: true`, returns the job id immediately, and the shared background-job runtime `ctx.jobs` takes over.
 
-Who is the executor? It depends on the deployment config: `dsh-bash-local` runs via a local subprocess, `dsh-bash-sandbox` wraps the command in a sandbox first, and `pwsh-local` runs with PowerShell semantics. **Swapping executors doesn't require changing anything on the model side.**
+Who is the executor? It depends on the deployment config: `dsh-bash-local` runs via a local subprocess, `dsh-bash-sandbox` wraps the command in a sandbox first (this is the one `dsh-base` mounts by default), and `dsh-pwsh-local` provides the PowerShell executor for the `pwsh` tool in Windows compositions. **Swapping executors doesn't require changing anything on the model side.**
 
 ### 3.2 pty: Persistent Terminals Scoped by Owner
 
-`ctx.terminals` provides **persistent, owner-scoped terminal sessions**. The repo documentation says:
+`ctx.terminals` provides **persistent, owner-scoped terminal sessions** (PTY, Pseudo-Terminal). The repo documentation says:
 
-> "PTY stands for Pseudo-Terminal. This capability provides persistent, owner-scoped terminal sessions, suitable for workflows that need to preserve state across tool calls or use interactive stdin."
+> "The `terminal/` family keeps an agent's interactive shell and REPL sessions alive across tool calls, including the working directory, environment variables, and running child processes. … Choose this family when a task needs interactive input or needs to preserve state that a single bash command cannot keep. Sessions live only within one harness process and are not restored after a restart."
 >
 > —— Source: `packages/terminal/README.zh.md`
 
-It exposes 6 tools to the model: `terminal_open`, `terminal_send`, `terminal_read`, `terminal_signal`, `terminal_close`, `terminal_list`. Pay special attention to **ownership isolation**: every operation requires the exact same originating Agent — even if the model learns another agent's terminal id, it cannot operate that terminal.
+The 6 model-side tools are provided by `@deepseek-ai/dsh-tool-terminal`: `terminal_open`, `terminal_send`, `terminal_read`, `terminal_signal`, `terminal_close`, `terminal_list` — in 0.3 this package lives at `packages/experimental/tool-terminal` and **must be opted into** (source: `docs/tool-catalog.zh.md`). Pay special attention to **ownership isolation**: each session is owned by the exact agent that opened it, and any caller that isn't that agent is rejected — even if the model learns another agent's session id, it cannot operate that terminal (source: `packages/terminal/terminal/README.zh.md`).
 
 PTY **complements** single-shot bash and the filesystem tools; it does not replace their stricter per-operation conventions: use bash for small one-off operations, and only open a terminal for workflows that need a persistent environment.
 
 ### 3.3 subprocess: Managed Process Trees
 
-`ctx.subprocess` is the lower-level shared process foundation: executable lookup, a managed child-process tree with explicit specifications, and the low-level terminal process primitives responsible for PTY allocation and foreground process groups. The bash executor and the PTY shell backend are both built on top of it.
+`ctx.subprocess` is the lower-level shared process foundation: executable lookup, launching explicitly specified child processes or real terminal sessions (`spawnTerminal` allocates a real PTY and can inspect and signal the foreground process group), bounded output collection, and terminating the complete managed process scope. The bash executor, the LSP host, the PTY shell backend, and the out-of-process subagent backend all spawn through it (source: `packages/subprocess/subprocess/README.zh.md`).
 
-What does "managed" mean? The process lifecycle is managed by the service — the spawned process tree, handle lifetimes, signal sending, and resource release that terminates before waiting all follow explicit conventions. Consumers only need to define "what a process means" (for example, "one bash command") without reinventing the wheel.
+What does "managed" mean? The process lifecycle is managed by the service — the spawned process scope, output collection, signal sending, and waiting after termination until session members have fully settled all follow explicit conventions; the child-process environment is also stripped of credentials and `DSH_*` values first. Consumers only need to define "what a process means" (for example, "one bash command") without reinventing the wheel.
 
 ### 3.4 Why It's Called a "Seam"
 
@@ -184,21 +188,21 @@ After the tool finishes, the story isn't over — **the result must return to th
 3. The result enters the model's context as text: the command output, the `[exit code: N]` marker, and any possible truncation or error messages;
 4. After reading the result, the model starts a new round of "thinking" — it might summarize, or it might **issue another tool call**.
 
-Remember the step structure from Lesson 2? **Think → Act → Observe → Think again**. A tool call is how the "act + observe" pair lands in the framework: acting = the registry dispatches the call to an execution backend, observing = the result returns to the context. One loop ends, the next one begins — multi-step tasks are completed step by step exactly this way.
+Remember the step structure from Lesson 3? **Think → Act → Observe → Think again**. A tool call is how the "act + observe" pair lands in the framework: acting = the registry dispatches the call to an execution backend, observing = the result returns to the context. One loop ends, the next one begins — multi-step tasks are completed step by step exactly this way.
 
-That's also why **every round must be safe and controllable**: who can call which tool, whether a command can touch files outside the sandbox, whether the user should be asked first... These are exactly the problems that "Sandbox & Security" in the next lesson addresses.
+That's also why **every round must be safe and controllable**: who can call which tool, whether a command can touch files outside the sandbox, whether the user should be asked first... These are exactly the problems that Lesson 5, "Sandbox & Security", addresses.
 
 ---
 
 ## Key Points Review
 
 - **The model only declares, the framework does the work**: the model emits a tool call declaration (tool name + arguments), the registry dispatches, and the execution backend actually executes.
-- **The registry `ctx.tools`**: translates every tool into a JSON Schema "manual"; `register` registers tools, `schemas` feeds the model, `guard` sets guards.
+- **The registry `ctx.tools`**: translates every tool into a JSON Schema "manual"; `register` registers tools, `getAll` fetches the tools visible to a scope, `guard` sets guards; since 0.3, the root registry (native by default, PTC optional) decides whether the model calls tools directly or writes programs to call them.
 - **The execution pipeline**: `tools/pre-execute` → guards → `tools/execute` → `tools/post-execute` → `finalizeContent` → `tools/result`; permissions, approvals, timeouts, and retries all hang on fixed seams.
 - **Backends are all replaceable seams**: bash (foreground/background), pty (persistent terminals scoped by owner), subprocess (managed process trees); swapping implementations doesn't affect the model side.
 - **Results return to the context**: `tool/result` becomes the only result the model sees, triggering the next round of "think → act → observe," and multi-step tasks are thus completed.
 
-> 🚀 In the next lesson (Lesson 4), we cover "Sandbox & Security": which files commands can touch, and when the user needs to be asked for permission — so the agent can both "take action" and "not take reckless action."
+> 🚀 In the next lesson (Lesson 5), we cover "Sandbox & Security": which files commands can touch, and when the user needs to be asked for permission — so the agent can both "take action" and "not take reckless action."
 
 <Quiz
   title="Self-Test · Tools & Execution"
@@ -213,7 +217,7 @@ That's also why **every round must be safe and controllable**: who can call whic
       ],
       answer: 1,
       explanation:
-        "The model is only responsible for \"declaring the call\": it outputs the tool name bash and the arguments (command, description). The actual work is done by the execution backend — the registry feeds the call into the pipeline (pre-execute → guards → execute → post-execute), the bash executor runs the command via bash -c, then packages stdout/stderr and the exit code into a result text that returns to the model's context. That's \"the model only declares, the framework does the work.\"",
+        "The model is only responsible for \"declaring the call\": it outputs the tool name bash and the arguments (description, command). The actual work is done by the execution backend — the registry feeds the call into the pipeline (pre-execute → guards → execute → post-execute), the bash executor runs the command via bash -c, then packages stdout/stderr and the exit code into a result text that returns to the model's context. That's \"the model only declares, the framework does the work.\"",
     },
     {
       question: "When the bash tool's run_in_background argument is set to true, what happens?",
@@ -225,7 +229,7 @@ That's also why **every round must be safe and controllable**: who can call whic
       ],
       answer: 1,
       explanation:
-        "Background mode applies no timeout, and the call immediately returns \"started background job\" plus the job id. The task is registered with the shared ctx.jobs background-job runtime, and ownership and cleanup are both recorded: job_output reads incremental output, job_list shows the task list, and job_kill stops tasks no longer needed — no unclaimed orphan processes.",
+        "Background mode applies no timeout, and the call immediately returns \"started background job\" plus the job id (since 0.3, a foreground command that times out is also moved to a background job by default instead of being killed). The task is registered with the shared ctx.jobs background-job runtime, and ownership and cleanup are both recorded: job_output reads incremental output, job_list shows the task list, and job_kill stops tasks no longer needed — no unclaimed orphan processes.",
     },
     {
       question: "Which of the following statements about DSH's PTY (persistent terminal) capability is correct?",
@@ -237,7 +241,7 @@ That's also why **every round must be safe and controllable**: who can call whic
       ],
       answer: 1,
       explanation:
-        "As packages/terminal/README.zh.md puts it: PTY provides \"persistent, owner-scoped terminal sessions, suitable for workflows that need to preserve state across tool calls or use interactive stdin.\" It is operated through six tools: terminal_open, terminal_send, terminal_read, terminal_signal, terminal_close, terminal_list; every operation requires the exact same originating Agent — even if the model learns another agent's terminal id, it cannot operate it (owner isolation). PTY complements single-shot bash and does not replace the latter's per-operation conventions.",
+        "packages/terminal/README.zh.md: the terminal/ family keeps an agent's interactive shell and REPL sessions alive across tool calls, suited to tasks that need interactive input or need to preserve state a single bash command cannot keep. It is operated through six tools: terminal_open, terminal_send, terminal_read, terminal_signal, terminal_close, terminal_list (in 0.3 provided by the experimental dsh-tool-terminal, which must be opted into); each session is owned by the exact agent that opened it — even if the model learns another agent's session id, it cannot operate it (owner isolation). PTY complements single-shot bash and does not replace the latter's per-operation conventions.",
     },
     {
       question: "What is the correct order of the execution pipeline a tool call goes through in DSH?",
@@ -249,7 +253,7 @@ That's also why **every round must be safe and controllable**: who can call whic
       ],
       answer: 1,
       explanation:
-        "See packages/core/tools/README.zh.md: the agent loop runs each call through tools/pre-execute (extensible allow/deny gate) → registered monotonic guards → tools/execute (wrapping dispatch layer for timeout/retry/metrics plugins) → tools/post-execute (inspect/replace results, attach context) → the finalizeContent boundary owned by the definition → observation-only tools/result notifications. Permissions, approvals, timeouts, and retries all hang on these fixed stages, and the tool itself doesn't need to care about them.",
+        "See packages/core/tools/README.zh.md: the built-in registries reuse a shared pipeline — tools/pre-execute (extensible allow/deny/ask) → registered monotonic guards → tools/execute (wrapping dispatch layer, for timeout/retry/metrics) → tools/post-execute (inspect/replace, attach context) → the definition-owned finalizeContent → observation-only tools/result events. Permissions, approvals, timeouts, and retries all hang on these fixed stages, and the tool itself doesn't need to care about them.",
     },
   ]}
 />

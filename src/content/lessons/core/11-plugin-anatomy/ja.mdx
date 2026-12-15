@@ -22,7 +22,7 @@ DSH がインストールされ、Web UI が動いているマシンがあると
 最小のプラグインはこんな姿です——これが**すべて**の構造です：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -44,7 +44,7 @@ export function apply(ctx: Context) {
 他のプラグインが提供する能力（たとえばツールレジストリ `tools`）を**使いたい**場合は、`inject` を 1 行追加します：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -65,13 +65,14 @@ export function apply(ctx: Context) {
 
 ## 2. パッケージの物理構造：ディレクトリ、ファイル、アセンブリ登録
 
-「パッケージを書く」とは、具体的にファイルをどこに置くことなのでしょうか？リポジトリの実践マニュアルがファイルごとのチェックリストを示しています（出典：`docs/cookbook/adding-a-package.md`）：
+「パッケージを書く」とは、具体的にファイルをどこに置くことなのでしょうか？リポジトリの実践マニュアルがファイルごとのチェックリストを示しています（出典：`docs/cookbook/adding-a-package.zh.md`）：
 
 ```
 packages/<group>/<pkg>/
   package.json     # パッケージ名、依存関係、ビルド成果物のエントリ
   tsconfig.json    # TypeScript コンパイル設定
   src/index.ts     # service のデフォルトエクスポートまたはプラグイン（name/inject/apply/Config）
+  locale/en.json   # 任意：プラグインの表示用メタ情報（meta.title / meta.description）
   README.md        # サービス API、イベント、拡張ポイント、設計ノート
 ```
 
@@ -89,14 +90,15 @@ DSH リポジトリの `packages/fs/` ディレクトリを開くと、**一つ�
 
 | パッケージ | 役割 | ctx キー |
 |---|---|---|
-| `fs/` | Service Definition：パスの正規化、テキスト I/O、アトミックな変更プリミティブ。`fs/*` ポリシーイベントを所有 | `ctx.fs` |
-| `fs-local/` | ローカルファイルシステムの実装 | （`ctx.fs` を登録） |
-| `fs-sandbox/` | 強制サンドボックスの実装：モードとワークスペースルートのポリシーで書き込み/編集を制約 | （`ctx.fs` を登録） |
-| `fs-observation-policy/` | ポリシーゲートプラグイン：`fs/*` イベントゲートを通じて編集前読み取りなどを提供 | （サービスなし、リスナーのみ） |
-| `tool-fs/` | モデル向けの `read`/`write`/`edit` ツールとエグゼキュータ | （`ctx.tools` に登録） |
+| `fs/` | Service Definition：`ctx.fs` サービスの約束事——実行世界のパス、有界テキスト I/O、オプションのバージョンガード付きアトミック変更 | `ctx.fs` |
+| `fs-local/` | ホストファイルシステムのバックエンド（ローカルマシンの実ファイル） | （`ctx.fs` を登録） |
+| `fs-sandbox/` | サンドボックス強制バックエンド：呼び出しごとのサンドボックスモードですべての変更を制約し、読み取りはそのまま通す | （`ctx.fs` を登録） |
+| `fs-exec-host/` | 実行ホストバックエンド：`ctx.execHosts` を通じて、登録済みの実行ホスト上で `ctx.fs` 操作を実行する | （`ctx.fs` を登録） |
+| `fs-observation-policy/` | 編集前読み取りポリシー：`fs/*` イベントを通じて変更をガードする | （サービスなし、リスナーのみ） |
+| `tool-fs/` | モデル向けの `read`/`read_image`/`write`/`edit`/`apply_patch` ツールとエグゼキュータ | （`ctx.tools` に登録） |
 | `tool-fs-search/` | モデル向けの `glob`/`grep` 探索ツール | （`ctx.tools` に登録） |
 
-役割分担に注目してください：**定義**（`fs/`）は「ファイルシステム能力がどんな姿か」を規定するだけで、**プロバイダー**（`fs-local/`、`fs-sandbox/`）がそれぞれ実装し、**コンシューマー**（`tool-fs/`）はモデル向けにツールを登録するだけです。サンドボックス実装を入れ替えたい？プロバイダーパッケージを差し替えるだけで、定義、ポリシー、ツールスキーマは一行も変更不要です。
+役割分担に注目してください：**定義**（`fs/`）は「ファイルシステム能力がどんな姿か」を規定するだけで、**プロバイダー**（`fs-local/`、`fs-sandbox/`、`fs-exec-host/`）がそれぞれ実装し、**コンシューマー**（`tool-fs/`）はモデル向けにツールを登録するだけです。サンドボックス実装を入れ替えたい？プロバイダーパッケージを差し替えるだけで、定義、ポリシー、ツールスキーマは一行も変更不要です。
 
 ### cordis.yml に登録する：プラグインをシステムに「装着」する
 
@@ -105,18 +107,20 @@ DSH リポジトリの `packages/fs/` ディレクトリを開くと、**一つ�
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-そしてこのオーバーレイを付けて起動します：
+プラグインのパスは**絶対パス**でなければならない点に注意してください：patch ファイルは設定を提供するだけで、loader がモジュールパスを解決する際に使う profile ディレクトリは変わりません。そしてこのオーバーレイを付けて起動します：
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-リポジトリ付属の `examples/web-cordis/cordis.yml` も同じパターンです——`insert` で `@deepseek-ai/dsh-tool-cordis` を挿入しています（出典：`examples/web-cordis/cordis.yml`）。本番環境のアセンブリは、このようなプラグインを順番に並べたリストで、フレームワークはその地図どおりにロードし、依存を解決し、インスタンス化します。
+リポジトリ付属のバンドルも同じパターンです——たとえば `dsh-sdk-app` バンドルの `cordis.patch.yml` は `insert` で `@deepseek-ai/dsh-tool-cordis` を挿入しています（出典：`packages/bundle/sdk-app/cordis.patch.yml`）。本番環境のアセンブリは、このようなプラグインを順番に並べたリストで、フレームワークはその地図どおりにロードし、依存を解決し、インスタンス化します。
 
-> 📦 このパッケージを**他人がインストールできる正式パッケージとして公開**したい？それは「実践マニュアル」の仕事です：`docs/cookbook/adding-a-package.md` に完全なファイルごとのチェックリストがあります（package.json 不変条件、ルート設定への登録、検証コマンド `pnpm run constraints && pnpm run typecheck && pnpm run build`）。この課ではまず「パッケージがどんな姿か」を理解し、次の章で実際に手を動かして書きます。
+> 📦 このパッケージを**正式に DSH リポジトリに追加**したい？それは「実践マニュアル」の仕事です：`docs/cookbook/adding-a-package.zh.md` に完全なファイルごとのチェックリストがあります（package.json 不変条件、ルート設定への登録、検証コマンド `pnpm run constraints && pnpm run typecheck && pnpm run lint`、続いて `pnpm run build && pnpm run hygiene`）。**他人がインストールできる npm プラグインとして公開**したいなら、`docs/user/develop/basic/publish.zh.md` を見てください：manifest で `dsh.bundle` を宣言して `cordis.patch.yml` 設定レイヤーを指し、`engines.dsh` で対応する DSH のバージョン範囲を宣言します。この課ではまず「パッケージがどんな姿か」を理解し、次の章で実際に手を動かして書きます。
+
+> ⚠️ **DSH 0.3 での変更**：`engines.dsh` は単なる説明ではなくなりました——インストール時と profile 起動時に、現在動いている DSH がその範囲を満たさないバンドルは**拒否**されます。`engines.dsh` が書かれていない場合は、代わりに `@deepseek-ai/dsh*` の peer 依存の範囲がチェックされます（出典：`docs/user/develop/basic/publish.zh.md`）。
 
 ---
 
@@ -136,23 +140,27 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 export const name = 'tool-fs'
 
 /** Services required by the filesystem tool suite. */
-export const inject = ['tools', 'fs', 'systemPrompt']
+export const inject = ['tools', 'fs', 'systemPrompt', 'workingDirectory']
 
-/** Register the full `read`/`write`/`edit` filesystem tool suite. */
+/** Register the selected filesystem tools; `read_image` additionally requires a mounted attachment store. */
 export function apply(ctx: Context, config: Config): void {
   // schemastery (Config) has already filled every defaulted field.
-  const resolved = config as ResolvedConfig
+  const resolved = resolveConfig(config as ParsedConfig)
   assertPositiveInteger('readLimit', resolved.readLimit)
-  applyReadTool(ctx, { /* ... */ })
-  const sandbox = new FsSandboxSurface(ctx)
-  applyWriteTool(ctx, sandbox)
-  applyEditTool(ctx, sandbox)
+  const selection = new CallFileSelection(ctx)
+  if (resolved.read) applyReadTool(ctx, { /* ... */ }, selection)
+  if (resolved.write || resolved.edit || resolved.applyPatch) {
+    const sandbox = new FsSandboxController(ctx, selection)
+    if (resolved.write) applyWriteTool(ctx, sandbox, resolved.edit, selection)
+    if (resolved.edit) applyEditTool(ctx, sandbox, selection)
+    if (resolved.applyPatch) applyApplyPatchTool(ctx, sandbox, selection)
+  }
 }
 ```
 
 （出典：`packages/fs/tool-fs/src/index.ts`、一部の実装詳細は省略）
 
-この実際のコードを読み解きましょう：「私は `tools`（ツールレジストリ）、`fs`（ファイルシステム能力）、`systemPrompt`（システムプロンプトの組み立て）が必要」と宣言し、`apply` の中で**一気に 3 つのツールを提供**しています（読み取り、書き込み、編集）。`apply` は第 2 引数 `config` も受け取れることに注目してください——プラグインはこれでユーザー設定を受け付けられます（tool-fs は schemastery の `z.object` で設定項目とデフォルト値を宣言しています）。
+この実際のコードを読み解きましょう：「私は `tools`（ツールレジストリ）、`fs`（ファイルシステム能力）、`systemPrompt`（システムプロンプトの組み立て）、`workingDirectory`（作業ディレクトリ）が必要」と宣言し、`apply` の中で設定に応じて**一気にひとそろいのツールを提供**しています（読み取り、書き込み、編集、`apply_patch`。`read_image` は添付ファイルストアが準備できたときに別途登録）。`apply` は第 2 引数 `config` も受け取れることに注目してください——プラグインはこれでユーザー設定を受け付けられます（tool-fs は schemastery の `z.object` で設定項目とデフォルト値を宣言しています）。
 
 ### ctx.use：コンポーネント定義を fiber に「インスタンス化」する
 
@@ -185,7 +193,7 @@ fiber が携える 5 つのものは、ちょうど第 2 章の論文の概念�
 最も一般的なプラグインは**ツールプラグイン**です：`ctx.tools` に「仕様書 + エグゼキュータ」を登録します。これは公式チュートリアルの `greet` ツールです（出典：`docs/user/develop/basic/tool.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -222,7 +230,7 @@ export function apply(ctx: Context) {
 サービスの提供には `Service` 基底クラスを使います——`tool-fs` にあった `ctx.fs` を覚えていますか？あれは誰かが `Service` で提供したものです：
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
 export default class MetricsService extends Service {
   static inject = ['llm']  // A service may depend on other services.
@@ -262,9 +270,9 @@ Service Provider（プロバイダー：誰が仕事をするか）
 Consumer（コンシューマー：誰が使うか）
 ```
 
-第 2 節の fs 能力ファミリーの表に戻りましょう：`fs/` が Definition、`fs-local/` と `fs-sandbox/` が Provider、`tool-fs/` が Consumer——3 端が分離され、どの端も単独で交換できます。リポジトリの実践マニュアルの原文（出典：`docs/cookbook/adding-a-package.md`）：
+第 2 節の fs 能力ファミリーの表に戻りましょう：`fs/` が Definition、`fs-local/` と `fs-sandbox/` が Provider、`tool-fs/` が Consumer——3 端が分離され、どの端も単独で交換できます。リポジトリの実践マニュアルの原文（出典：`docs/cookbook/adding-a-package.zh.md`）：
 
-> 交換可能な能力について、Service Definition／Service Provider／Consumer の各役割を独立に進化させる必要がある場合は、それらを別々のパッケージに分割します——bash の 3 コンポーネントがテンプレートです。
+> 交換可能な能力について、Service Definition／Service Provider／Consumer の各役割を独立に進化させる必要がある場合は、それらを別々のパッケージに分割します（architecture.zh.md の「Capability seams」節を参照——shell の 3 コンポーネントがテンプレートです）。
 
 ### 4.3 ライフサイクルの自動管理：ロードで即有効、アンロードで元通り
 
@@ -272,7 +280,7 @@ Consumer（コンシューマー：誰が使うか）
 
 > `ctx` を通じて登録されたものはすべて——イベントリスナー、ツール、タイマー——プラグインのアンロード時に自動的にクリーンアップされます。手動で removeListener や clearInterval を呼ぶ必要はありません。
 
-これは fiber の `dispose` が働いているのです：ツールの登録自体が**副作用**であり、プラグインのアンロード = この fiber の dispose = ツールの自動登録解除です。ツールリファレンスマニュアルの一節（出典：`docs/cookbook/adding-a-tool.md`）：
+これは fiber の `dispose` が働いているのです：ツールの登録自体が**副作用**であり、プラグインのアンロード = この fiber の dispose = ツールの自動登録解除です。ツールリファレンスマニュアルの一節（出典：`docs/cookbook/adding-a-tool.zh.md`）：
 
 > 登録は副作用ベースです：プラグイン fiber を dispose（リソース解放）すれば、そのツールは登録解除されます。
 
@@ -302,11 +310,11 @@ export function apply(ctx: Context) {
 ## 重要ポイントの振り返り
 
 - **プラグイン = `apply` 関数をエクスポートする TypeScript モジュール**：`name`（私は誰か）、`inject`（何が必要か。フレームワークが準備完了を保証してから実行）、`apply`（何を提供するか。`ctx` に能力を登録）。
-- **パッケージの物理構造**：`packages/グループ/パッケージ名/` の下に置かれ、コアは `src/index.ts`、`package.json`、`README.md`。アセンブリは `cordis.yml` の `insert` で登録（ローカルでは `dsh web --patch` で有効化）。
+- **パッケージの物理構造**：`packages/グループ/パッケージ名/` の下に置かれ、コアは `src/index.ts`、`package.json`、`README.md`。アセンブリは `cordis.yml` の `insert` で登録（プラグインのパスは絶対パスで書き、ローカルでは `dsh web --patch` で有効化）。
 - **コンポーネント定義 = inject（依存宣言 d）+ apply（エフェクト関数 e）**；`ctx.use` が定義を **fiber** にインスタンス化し、`parent` / `ctx`（子コンテキスト）/ `epoch` / `dispose` / `inertia` の 5 つのライフサイクルフィールドを携えます。
 - **ツールとサービス**：ツール = `ctx.tools.register(defineTool({ parameters, execute, output }))`；サービス = `Service` 基底クラスを `ctx` にマウント。能力は Definition / Provider / Consumer の 3 役割に分割されます。
 - **ライフサイクルの自動管理**：ロードで即有効、アンロードで元通り——ツール登録、イベントリスナー、タイマーはすべて fiber の `dispose` で自動クリーンアップ。依存が消えれば自動アンロード、復活すれば自動リロード。`ctx.effect()` が少数の手動リソースを処理します。
-- **公開はラストワンマイル**：`docs/cookbook/adding-a-package.md` のファイルごとのチェックリストに従って manifest と検証を整えれば、他人がインストールできる `@deepseek-ai/dsh-xxx` パッケージになります。
+- **公開はラストワンマイル**：リポジトリに入れるなら `docs/cookbook/adding-a-package.zh.md` のファイルごとのチェックリストに従って manifest と検証を整えます。外部に公開するなら `docs/user/develop/basic/publish.zh.md` に従って `dsh.bundle` + `cordis.patch.yml` を宣言し、`engines.dsh` で互換性のある DSH バージョンを宣言します（0.3 以降はインストール時も起動時もこれに基づいてブロックされます）。
 
 > 🚀 この課では「パッケージ」を外から内まで一通り見ました：ディレクトリ、ファイル、コンポーネント定義、fiber、ツールとサービス。次の章「**第 4 章 · プラグイン開発実践**」ではコードを見るのではなく、**自分の手で書きます**：ゼロから最初のプラグインを作り、Web UI で動かし、設定、ホットリロード、公開へと一歩ずつ進みます。
 
@@ -347,7 +355,7 @@ export function apply(ctx: Context) {
       ],
       answer: 1,
       explanation:
-        "3 つの役割が分離されているからこそ、それぞれを独立に交換できます：Service Definition は能力がどんな姿かを規定し（fs/ パッケージ、ctx.fs を所有）、Service Provider が実際の仕事を担当し（fs-local/、fs-sandbox/）、Consumer が能力を消費します（tool-fs/ がモデル向けツールを登録）。リポジトリの bash 3 コンポーネントがこのテンプレートです。",
+        "3 つの役割が分離されているからこそ、それぞれを独立に交換できます：Service Definition は能力がどんな姿かを規定し（fs/ パッケージ、ctx.fs を所有）、Service Provider が実際の仕事を担当し（fs-local/、fs-sandbox/）、Consumer が能力を消費します（tool-fs/ がモデル向けツールを登録）。リポジトリの shell 3 コンポーネントがこのテンプレートです。",
     },
     {
       question: "DSH パッケージの物理構造とアセンブリについて、正しい説明はどれですか？",
@@ -359,7 +367,7 @@ export function apply(ctx: Context) {
       ],
       answer: 3,
       explanation:
-        "docs/cookbook/adding-a-package.md を参照：パッケージは packages/グループ/パッケージ名/ の下に置かれ、src/index.ts がプラグインまたはサービスの唯一のコードエントリ、package.json がパッケージ名（@deepseek-ai/dsh-xxx）とビルド成果物を宣言し、README に API と設計ノートを書きます。実行時は cordis.yml の insert（ローカルでは dsh web --patch オーバーレイ）でシステムにアセンブリされ、自動的に発見されることはありません。",
+        "docs/cookbook/adding-a-package.zh.md を参照：パッケージは packages/グループ/パッケージ名/ の下に置かれ、src/index.ts がプラグインまたはサービスの唯一のコードエントリ、package.json がパッケージ名（@deepseek-ai/dsh-xxx）とビルド成果物を宣言し、README に API と設計ノートを書きます。実行時は cordis.yml の insert（ローカルでは dsh web --patch オーバーレイ）でシステムにアセンブリされ、自動的に発見されることはありません。",
     },
   ]}
 />

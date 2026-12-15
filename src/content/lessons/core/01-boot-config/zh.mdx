@@ -9,7 +9,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 1. 用户故事：为什么「改配置」就够了？
 
-小 D 昨天用 `dsh --profile headless "帮我总结这个仓库"` 跑任务，agent 用的是 `deepseek-v4-flash` 模型。今天他有三件想做的事：
+小 D 昨天用 `dsh --profile headless "帮我总结这个仓库"` 跑任务，agent 用的是 `deepseek-flash` 模型。今天他有三件想做的事：
 
 1. 给 agent 换一个别的模型；
 2. 给 agent 加一个「搜索网页」的工具；
@@ -33,41 +33,41 @@ import { Quiz } from "@/components/quiz";
 
 DSH 用 `cordis.yml` 描述智能体加载哪些插件、每个插件带什么参数。官方文档开宗明义：「**配置文件负责组合能力**」（来源：`docs/user/develop/basic/config.zh.md`）。
 
-一个最小配置，就是一组插件条目（来源：`docs/user/develop/basic/config.zh.md`）：
+一份配置，就是一组插件条目。下面几行摘自 DSH 自带的 `dsh-base` 组合包（来源：`packages/bundle/base/cordis.patch.yml`，有删节）：
 
 ```yaml
 - id: llm-deepseek
   name: '@deepseek-ai/dsh-llm-deepseek'
 
-- id: bash
+- id: bash-local
   name: '@deepseek-ai/dsh-bash-local'
+
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
 
 - id: agent-loop
   name: '@deepseek-ai/dsh-agent-loop'
-  config:
-    agents:
-      - id: main
-        provider: deepseek-official
-        model: deepseek-v4-flash
 ```
 
 读懂这个文件，就懂了一半的 DSH：
 
 - `name`：指定加载哪个 npm 包（或相对 `cordis.yml` 的本地模块）；
 - `id`：给这个插件实例一个**稳定标识**，方便别的配置层按 id 找到这一行来修补它；
-- `config`：传给插件自己的参数——比如 `agent-loop` 的 `config.agents` 就声明了「启动一个叫 `main` 的 agent，用 `deepseek-official` 这个提供方、`deepseek-v4-flash` 这个模型」。
+- `config`：传给插件自己的参数——比如 `agent-default-model` 的 `config` 声明了「新 agent 默认用 `deepseek-official` 这个提供方、`deepseek-flash` 这个模型」。
 
-于是：**换模型** = 改 `model:` 那一行的值（或换成另一个提供方插件）；**加工具** = 增加一个工具插件条目；**砍掉某个能力** = 删掉条目，或标上 `disabled: true` 临时跳过。
+注意 `agent-loop` 这一行**没有任何 `config`**：它只负责「驱动」agent（调模型、跑工具、循环往复），不负责「启动」agent。agent 由入口插件（Web UI、headless runner、IM 网关……）在需要时通过 `ctx.agents.create()` 创建，创建时没指定模型就去问 `agent-default-model`（来源：`packages/core/agent-loop/README.zh.md`、`docs/user/develop/practice/llm-adapter.zh.md`）。
 
-真实世界比这个最小示例丰富得多：DSH 把「每个 profile 都共用」的能力打包成 `dsh-base` 组合包，它的 `cordis.patch.yml` 是一份长长的插件清单——模型适配器、会话持久化、沙箱、文件工具、子智能体、工作流、遥测……（来源：`packages/bundle/base/cordis.patch.yml`）。比如其中定义的默认模型路由：
+> ⚠️ **DSH 0.3 的变化**：早期版本允许在 `agent-loop` 下写 `config.agents` 列表，声明「启动一个叫 `main` 的 agent、用某个模型」。这种声明式写法已经移除——0.3 的 agent-loop 会忽略它并在每次加载时打一条警告，**不会**因此创建任何 agent。如果你的旧 profile 里还有 `agents:`，请删掉它，默认模型改到 `agent-default-model` 这一行配置。
 
-```yaml
-- id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
-  config:
-    provider: deepseek-official
-    model: deepseek-v4-flash
-```
+于是：**换模型** = 改 `agent-default-model` 里 `model:` 那一行的值（或换成另一个提供方插件）；**加工具** = 增加一个工具插件条目；**砍掉某个能力** = 删掉条目，或标上 `disabled: true` 临时跳过。日常使用里，在 Web UI 的「设置 → 模型」里切换并保存，效果也一样——保存的选择会写回当前 profile 的补丁层（来源：`packages/core/agent-default-model/README.zh.md`）。
+
+真实世界比这个片段丰富得多：`dsh-base` 的 `cordis.patch.yml` 是一份长长的插件清单——模型适配器、会话持久化、沙箱、文件工具、子智能体、工作流、遥测……每个 profile 都在它的基础上组合。
 
 > 🎁 打比方：`cordis.yml` 就像智能体的「装配单」——同一条流水线，换一张装配单，产出的就是不同能力的机器。模型、工具、循环，全是装配单上的零件。
 
@@ -140,7 +140,7 @@ CLI 文档把 `dsh` 命令定义为「profiles（配置档案）的产品启动�
       ],
       answer: 1,
       explanation:
-        "模型适配器是插件，agent-loop 的 config.agents 也声明了 provider 与 model。换模型 = 修改配置里的插件参数，系统重新装配即可；无需 fork 或编译源码。",
+        "模型适配器是插件，默认模型由 agent-default-model 这一行的 provider 与 model 配置决定。换模型 = 修改配置里的插件参数（或在设置里切换），系统重新装配即可；无需 fork 或编译源码。",
     },
     {
       question: "cordis.yml 插件条目里的 id、name、config 分别是什么？（依据 docs/user/develop/basic/config.zh.md）",
@@ -152,7 +152,7 @@ CLI 文档把 `dsh` 命令定义为「profiles（配置档案）的产品启动�
       ],
       answer: 3,
       explanation:
-        "name 指定 npm 包或相对 cordis.yml 的本地模块；id 给插件实例一个稳定标识，供其他配置层按 id 修补这一行；config 传入该插件自己的参数，比如 agent-loop 的 agents 列表。",
+        "name 指定 npm 包或相对 cordis.yml 的本地模块；id 给插件实例一个稳定标识，供其他配置层按 id 修补这一行；config 传入该插件自己的参数，比如 agent-default-model 的 provider 与 model。",
     },
     {
       question: "关于 profile 叠层「后层覆盖前层」，下列说法正确的是？",

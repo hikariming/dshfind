@@ -15,7 +15,7 @@ export function WebUi() {
 
         {/* runtime */}
         <rect x="136" y="70" width="90" height="40" rx="8" fill="#4d6bfe" />
-        <text x="181" y="94" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">client runtime</text>
+        <text x="181" y="94" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="700">client model</text>
 
         {/* connection */}
         <rect x="36" y="130" width="190" height="44" rx="8" fill="#8b5cf6" />

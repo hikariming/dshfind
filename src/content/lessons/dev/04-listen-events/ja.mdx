@@ -18,9 +18,9 @@ import { Quiz } from "@/components/quiz";
 
 フレームワークに拡張ポイントがなければ、この 2 つの要件は同じ答えに行き着きます：**ソースを fork して、メインループを書き換える**。そして上流がアップグレードされるたびにパッチをマージし直さなければならず、メインループの中核に手を入れれば、例外 1 つでエージェント全体がクラッシュしかねません。
 
-DSH の答えは、何も fork しなくていい、です。メインループには重要なタイミングごとに「スロット」があらかじめ用意されています——各タイミングがイベントとしてブロードキャストされます。`agent/request` はモデルリクエスト送出前、`tools/result` はツール呼び出し終了後、`agent/turn-stopping` はターン終了直前……あなたは小さなプラグインを書いて `ctx.on` でリスナーを登録し、対応するスロットに「掛ける」だけです。ドキュメントは単刀直入にこう言っています。
+DSH の答えは、何も fork しなくていい、です。メインループには重要なタイミングごとに「スロット」があらかじめ用意されています——各タイミングがイベントとしてブロードキャストされます。`agent/pre-step` は各ステップ（1 回のモデルリクエストと、それが呼び出すツール）の開始前、`tools/result` はツール呼び出し終了後、`agent/turn-stopping` はターン終了直前……あなたは小さなプラグインを書いて `ctx.on` でリスナーを登録し、対応するスロットに「掛ける」だけです。ドキュメントは単刀直入にこう言っています。
 
-> イベントはプラグイン間通信の中核となるメカニズムです。Harness はイベントを多用して疎結合な拡張ポイントを実現しています。（出典：`docs/user/develop/framework/events.zh.md`）
+> イベントは Cordis プラグイン間通信の中核となるメカニズムです。Harness はイベントを多用して疎結合な拡張ポイントを実現しています。（出典：`docs/user/develop/framework/events.zh.md`）
 
 これは前の課と同じ流れで、違いはただ 1 つ。前の課は「読む」、この課は「書く」です。
 
@@ -44,12 +44,13 @@ ctx.on('event-name', (payload) => {
 export const name = 'audit-logs'
 
 export function apply(ctx: Context) {
-  // 要件 1：モデルリクエスト前に、リクエストログを 1 件記録する
-  ctx.on('agent/request', async (_payload, next) => {
-    console.log('[audit] モデルリクエストがまもなく送出されます')
-    const config = await next() // 通過：マシンが本来使うはずの呼び出し設定を取得
-    console.log(`[audit] 今回のリクエストで使用するモデル：${config.model}`)
-    return config
+  // 要件 1：ステップ開始前（モデルリクエストの前）に、リクエストログを 1 件記録する
+  ctx.on('agent/pre-step', async ({ agent, turn, step, modelSelection }, next) => {
+    const decision = await next() // 通過：このステップに対する下流の決定を取得
+    if (decision.kind === 'enter') {
+      console.log(`[audit] エージェント ${agent.id} 第 ${turn} ターン第 ${step} ステップ、使用モデル：${modelSelection.provider}/${modelSelection.model}`)
+    }
+    return decision // そのまま返す：見るだけで変えない
   })
 
   // 要件 2：ツール呼び出し終了後に、監査を行う
@@ -66,9 +67,11 @@ export function apply(ctx: Context) {
 
 順番に読み解きましょう。
 
-- `agent/request` は waterfall イベントで、モデルリクエスト送出前に発火します。リスナーは 2 つの引数を受け取ります：ペイロードと `next()`。私たちは `await next()` でマシンが本来使うはずの呼び出し設定（`config.model` が選択されたモデルです）を取得し、ログを記録したらそのまま返します——**見ただけで、動作は何も変えていません**。この 3 つのイベント名と発火パターンは、リポジトリの「イベントのプロデューサー・コンシューマーマトリクス」で確認できます（出典：`docs/event-producer-consumer.md`）。
+- `agent/pre-step` は waterfall イベントで、各ステップの開始前、モデルリクエストが派生する前に発火します。リスナーは 2 つの引数を受け取ります：ペイロードと `next()`。ペイロードには `agent`、`turn`、`step`、そしてこのステップですでに捕捉されたモデル選択 `modelSelection`（`provider`、`model`、および任意の推論強度）が含まれます。私たちは `await next()` で下流の決定（`enter` で進入、`reject` で拒否）を取得し、実際に進入するときだけログを記録して、そのまま返します——**見ただけで、動作は何も変えていません**（出典：`packages/core/agent/src/runtime-types.ts`）。同じステップ内でのリクエストのリトライでは `agent/pre-step` は再実行されないため、ここで記録されるのは「1 ステップにつき 1 件」です。この 3 つのイベントのシグネチャと発火パターンは、サブシステムページで生成される Cordis API セクションで確認できます（出典：`docs/subsystems/core.zh.md`、`docs/subsystems/tools.zh.md`）。
 - `tools/result` は emit イベントで、ツール呼び出し終了後にブロードキャストされます。events.zh.md のサンプルログプラグインがリッスンしているのはまさにこれです。第 1 引数は今回の実行（`exec.name` がツール名）、第 2 引数は凍結された結果スナップショットです——監査に使うにはこれ以上のものはありません（出典：`docs/user/develop/framework/events.zh.md`）。
-- `agent/turn-stopping` は serial イベントで、ターン終了直前に発火します。**`next` パラメータはありません**——これは純粋な観察ポイントで、リスナーは「見る」ことしかできず、ショートカットはできません（出典：`docs/event-producer-consumer.md` と `packages/core/agent/src/runtime-types.ts` の宣言）。
+- `agent/turn-stopping` は serial イベントで、ターン終了直前に発火します。**`next` パラメータはありません**——これは純粋な観察ポイントで、リスナーは「見る」ことしかできず、ショートカットはできません（出典：`docs/architecture.zh.md` と `packages/core/agent/src/runtime-types.ts` の宣言）。
+
+> ⚠️ **DSH 0.3 での変更**：旧版の講座ではここで `agent/request`（モデルリクエスト前の呼び出し設定の滝）を使っていました。これは 0.3 で非推奨となり、既存のリスナーのためだけに残されているので、**新しいリスナーを追加しないでください**。プロバイダー、モデル、推論強度はステップ準備時点で固定されており、リスナーがそれらを変更するとそのステップは拒否されます。このステップで使うモデルを「見たい」なら `agent/pre-step` の `modelSelection` か `agent.model.current()` を読み、モデルを「切り替えたい」ならステップ準備前に `agent.model.select()` を呼び、出力上限には `AgentOptions.maxTokens` を使います（出典：`packages/core/agent/README.zh.md`、`docs/upgrade-guide/v0.2.1-alpha.4/session-model-selection/guide.zh.md`）。
 
 > ⚠️ 初心者が必ずハマる罠：`tool/call`、`turn/start` などは**永続化されるセッションイベントの型**であり、同名のランタイムイベントではありません。これらを観察するには `session/event` をリッスンして `event.type` をチェックします（出典：`docs/user/develop/framework/events.zh.md`）：
 >
@@ -108,16 +111,18 @@ waterfall のセマンティクスは、入門ドキュメントに明確に書�
 
 実際のシナリオを 2 つ見てみましょう。
 
-**シナリオ 1：モデルリクエストの「設定差し替え」。** `agent/request` の `next()` はマシンが凍結した呼び出し設定（`LlmCallConfig`。`provider`、`model`、`maxTokens` などのフィールドを含む）を返します。リスナーが返したものを、マシンがそのまま使います（出典：`packages/core/agent/src/runtime-types.ts`）：
+**シナリオ 1：ステップの「関所」を設ける。** `agent/pre-step` の `next()` はこのステップに対する下流の決定（`PreStepDecision`：`{ kind: 'reject' }` または `{ kind: 'enter', messages }`）を返します。リスナーが返したとおりに、マシンが進みます（出典：`packages/core/agent/src/runtime-types.ts`）。アーカイブ済みセッションの入場ゲートはまさにこう書かれています：セッションがアーカイブ済みなら `next()` を呼ばずにこのステップを直接拒否し、そうでなければ通過させます（出典：`packages/api/session-controller/src/archived-session-gate.ts`、やや簡略化）：
 
 ```ts
-ctx.on('agent/request', async (_payload, next) => {
-  const config = await next()          // マシンのデフォルト設定を取得
-  return { ...config, maxTokens: 512 } // 書き換えてから戻す：この滝は設定差し替え専用
-})
+ctx.on('agent/pre-step', (payload, next) =>
+  underArchivedSession(ctx, payload.agent)
+    ? Promise.resolve({ kind: 'reject' as const }) // next() を呼ばない：直接引き継ぎ、このステップには進入しない
+    : next())                                       // 通過：下流に決定を任せる
 ```
 
-**シナリオ 2：ツール呼び出しにセーフティポリシーを掛ける。** `tools/pre-execute` は waterfall イベントで、決定の型は「許可 / 拒否 / 確認」です。拒否する場合は `next()` を呼ばず、直接 `deny` の決定を返せばツールは実行されません。許可する場合は決定権を下流に委譲します（出典：`packages/core/tools/src/index.ts`）：
+一方 plan-mode（計画モード）は別の道を取ります：まず `await next()` で下流の決定を受け取り、拒否されていればそのまま返し、進入するときに自分の内容を追加する——これが「下流の戻り値をラップする」やり方です（出典：`packages/plan/plan-mode/src/index.ts`）。
+
+**シナリオ 2：ツール呼び出しにセーフティポリシーを掛ける。** `tools/pre-execute` は waterfall イベントで、決定の型は「許可 / 拒否 / キャンセル / 確認」です。拒否する場合は `next()` を呼ばず、直接 `deny` の決定を返せばツールは実行されません。許可する場合は決定権を下流に委譲します（出典：`packages/core/tools/src/events.ts`、`packages/core/tools/src/contracts.ts`）：
 
 ```ts
 ctx.on('tools/pre-execute', async (exec, next) => {
@@ -136,19 +141,19 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 ### 4.1 イベント選定表
 
-以下のイベントはすべて、リポジトリの「イベントのプロデューサー・コンシューマーマトリクス」からのものです（出典：`docs/event-producer-consumer.md`）：
+以下のイベントのモードとシグネチャは、すべてサブシステムページで生成される Cordis API セクションで確認できます（出典：`docs/subsystems/core.zh.md`、`docs/subsystems/tools.zh.md`、`docs/subsystems/session.zh.md`、`docs/subsystems/filesystem.zh.md`）。旧版の講座が引用していた `docs/event-producer-consumer.md` のマトリクスは 0.3 ではドキュメントとしてコミットされなくなり、必要に応じて生成する形に変わりました：`pnpm gen-doc-graphs --print=event-producer-consumer`（出典：`docs/architecture.zh.md`）。
 
 | イベント | モード | 発生するタイミング | 主な用途 |
 |---|---|---|---|
 | `agent/pre-step` | waterfall | 各ステップ開始前。このステップに入るメッセージのバッチを携えている | ステップ全体を拒否、またはメッセージの差し替え・注入——plan-mode（計画モード）や agent-instructions（ワークスペースコンテキスト）はここにいます |
-| `agent/request` | waterfall | モデルリクエスト送出前。凍結された呼び出し設定を携えている | provider、model、maxTokens などの設定差し替え。この滝ではメッセージ内容を変更できないことに注意 |
+| `agent/request`（非推奨） | waterfall | `step/start` の後、モデルリクエスト送出前。凍結された呼び出し設定を携えている | 既存のリスナーのためだけに残されており、新規追加はしないこと。サンプリングなどの制御パラメータしか調整できず、provider、model、推論強度は変更できない——モデルの切り替えは `agent.model.select()`、出力上限は `AgentOptions.maxTokens` |
 | `agent/request-error` | waterfall | モデルリクエスト失敗後、リトライまたはステップを閉じる前 | リトライするかどうかを決定——llm-retry（リトライプラグイン）はここにいます |
 | `agent/turn-stopping` | serial | ターン終了直前（モデルが応答義務を負わなくなった時点） | ターン終了を観察。停止を阻止したいなら `agent.steer()` で新しい入力を 1 件詰め込めば、マシンがもう 1 ステップ走ります |
-| `tools/pre-execute` | waterfall | ツール実行前 | 事前チェック、危険な呼び出しのインターセプト——決定は 許可 / 拒否 / 確認 |
+| `tools/pre-execute` | waterfall | ツール実行前 | 事前チェック、危険な呼び出しのインターセプト——決定は 許可 / 拒否 / キャンセル / 確認 |
 | `tools/post-execute` | waterfall | ツール実行後、結果が確定する前 | ツール結果の差し替えや拡充（長すぎる結果の要約、コンテキストの付加） |
 | `tools/result` | emit | ツール呼び出しが完全に終了し、結果が凍結された後 | 監査、ログ、統計——見るだけ、触らない |
 | `session/event` | emit | 永続化されたログの事実が書き込まれるたび | ログストリームの観察：UI レンダリング、テレメトリ送信、トークン統計はすべてこれを聞いています |
-| `fs/write-intent` | waterfall | ファイル書き込みの意図が発生したとき | ファイルセーフティポリシー：fs-observation-policy（ファイルポリシープラグイン）はここにいます |
+| `fs/write-intent` | waterfall | ファイル書き込みの意図が発生したとき | 単一スロットの書き込み決定（存在しないときだけ作成 / バージョンが変わっていないときだけ置換）：fs-observation-policy（編集前に読み取りを求めるポリシープラグイン）はここにいます |
 
 選定の判断順序：**まず「動作を変えたいか？」と問う**。動作を変えたい → waterfall イベントを選ぶ（インターセプト／書き換え）。観察したいだけ → emit イベントを選ぶ（または serial の観察ポイント）。
 
@@ -156,13 +161,13 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 リスナーはフレームワークのメインループ経路上で動きます。スローされた例外 1 つがリクエスト全体を中断させる可能性があります。実践ルールは 2 つ。
 
-- **観察系リスナー（emit）は自分のロジックを try/catch で包む**：監査ログの書き込み失敗やネットワーク送信のタイムアウトで、モデルリクエストまで巻き込んで失敗させてはいけません。`tools/result` のような emit イベントのリスナー失敗は封じ込められますが（出典：`packages/core/tools/src/index.ts`）、「フレームワークがフォローしてくれる」ことに頼るのは良い習慣ではありません。自分の例外は自分で受け止めましょう。
+- **観察系リスナー（emit）は自分のロジックを try/catch で包む**：監査ログの書き込み失敗やネットワーク送信のタイムアウトで、モデルリクエストまで巻き込んで失敗させてはいけません。`tools/result` のような emit イベントのリスナー失敗は封じ込められますが（出典：`packages/core/tools/src/events.ts` の宣言）、「フレームワークがフォローしてくれる」ことに頼るのは良い習慣ではありません。自分の例外は自分で受け止めましょう。DSH 0.3 で Cordis 4.0.0-rc.12 にアップグレードされてから、`ctx.emit()` の挙動も変わりました：**まずすべてのリスナーを最後まで実行し、そのうえで同期的にスローされたエラーを 1 つの `AggregateError` にまとめて発火側へ投げます**。非同期の reject はそれぞれのリスナーのログに記録されます（出典：DSH 0.3.0 リリースノート）——あなたの例外が後続のリスナーを止めることはもうありませんが、発火側がエラーを受け取ることに変わりはありません。
 - **waterfall リスナーは、通過するか明確な決定を返すかのどちらかにし、途中で例外を投げない**：あなたの層で投げれば、下流は `next()` の値を受け取れません。本当にエラーが起きた場合でも、パイプラインを自分のところで死なせるくらいなら、`return next()` で通過させるほうがましです。
 
 ### 4.3 注意点 2：読み取り専用のリッスン vs ペイロードの変更
 
 - **emit イベントはブロードキャスト**：すべてのリスナーが登録順に同期的に「一目見る」だけで、戻り値は無視されます。ペイロードは渡されてきますが、契約上これは**読み取り専用の観察ポイント**です——データを変更したいなら waterfall イベントを選ぶべきで、emit のペイロードをこっそり書き換えるのではありません。
-- **変更が許されるのは waterfall イベントだけ**：あなたが返したものが、下流に見えるものです。`agent/request` の宣言には「モデルに見えるコンテンツは記録済みのチャネルを使わなければならず、この滝でメッセージを変更してはならない」と明記されているほどです（出典：`packages/core/agent/src/runtime-types.ts`）——変更できても、すべてを変更すべきとは限りません。
+- **変更が許されるのは waterfall イベントだけ**：あなたが返したものが、下流に見えるものです。ただし「何を変更できるか」は各イベントの宣言次第です：非推奨の `agent/request` の宣言には「モデルに見えるコンテンツは記録済みのチャネルを使わなければならず、この滝でメッセージを変更してはならない」と明記されており、さらに設定を差し替える際はプロバイダー、モデル、推論強度を保持しなければなりません（出典：`packages/core/agent/src/runtime-types.ts`）——変更できても、すべてを変更すべきとは限りません。
 
 一言でまとめると：**emit は見るため、waterfall は変えるため**。モードを間違えると、プラグインは効果が出ないか（インターセプトしたいのに emit を使った）、権限を逸脱するか（観察したいだけなのにペイロードをこっそり書き換えた）のどちらかです。
 
@@ -171,7 +176,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 ## 5. 重要ポイントの振り返り
 
 1. **リッスン = 挿入**：`ctx.on('event-name', handler)` でリスナーを登録すれば、フレームワークのメインループの任意のスロットにロジックを挿入でき、フレームワークのソースには一切触れません（出典：`docs/user/develop/framework/events.zh.md`）
-2. **実際のスロット 3 つ**：`agent/request`（モデルリクエスト前、waterfall）、`tools/result`（ツール呼び出し後、emit）、`agent/turn-stopping`（ターン終了直前、serial の観察ポイント）——モードは「イベントのプロデューサー・コンシューマーマトリクス」で確認できます（出典：`docs/event-producer-consumer.md`）
+2. **実際のスロット 3 つ**：`agent/pre-step`（ステップ開始時、モデルリクエスト前、waterfall）、`tools/result`（ツール呼び出し後、emit）、`agent/turn-stopping`（ターン終了直前、serial の観察ポイント）——モードはサブシステムページで生成される Cordis API セクションで確認できます（出典：`docs/subsystems/core.zh.md`）。`agent/request` は非推奨で、モデルの切り替えには `agent.model.select()` を使います
 3. **waterfall の 2 つの道**：`next()` を呼んで通過させて戻り値をラップする。呼ばずに直接 return = ショートカットして引き継ぐ——決定権を持つポリシーリスナーがこれを使い、観察系リスナーは必ず委譲します（出典：`docs/cordis-primer.zh.md`）
 4. **選定の判断**：動作を変えるなら waterfall（インターセプト／書き換え）、観察だけなら emit。`tool/call` などの永続化セッションイベントは `session/event` 経由で観察します
 5. **注意点 2 つ**：リスナーのエラーは自分で受け止め、メインループを道連れにしないこと。emit は読み取り専用の観察ポイントなので、データ変更は waterfall で行うこと
@@ -182,16 +187,16 @@ ctx.on('tools/pre-execute', async (exec, next) => {
   title="セルフテスト · イベントをリッスンする"
   questions={[
     {
-      question: "「モデルがリクエストするたびに」ログを 1 件記録したい場合、どのイベントをリッスンすべきですか？",
+      question: "DSH 0.3 で「各ステップのモデルリクエスト前に」ログ（ターン、ステップ、使用モデル）を 1 件記録したい場合、どのイベントをリッスンするのが推奨されますか？",
       options: [
-        "agent/request",
+        "agent/pre-step",
         "tools/result",
         "agent/turn-stopping",
         "session/event",
       ],
       answer: 0,
       explanation:
-        "agent/request は waterfall イベントで、モデルリクエスト送出前に発火し、凍結された呼び出し設定を携えています。await next() でマシンのデフォルト設定を取得し、ログを記録したらそのまま返せば OK です。tools/result はツール呼び出し終了後のイベントで、引数にはもう「リクエスト前」の情報はありません。agent/turn-stopping はターン終了直前の観察ポイントで、タイミングが遅すぎます。session/event は永続化セッションログの通知イベントで、tool/call などの永続イベントを観察するときに使います。",
+        "agent/pre-step は waterfall イベントで、各ステップの開始時、モデルリクエストが派生する前に発火し、ペイロードには agent、turn、step、そしてこのステップで捕捉された modelSelection が含まれます。await next() で下流の決定を取得し、ログを記録したらそのまま返せば OK です。旧来の書き方である agent/request は非推奨なので、新しいリスナーを追加しないでください。tools/result はツール呼び出し終了後のイベントで、タイミングが合いません。agent/turn-stopping はターン終了直前の観察ポイントで、タイミングが遅すぎます。session/event は永続化セッションログの通知イベントで、tool/call などの永続イベントを観察するときに使います。",
     },
     {
       question: "waterfall イベント内の next() について、正しい説明はどれですか？",
@@ -215,7 +220,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
       ],
       answer: 0,
       explanation:
-        "tools/pre-execute は waterfall イベントで、ツール実行前に発火し、決定の型は「許可 / 拒否 / 確認」です。チェックに通らなければ next() を呼ばず、直接 { kind: 'deny', reason } を返せばツールは実行されません。tools/result は emit イベントで結果はすでに凍結されており、観察はできてもインターセプトはできません。agent/turn-stopping が扱うのはターンの終了であり、個別のツール呼び出しとは無関係です。session/event は永続ログの通知であり、例外を投げても影響するのはログの観察者だけです。",
+        "tools/pre-execute は waterfall イベントで、ツール実行前に発火し、決定の型は「許可 / 拒否 / キャンセル / 確認」です。チェックに通らなければ next() を呼ばず、直接 { kind: 'deny', reason } を返せばツールは実行されません。tools/result は emit イベントで結果はすでに凍結されており、観察はできてもインターセプトはできません。agent/turn-stopping が扱うのはターンの終了であり、個別のツール呼び出しとは無関係です。session/event は永続ログの通知であり、例外を投げても影響するのはログの観察者だけです。",
     },
     {
       question: "「読み取り専用の観察」と「ペイロードの変更」は、それぞれどの種類のイベントを選ぶべきですか？",
@@ -227,7 +232,7 @@ ctx.on('tools/pre-execute', async (exec, next) => {
       ],
       answer: 0,
       explanation:
-        "emit はブロードキャストです。すべてのリスナーが登録順に観察し、戻り値は無視される読み取り専用の観察ポイントです——監査、ログ、統計はすべてこれを選びます。waterfall はラップ型ミドルウェアです。返したものが下流に見えるものになり、変更・インターセプト専用です——モデル設定の差し替えやツール呼び出しの拒否はこちらを選びます。モードを間違えると、プラグインは効果が出ないか（インターセプトしたいのに emit を使った）、権限を逸脱するか（観察したいだけなのにペイロードをこっそり書き換えた）のどちらかです。",
+        "emit はブロードキャストです。すべてのリスナーが登録順に観察し、戻り値は無視される読み取り専用の観察ポイントです——監査、ログ、統計はすべてこれを選びます。waterfall はラップ型ミドルウェアです。返したものが下流に見えるものになり、変更・インターセプト専用です——ステップ全体の拒否やツール呼び出しの拒否はこちらを選びます。モードを間違えると、プラグインは効果が出ないか（インターセプトしたいのに emit を使った）、権限を逸脱するか（観察したいだけなのにペイロードをこっそり書き換えた）のどちらかです。",
     },
   ]}
 />

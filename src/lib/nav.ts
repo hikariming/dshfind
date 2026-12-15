@@ -135,7 +135,7 @@ export const learnChapters: LearnChapter[] = [
       },
       {
         id: "ch4-6",
-        label: "实战进阶：LLM 适配器与自指工具",
+        label: "实战进阶：LLM 适配器与自我改装",
         href: "/learn/dev/06-advanced",
       },
     ],

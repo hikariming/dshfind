@@ -309,7 +309,7 @@
       "03-write-service": "서비스 만들기: Service의 세 가지 역할",
       "04-listen-events": "이벤트 구독: 올바른 타이밍에 로직 끼워 넣기",
       "05-config-publish": "설정과 배포: 설정 가능하고 배포 가능하게",
-      "06-advanced": "실전 심화: LLM 어댑터와 자기 참조 도구"
+      "06-advanced": "실전 심화: LLM 어댑터와 자기 개조"
     }
   },
   "Cordis": {

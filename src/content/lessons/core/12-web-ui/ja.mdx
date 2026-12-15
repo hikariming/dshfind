@@ -1,6 +1,6 @@
 # 第12課：フロントエンドと Web UI：セッションはどうやってインターフェースになるのか
 
-> **一言でいうと**：あなたが見ている DSH Web インターフェース全体は、「書き込まれた1枚のウェブページ」ではなく、ブラウザ側で一群の Cordis UI プラグインを組み合わせたものです。web shell が起動 → client runtime がサービスを提供 → connection が RPC でホストと通信し、ホスト側では `ctx.agents` がエージェントを駆動し、`session/event` イベントストリームをプッシュします。UI はそのイベントストリームからチャット、ツールツリー、ゴールパネルを射影します——**インターフェースはプラグインの組み合わせであり、ログはインターフェースのデータソース**です。
+> **一言でいうと**：あなたが見ている DSH Web インターフェース全体は、「書き込まれた1枚のウェブページ」ではなく、ブラウザ側で一群の Cordis UI プラグインを組み合わせたものです。web shell が起動 → client modules が起動グラフに従ってプラグインを読み込む → Client model がセッションとワークスペースの状態を維持 → connection が RPC でホストと通信し、ホスト側では `ctx.agents` がエージェントを駆動し、`session/event` イベントストリームをプッシュします。UI はそのイベントストリームからチャット、ツールツリー、ゴールパネルを射影します——**インターフェースはプラグインの組み合わせであり、ログはインターフェースのデータソース**です。
 
 import { WebUi } from "@/components/diagrams/web-ui";
 import { Quiz } from "@/components/quiz";
@@ -17,20 +17,23 @@ Dくんはターミナルで `dsh web` と入力すると、ブラウザが自�
 
 Dくんは不思議に思いました。この美しいワークベンチはどの「フロントエンドプロジェクト」が書いたのだろう？ 彼はソースリポジトリに潜り込みましたが、答えは意外なものでした——`packages/client` ディレクトリの下には「フロントエンド」という巨大なプロジェクトはなく、代わりに整然とした小さなパッケージが何十個も並んでいて、すべて `@deepseek-ai/dsh-client-*` と命名されていました。
 
-- `ui-conversation`：現在のセッションとその入力インターフェースを表示します。
+- `ui-conversation`：現在の会話とその入力インターフェースを表示します。
+- `ui-chat`：Chat 会話 target を射影してレンダリングします。
 - `ui-tool`：ツール呼び出しツリーとツールごとにキー付けされたビューを編成します。
 - `ui-goal`：現在のゴールを表示・管理します。
-- `ui-sidebar`：Workspace とセッションナビゲーションを表示します。
+- `ui-sidebar`：ワークスペースとセッションナビゲーションを表示します。
 - `ui-layout`：アプリの主要領域を配置します。
 - `ui-commands`、`ui-permission-presets`、`ui-settings`……（出典：`packages/client/README.zh.md`）
 
-このリストはまだ伸び続けています——現在 `packages/client` の下にはすでに 40 個以上のパッケージがあり、上記のもの以外にも、`ui-jobs`（セッションヘッダーのバックグラウンドジョブ一覧）、`ui-subagent`（サブエージェントナビゲーションと子トランスクリプトの状態）、`ui-workflow-run`（永続化されたワークフロー実行をネストした開示として再生）、`ui-attachment`（下書き画像レール、メッセージギャラリー、ライトボックス）、`ui-user-questions`（エージェントが起票するインタラクティブな質問）、`ui-agent-preset`（セッションの agent プリセットの選択と編集）、`ui-model-selection`、`ui-skill`、`ui-input-trigger`、`ui-workspace`、`ui-message-feedback`、そして `ui-settings-general` / `ui-settings-models` / `ui-settings-plugins` / `ui-settings-plugin-inventory` という設定セクションのグループが含まれます。**インターフェースを1つ追加するたびにパッケージが1つ増える**——この法則はずっと変わっていません。
+このリストはまだ伸び続けています——DSH 0.3 の時点で `packages/client` の下にはすでに 80 個以上のパッケージがあり、上記のもの以外にも、`ui-jobs`（このセッションのバックグラウンドタスク一覧とストリーミング出力パネル）、`ui-subagent`（サブエージェントナビゲーションと子トランスクリプトの状態）、`ui-workflow-run`（永続化されたワークフロー実行をネストした折りたたみ項目として再生）、`ui-attachment`（入力ボックスとメッセージ画像の添付ファイル表示）、`ui-user-questions`（エージェントが起票するインタラクティブな質問）、`ui-agent-preset`（セッションの agent プリセットの選択と編集）、`ui-model-selection`、`ui-skill`、`ui-input-trigger`、`ui-workspace`、`ui-message-feedback`、`ui-plugin-manager`（サイドバーの「プラグイン」パネル）、そして `ui-settings-general` / `ui-settings-models` / `ui-settings-account` / `ui-settings-shell` という設定セクションのグループが含まれます。**インターフェースを1つ追加するたびにパッケージが1つ増える**——この法則はずっと変わっていません。
 
 つまり：**あなたが見ているすべてのインターフェース領域は、独立した UI プラグインです**。「ブラウザアプリ全体を起動する」こと自体さえプラグイン化されています——`web/` パッケージの説明にはこう書かれています。
 
-> `new AppWebEntry(el, seams?).run()` は 2 フェーズ起動（web2）によってクライアント全体をマウントします。第 1 フェーズ（モジュール側）：クライアントモジュールシステム（`@deepseek-ai/dsh-client-modules`）を、ホストがプッシュする設定項目グラフ（`window.__DSH_BOOT__`）を基盤として構築します……第 2 フェーズ（プラグイン側）：リポジトリ内蔵の Cordis Loader をマウントします……（出典：`packages/client/web/README.zh.md`）
+> `dsh-client-web` は web GUI を起動します：まず Host が提供する起動グラフからクライアントモジュールシステムを読み込み、次にアプリのマウント前にクライアントプラグインを有効化します。必須プラグインとそれらが待つプラグインがすべて準備できた時点で UI がマウントされ、それ以外の失敗したプラグインはコンソールに報告されてスキップされます。（出典：`packages/client/web/README.zh.md`）
 
-一言でまとめると：**フロントエンドに「魔法」はなく、第 1 課・第 2 課とまったく同じプラグイン機構があるだけ**——起動時に設定項目グラフに従って一群のプラグインが読み込まれ、各プラグインがそれぞれ1つのインターフェース領域を提供し、完全なワークベンチを組み上げます。この課では、この仕組みを最初から最後まで説明します。
+具体的なエントリは、`apps/web` の Vite エントリがマウントポイントに対して `new AppWebEntry(container).run()` を実行することです：モジュールフェーズでは Host が `window.__DSH_BOOT__` に書き込んだ起動グラフからモジュールシステム（`@deepseek-ai/dsh-client-modules`）を構築し、プラグインフェーズでは Cordis Loader をマウントし、グラフ内の各 entry を作成してすべての準備完了を待ちます（出典：`packages/client/web/README.zh.md`、`docs/subsystems/web-client.zh.md`）。
+
+一言でまとめると：**フロントエンドに「魔法」はなく、第 1 課・第 2 課とまったく同じプラグイン機構があるだけ**——起動時に起動グラフに従って一群のプラグインが読み込まれ、各プラグインがそれぞれ1つのインターフェース領域を提供し、完全なワークベンチを組み上げます。この課では、この仕組みを最初から最後まで説明します。
 
 > 🎁 たとえ話：DSH の Web インターフェースをショッピングモールだと想像してみてください。モール（shell）はドアを開け、水と電気を供給する責任を持ちますが、モール内の各店舗（UI プラグイン）は独立して営業しています。チャット店、ツールツリー店、ゴール店、設定店……今日オーナーが「ゴール店」を閉めたいと思っても、モールを取り壊す必要はなく、その店を入居者リスト（cordis.yml コンポジション）から外すだけでよいのです。
 
@@ -40,46 +43,49 @@ Dくんは不思議に思いました。この美しいワークベンチはど�
 
 Web GUI 全体は 2 つの半側に分かれ、真ん中を 1 本の通信パイプでつなぎます（`packages/client/README.zh.md` の原文）：
 
-> dsh web GUI のブラウザ側：shell 起動、ブラウザとホスト間の通信、共有 UI サービスと機能プラグイン。……ホスト半側は [`host/`](../host/README.md) です。
+> `client/` グループは dsh web GUI のブラウザ体験を提供します。会話、ナビゲーション、設定、承認、ファイルアクセス、その他のインタラクション機能を含みます。……サーバー側のページ配信とホスト統合には [`host/`](../host/README.zh.md) を使います。
 
-**ブラウザ側（`packages/client`）の内部はさらに 3 層に分かれます**（出典：`packages/client/README.zh.md` のパッケージ表）：
+**ブラウザ側の内部はいくつかの層に分けられます**（出典：`packages/client/README.zh.md` のパッケージ表、`docs/subsystems/web-client.zh.md` の「階層と所有権」）：
 
 | 層 | パッケージ | 責務 |
 |---|---|---|
-| シェル | `web/` | クライアントエントリグラフからブラウザ shell を起動する（2 フェーズ起動） |
-| サービス | `runtime/` | セッション、Workspace、UI コンポジションのための共有クライアントサービスを提供する |
-| 通信 | `connection/` | ブラウザとホスト間の RPC 通信とイベント伝達を維持する |
+| シェル | `client/web/` | ブラウザ shell を起動する（2 フェーズ起動） |
+| モジュール | `client/modules/` | ブラウザ側のクライアントモジュールを読み込む（`ctx.clientModules` / `ctx.modules`） |
+| Client model | `api/session-controller/client`、`api/workspace-controller/client` | React に依存しない Host 状態のミラーを維持し、絞り込まれたコマンドサービスを公開する |
+| 通信 | `client/connection/` | ブラウザとホスト間の RPC 通信とイベント配信を維持する（`ctx.connection`） |
 
-`runtime/` には React に依存しない「オブジェクトサービス」が住んでいます。`SessionsService` は Session オブジェクトとリスト、scope、イベントウィンドウの状態を所有し、`WorkspacesService` は Workspace オブジェクトとリストを所有し、`SlotsService` は slot レジストリをラップして renderer にデータソースを提供します——チャットインターフェースが見るデータは、すべてまずこの層で整理されます（出典：`packages/client/runtime/README.zh.md`）。
+Client model には React に依存しない「オブジェクトサービス」が住んでいます。`ClientSessions` は `ctx.sessions` を提供し、その下の `SessionManager` がセッションリスト、リアルタイム更新、射影 store を所有し、各 `Session` が連続したイベントウィンドウ、ページング、follow 状態を所有します。`ClientWorkspaceModel` は `ctx.workspaces` として Workspace のリストと順序を公開します。slot レジストリは `ui-slots` が提供し、`ui-renderer` が React にバインドします——チャットインターフェースが見るデータは、すべてまずこの層で整理されます（出典：`docs/subsystems/web-client.zh.md`）。
+
+> ⚠️ **DSH 0.3 での変更**：旧版の統一された `packages/client/runtime/`（`SessionsService` / `WorkspacesService` / `SlotsService`）はもう存在しません。これらの責務は上表の Client model、`ui-session`、`ui-slots` / `ui-renderer` などのパッケージに分割されました。アーキテクチャ文書には「アーキテクチャには統一された Client `Runtime`、`HostFrame`、`events.mux`、`events.host`、汎用 `resync()` API は存在しない」と明記されています（出典：`docs/subsystems/web-client.zh.md`）。
 
 `connection/` はその通信パイプそのもので、`README.zh.md` はデータの伝え方を一文で説明しています：
 
-> ブラウザトランスポートは HTTP POST で unary／respond を送信し、`events.mux` と `events.host` のそれぞれに下り専用の WebSocket を 1 本ずつ開きます。プロセス内トランスポートも同じ 2 ストリーム抽象を満たします。（出典：`packages/client/connection/README.zh.md`）
+> ブラウザは HTTP POST で Remote の単項呼び出しを実行します。API Gateway は `/api/remote.mux` WebSocket とその論理ストリームを自ら所有します。（出典：`packages/client/connection/README.zh.md`）
 
-分解して見ると：ブラウザが「何かを尋ねたい」（例えばメッセージを送る、セッション一覧を取得する）ときは HTTP POST の RPC を使い、ホストが「何かをプッシュしたい」（例えば新しいログイベント、状態変化）ときは 2 本の下り専用 WebSocket を使います。1つは尋ね、1つはプッシュし、互いにブロックしません。
+分解して見ると：ブラウザが「何かを尋ねたい」（例えばメッセージを送る、セッション一覧を取得する）ときは HTTP POST の単項 RPC を使い、ホストが「何かをプッシュしたい」（例えば新しいログイベント、状態変化）ときは `/api/remote.mux` という多重化 WebSocket 上の論理ストリーム（例えばセッションの `follow` ストリーム）を使います。1つは尋ね、1つはプッシュし、互いにブロックしません。
 
 **ホスト側（`packages/host`）** はブラウザの向かい側にあるもう半分です（出典：`packages/host/README.zh.md`）：
 
-> dsh Web GUI のホスト側：すべてのクライアント形態で共有される API ゲートウェイと、それを載せる通常の HTTP サーバー。
+> `host/` グループは Web GUI の HTTP(S) サーバー、ビルド済み Web シェルを配信する SPA dist サーバー、ネイティブ／ブラウズ／自動のバンドルを備えたワークスペースディレクトリ選択 seam、open-in-app のアプリ検出と起動ルーティング、読み取り専用のプラグイン一覧プロジェクション、そして明示的なプロダクトイベント報告を提供します。
 
-いくつかのプロダクトパッケージで構成されています（出典：`packages/host/README.zh.md`）：
+いくつかのプロダクトパッケージで構成されています（抜粋、出典：`packages/host/README.zh.md`）：
 
 | パッケージ | 責務 | ctx キー |
 |---|---|---|
-| `apiproxy/` | 共有ホスト API ゲートウェイとプロトコル規約 | `ctx.apiProxy` |
-| `webserver/` | HTTP ルーティングトランスポート | `ctx.webServer` |
+| `webserver/` | ブラウザ HTTP サーバー：名前付きルート、upgrade、index 変換、フォールバック席 | `ctx.webServer` |
 | `frontend-static/` | webserver のフォールバック席を占める SPA dist サーバー | `ctx.webServer` を消費 |
 | `directory-picker/` + `-native` / `-browse` / `-auto` | ワークスペースディレクトリ選択の seam と 3 種のバックエンド | `ctx.directoryPicker` |
 | `plugin-inventory/` | 現在の Loader エントリの読み取り専用プロジェクション | Remote `pluginInventory/list` |
+| `authentication-token/` | デフォルトの起動 Token 認証と HTTP Cookie 交換 | `ctx.connection.authentication` に登録 |
 
-ホスト側こそが「本当に仕事をする場所」です。エージェントは `ctx.agents` によって駆動され、すべてのアクションが `session/event` イベントストリームに追記され、WebSocket 経由でブラウザにプッシュされます（出典：`packages/host/README.zh.md`、`docs/architecture.zh.md`）。
+ホスト側こそが「本当に仕事をする場所」です。エージェントは `ctx.agents` によって駆動され、すべてのアクションがセッションログに追記されて `session/event` でブロードキャストされ、さらに Remote の `follow`/`page` ストリーム経由でブラウザにプッシュされます（出典：`docs/architecture.zh.md`、`docs/subsystems/web-client.zh.md`）。
 
 ### 2.1 Typert API Gateway：「ホストのメソッドを呼び出す」ことも型安全にする
 
-ブラウザがホストのビジネスメソッド（例えば「goal を作成する」）を呼び出す場合、かつては `apiproxy` の手書きプロトコル規約を通っていました。今ではその道筋は **Typert API Gateway** が引き継いでいます（`packages/api/`、出典：`packages/api/README.zh.md`、`docs/api-gateway.zh.md`）：
+ブラウザがホストのビジネスメソッド（例えば「goal を作成する」）を呼び出す場合、初期にはホスト側 `apiproxy` の手書きプロトコル規約を通っていました。DSH 0.3 では `apiproxy` パッケージは `packages/host` から削除され、この道筋は完全に **Typert API Gateway** が担っています（`packages/api/`、出典：`packages/api/README.zh.md`、`docs/api-gateway.zh.md`）：
 
 - ビジネスサービスは `TypertRemoteService` を継承し、メソッドに `@Remote('create')` または `@RemoteScope(key)` デコレータを付けます。**マークされたメソッドだけが生成される Client 型とランタイム貢献に入ります**。
-- ビルド時に `typert/generator` が型グラフと `InvocationDescriptor` 規約を生成します。Host 側は `ctx.typertGateway` を、ブラウザ側は `ctx.remote` を得て、両側で同じ記述子セットを共有します。
+- ビルド時に `@deepseek-ai/dsh-typert-generator` が型グラフと呼び出し記述子を生成します。Host 側は `ctx.typertGateway` を、ブラウザ側は `ctx.remote` を得て、両側で同じ記述子セットを共有します。
 - `Agent` のような複雑なホストオブジェクトはそのまま通信路を越えられないため、ビジネスパッケージは `TypertLookupMap` を通じてそれとオンライン上の身分との関連を宣言します——Host シグネチャの `agent` という名前のパラメータは `agentId` というオンラインフィールドを生成し、Gateway はまず id をホストオブジェクトに解決してからビジネスメソッドを呼び出します。
 
 ```ts
@@ -95,7 +101,7 @@ export class GoalService extends TypertRemoteService {
 }
 ```
 
-> 💡 注目すべきは「新旧共存」の扱い方です。`api-remotes` は Host 側の Agent/Session 解決ポリシーを保持し、Gateway は移行済みの endpoint を引き受け、**引き受けられていない endpoint は引き続き古い API Proxy にフォールバックします**——2 つの経路は同じ身分ポリシーを共有するため、移行は 1 メソッドずつ進められます（出典：`packages/api/README.zh.md` の「既知の制限と延期された作業」）。これこそ「シーム」の考え方がプロトコル層に再び適用された例です。
+> 💡 注目すべきは「誰が何を公開するか」もコンポーズ可能だという点です。Client アプリは `@deepseek-ai/dsh-api-remotes` だけを組み込み、それがどの Host Remote 能力をマウントするかを決めます。Host Remote パッケージを追加するのは Client コンポジションの所有者による明示的な選択です（出典：`docs/api-gateway.zh.md`、`packages/api/remotes/README.zh.md`）。かつての「引き受けられていない endpoint は古い API Proxy にフォールバックする」という過渡的な経路は 0.3 で閉じられました。Typert Gateway が生成された Remote endpoint を引き受け、機能パッケージは Session ログのダウンロードや生ファイルのアップロードなど JSON 以外のレスポンスのために正確な Fetch ルートを登録し、**引き受けられていないリクエストはそのまま 404 を返します**（出典：`packages/client/connection/README.zh.md`）。これこそ「シーム」の考え方がプロトコル層に再び適用された例です。
 
 <WebUi />
 
@@ -109,20 +115,24 @@ export class GoalService extends TypertRemoteService {
 
 slot とは何か？ `ui-slots` パッケージがルール一式を定義しています（出典：`packages/client/ui-slots/README.zh.md`）：
 
-> 1 回の `register({ name, children?, store?, inject?, ...kind }, Component)` 呼び出しは、宣言済みの slot にコンポーネントを貢献すると同時に、子 slot（宣言 = レンダリング認可 = ランタイム仕様、3 者が同じ 1 枚の表を共有）、store seat、および登録側のビジネス表層を宣言します。
+> クライアントプラグインを書くときは、すべてこのパッケージを通じて UI をコンポーズします：親が宣言済みの slot にコンポーネントを登録するか、コンポーネントがレンダリングする子 slot を宣言します。5 種類の kind がコンポジションの形態をカバーします——`single`（単一の占有者）、`list`（順序付きエントリ）、`keyed`（キーによるディスパッチ）、`chain`（エントリが自ら名乗り出る）、`hoc`（各層が owner の `children` を包む……）。
+>
+> 通常の Slot 設計は 1 枚の表です：宣言 = レンダリング認可 = ランタイム仕様。
 
 完全に理解できなくても大丈夫です。この一文だけ覚えてください：**ページ上のすべての「空き枠」は宣言済みの拡張ポイントであり、プラグインがその空き枠にコンポーネントを埋め込みます**。リポジトリに実際に存在する slot は次のようなものです。
 
 | slot | ページ上のどの空き枠か | 誰が埋めるか |
 |---|---|---|
 | `root` | アプリ全体のルート | `ui-layout`（3 カラムの AppFrame） |
-| `conversation.chat.node` | チャットストリーム内の 1 行ノード | `ui-conversation`、`ui-tool`、およびすべての Chat ノードプラグイン |
-| `conversation.input.dock` | 入力領域の上のカードスタック | `ui-conversation`（TodoDock）、`ui-goal`（GoalBar）、Queue |
-| `conversation.view` | セッションビューのタブ | チャットビュー、`ui-trajectory` など |
+| `conversation.chat.node` | チャットストリーム内の 1 行ノード | `ui-chat`（ユーザーメッセージ、アシスタントの返信など）、`ui-tool`（`tool-call`）、およびすべての Chat ノードプラグイン |
+| `conversation.input.dock` | 入力領域の上のカードスタック | `ui-conversation`（Todo、Queue）、`ui-goal`（ゴールストリップ） |
+| `conversation.view` | セッションビューのタブ | `ui-chat` のチャットビュー、`ui-trajectory` など |
 
-さらに「どの UI プラグインを入れるか」と「どのバックエンドプラグインを入れるか」は、同じ 1 枚のコンポジションファイルが決めます。`ui-conversation` の説明には絶好の例があります——あるインタラクション面（成果物行）は自分のものではなく、別のプラグイン `@deepseek-ai/dsh-client-ui-deliverables` のものなのです：
+（slot 階層の出典：`docs/subsystems/slots.zh.md`）
 
-> このパッケージは空き枠だけを所有します。`@deepseek-ai/dsh-client-ui-deliverables` はリライトツールの `locations` を Turn データに蓄積し、成果物行、chip 上限、文言を所有します。したがって、そのプラグインを cordis.yml からコンポーズアウトすればそのインタラクション面は閉じられ、空き枠はゼロコストで空としてレンダリングされます。（出典：`packages/client/ui-conversation/README.zh.md`）
+さらに「どの UI プラグインを入れるか」と「どのバックエンドプラグインを入れるか」は、同じ 1 枚のコンポジションファイルが決めます。`ui-deliverables` の説明には絶好の例があります——ターン末尾の変更ファイルカードや成果物ファイルカードといったインタラクション面は会話シェルのものではなく、この独立したプラグインのものなのです：
+
+> このパッケージは完了したターンの末尾に変更ファイルカード……および明示的な成果物ファイルのカード……をレンダリングします。正式に提供される Web patch だけがこのパッケージを読み込みます。その cordis.yml エントリを削除すると、ガイド、カード、本文リンクがまとめて取り除かれます。……プラグインをコンポーズアウトするとすべての表面が取り除かれ、ビューの空リストがゼロコストで残ります。（出典：`packages/client/ui-deliverables/README.zh.md`）
 
 この一節がすべてを言い尽くしています。**インターフェース = 空き枠（slot）+ そこに埋め込まれるプラグイン**。プラグインがコンポーズアウトされればインターフェースは消え、残りの部分は無傷のままです。これは第 2 課で言った「登録は可逆的な副作用」と同じことです——フロントエンドプラグインがアンロードされるとき、貢献したコンポーネント、登録した slot エントリ、マウントした store はすべて一括で取り消されます（`ui-slots` のエントリ disposer は宣言された子 slot を再帰的に除去します。出典：`packages/client/ui-slots/README.zh.md`）。
 
@@ -136,15 +146,15 @@ slot とは何か？ `ui-slots` パッケージがルール一式を定義して
 
 UI プラグインはデータを描きますが、そのデータはどこから来るのでしょうか？ 答えは第 9 課で見たアーキテクチャ文書のあの原文です：
 
-> セッションログは権威ある根拠です。`deriveMessages()` がモデル履歴を射影し、生の `assistant/chunk` イベントがリプレイと UI の忠実性を保証します。fork、再開、transcript（テキスト記録）レンダリング、テレメトリ、永続化はすべてこのイベントストリームから派生します。（出典：`docs/architecture.zh.md`）
+> セッションログはモデルが見るコンテキストの出所です。`deriveMessages()` がそこからモデル履歴を射影します。各 `assistant/message` には、その組み立て内容を生み出した正確でコンパクトなタイムスタンプ付き stream が埋め込まれています……fork、再開、transcript（テキスト記録）、テレメトリ、永続化はすべてこれらの永続 settlement から派生し、リアルタイムの UI 差分は `agent/assistant-stream` から来ます……（出典：`docs/architecture.zh.md`）
 
-つまり**ブラウザは自分でチャット履歴のコピーを別に持ちません**——ホストがプッシュしてくる `session/event` イベントストリームを購読し、イベントをインターフェースに射影するだけです。これこそ第 3 課の「実行は再構築可能」の反響です。リプレイ、再開、UI レンダリングはすべて同じ 1 つのログから派生し、第 2 の真実は存在しません。
+つまり**ブラウザは自分でチャット履歴のコピーを別に持ちません**——Remote の `follow`/`page` でホストのセッションログのウィンドウを取得し、イベントをインターフェースに射影するだけです。リアルタイムのアシスタント差分は Client 専用の `assistant/live-chunk` 一時イベントとして届き、最終的には永続的な `assistant/message` で確定します（出典：`docs/subsystems/web-client.zh.md`、`docs/subsystems/conversation.zh.md`）。これこそ第 3 課の「実行は再構築可能」の反響です。リプレイ、再開、UI レンダリングはすべて同じ 1 つのログから派生し、第 2 の真実は存在しません。
 
 証拠は至る所にあります。例えばゴールパネル `ui-goal` の説明：
 
-> ライブ値は `useProjection('goal')` 経由で到達します——host が計算した全量値は履歴の末尾ページでシードされ、`session/projection` フレームで更新されます——したがってこのプラグインはドメイン store を持たず、リフレッシュチェーンを設けず、イベントリスナーも登録しません。（出典：`packages/client/ui-goal/README.zh.md`）
+> 永続 goal は `useProjection('goal')` 経由で到達します（履歴の末尾ページでシードされ、`session/projection` フレームで更新される）。……ストリップはドメインストレージもプラグイン横断のキャッシュも持ちません。（出典：`packages/client/ui-goal/README.zh.md`）
 
-1 つの UI プラグインが**自分のドメイン store を持たず、イベントリスナーも登録せず**、ホストが計算済みの射影値を読むだけ——「ホストが真実を管轄し、ブラウザが表現を管轄する」はデータ層でも成り立ちます。
+1 つの UI プラグインが**自分のドメイン store を持たず**、ゴール自体はホストが計算済みの射影値を読むだけ——「ホストが真実を管轄し、ブラウザが表現を管轄する」はデータ層でも成り立ちます。（0.3 の `ui-goal` はほかに `ctx.remote.goals.get` を読み、`goal/activation-changed` を購読しますが、それはプロセスローカルな「有効かどうか」の状態にすぎず、2 つ目のゴールデータではありません。）
 
 ### 4.2 Chat ノード：セッションにカスタムコンテンツブロックを追加する
 
@@ -153,27 +163,31 @@ UI プラグインはデータを描きますが、そのデータはどこか�
 | 目標 | 仕組み |
 |---|---|
 | UI やエディタ統合を追加する | `ctx.agents` を駆動し、`session/event` からレンダリングする |
-| Web Client Chat ノード | `ConversationNodeDefinition` + keyed renderer を登録する |
+| Web Client Chat ノードを追加する | `ConversationNodeDefinition` + keyed renderer を登録する |
 
 （出典：`docs/architecture.zh.md`）
 
 Chat ノード（Conversation Node）はこの仕組みの中で最も美しい設計です。`ui-conversation` の説明の原文：
 
-> Chat ビジネス行は互いに独立したレジストリ貢献であり、閉じた組み込みユニオンではありません。Client プラグインは declaration merging で型付き `ChatNodeDataMap` key を追加し、`ctx.conversationEvents` 上に `ConversationNodeDefinition` を登録し、さらに `conversation.chat.node` にマッチする keyed renderer を登録します。Session fold や中央 renderer switch を変更する必要はありません。（出典：`packages/client/ui-conversation/README.zh.md`）
+> target package は declaration merge で snapshot と Location data map を拡張し、`ctx.uiConversation.events.register(...)` と `ctx.uiConversation.views.register(...)` を呼び出します。……登録は Cordis effect に属し、返される disposer が同じ registry から contribution を取り除きます。（出典：`packages/client/ui-conversation/README.zh.md`）
 
-そしてイベントがどうノードになるかは、`runtime/` の `ConversationNodeAssembler` が担当します：
+Chat について具体的に言うと：プラグインは declaration merging で `ChatNodeDataMap`（`ui-chat` がエクスポート）に型付き key を追加し、`ctx.uiConversation.events` 上に `ConversationNodeDefinition` を登録し、さらに `conversation.chat.node` にマッチする keyed renderer を登録します——会話シェルや中央 renderer を変更する必要はありません。そしてイベントがどうノードになるかは、`ConversationNodeAssembler` が担当します：
 
-> 各 `Session` は連続したイベントウィンドウを `ConversationNodeAssembler` に渡します。プラグインはビジネス Definition を登録し、個々のイベントを安定した `{kind, id}` にマッピングし、唯一の start イベントで State を作成し、関連する update を畳み込み、登録済みのビューターゲットのために最終ノードを構築します。（出典：`packages/client/runtime/README.zh.md`）
+> 各 Session に 1 つの `ConversationNodeAssembler` が対応し、登録済みのすべての Definition を適用して、登録済みの各 view target のために独立した source を発行します。（出典：`docs/subsystems/conversation.zh.md`）
 
-実践マニュアル（`docs/cookbook/adding-a-conversation-node.md`）には完全な登録形態があり、「レビュータスク」ノードは次のようになります（イメージです。イベント定義と Definition の内部実装は省略しています）：
+Definition の `match(event)` は身元の抽出だけを行います：安定した `(kind, id)` と start / update の役割を返し、最初の start が State を初期化し、後続の Match は update に畳み込まれ、最後に `buildViewNode` がターゲットビューのためにノードを構築します（出典：`docs/subsystems/conversation.zh.md`）。
+
+> ⚠️ **DSH 0.3 での変更**：旧来の `ctx.conversationEvents` 登録エントリ、`packages/client/runtime/`、`docs/cookbook/adding-a-conversation-node.md` はいずれも存在しなくなりました。登録エントリは `ctx.uiConversation.events` に変わり、完全な例は `docs/subsystems/conversation.zh.md` の「Definition と型付き Chat payload」節に移されています。
+
+`docs/subsystems/conversation.zh.md` には完全な登録形態があり、「レビュータスク」ノードは次のようになります（イメージです。イベント定義と Definition の内部実装は省略しています）：
 
 ```ts
-export const inject = ['conversationEvents', 'slots']
+export const inject = ['uiConversation', 'slots']
 
 export function apply(ctx: ClientContext): void {
   // ① Definition を登録：review/start · review/progress · review/end
   //    の 3 イベントを同じ reviewId で 1 つの Context に畳み込み、State を増分構築する
-  ctx.conversationEvents.register(reviewDefinition)
+  ctx.uiConversation.events.register(reviewDefinition)
   // ② conversation.chat.node にマッチする key の renderer を登録する
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node',
@@ -188,9 +202,11 @@ export function apply(ctx: ClientContext): void {
 
 最後に「前後の役割分担」の生きた例——Plan モードを見てみましょう。`ui-plan` の説明：
 
-> Plan mode 状態バッジ、純ブラウザ surface プラグイン。ブラウザ側はセッションが宣言した `conversation.input.plan` 単一インスタンス seat（access モードコントロールの右側）を占有し、node 側は空の apply（roster 行）です。plan 振る舞いそのもの——`/plan` コマンド、境界またはアイドル時に即時送信される `plan/mode` 状態、`plan` 射影ユニットと policy セグメント——は `@deepseek-ai/dsh-plan-mode` が所有し、host roster が独立にコンポーズします。（出典：`packages/client/ui-plan/README.zh.md`）
+> バッジは conversation が宣言した `conversation.input.plan` 単一インスタンスの席を占め、node 半分は空の apply（roster 行）です。読み取りは standard-kit の `useProjection` を通じて汎用の射影ペアを経由し……畳み込まれたホスト値であってクライアントの楽観的状態ではありません……席の注入面は 1 つの動詞 `exitPlanMode` を携え、`ctx.remote.commands.execute` 経由で `/plan off` を実行します。（出典：`packages/client/ui-plan/README.zh.md`）
 
-平易な言葉に翻訳すると：**Plan モードの状態とルール（Plan を出せるかどうか、いつ送信するか、境界をどう扱うか）はすべてホスト側プラグインにあります**。ブラウザ側の `ui-plan` がすることは 1 つだけ——ホストが計算した `plan` 射影が「今は plan mode です」と言ったら、入力領域に目立つ「Plan ×」ボタンをレンダリングし、クリックされたら `/plan off` を実行します。状態もルールもコマンドもホストのもので、ブラウザは「ボタンを 1 つ描き、コマンドを 1 つ送る」だけに責任を持ちます。
+そして plan モードそのもの、`/plan` コマンド、射影、policy セグメントは、すべてホスト側の `@deepseek-ai/dsh-plan-mode` が所有します（出典：`packages/client/ui-plan/README.zh.md` の「さらに探索する」）。
+
+平易な言葉に翻訳すると：**Plan モードの状態とルール（Plan に入れるかどうか、いつ有効になるか、どう抜けるか）はすべてホスト側プラグインにあります**。ブラウザ側の `ui-plan` が主にすることは 1 つ——ホストが計算した `plan` 射影が「今は plan mode です」と言ったら、入力領域に青い「プラン」状態ボタン（ホバーすると × に変わる）をレンダリングし、クリックされたら `/plan off` を実行します。0.3 の `ui-plan` は送信された計画をターン末尾の成果物カードとしてレンダリングし、右サイドバーで開いてレビューできるようにもしますが、これらも同じく「履歴を読み、インターフェースを描く」だけです。状態もルールもコマンドもホストのもので、ブラウザは「ボタンを 1 つ描き、コマンドを 1 つ送る」だけに責任を持ちます。
 
 これはこの課全体の結論の縮図です。**インターフェースの見た目はプラグインの組み合わせ、インターフェースの内容はログの射影、インターフェースの状態は常にホストに従います**。
 
@@ -199,11 +215,11 @@ export function apply(ctx: ClientContext): void {
 ## 重要ポイントの振り返り
 
 1. **フロントエンドに魔法はなく、プラグインがあるだけ**：`dsh web` を開いた後、チャット、ツールツリー、ゴールパネル、サイドバー、レイアウトはすべて `@deepseek-ai/dsh-client-*` UI プラグインです。shell 自体さえ `AppWebEntry` の 2 フェーズ起動によるプラグイン組み合わせです（出典：`packages/client/README.zh.md`、`packages/client/web/README.zh.md`）。
-2. **階層化**：ブラウザ側は `web shell → client runtime → connection` と進み、RPC（HTTP POST で unary/respond を送信 + `events.mux`、`events.host` の 2 本の下り専用 WebSocket）経由でホスト側 `packages/host`（apiproxy / webserver / frontend-static）につながります——ホストは `ctx.agents` でエージェントを駆動し、`session/event` イベントストリームをブラウザにプッシュします。
-3. **UI 即プラグイン**：UI プラグインは `ui-slots` の `register` を通じて宣言済み slot にコンポーネントを貢献し、「宣言 = レンダリング認可 = ランタイム仕様」です。あるプラグインを cordis.yml コンポジションから外せば、対応するインターフェースは消え、残りは無傷のままです（出典：`packages/client/ui-slots/README.zh.md`、`packages/client/ui-conversation/README.zh.md`）。
-4. **Chat ノード**：`ConversationNodeDefinition` + keyed renderer を登録すれば、セッションストリームにカスタムコンテンツブロックを追加できます——イベントは `{kind, id}` にマッピングされ、`ConversationNodeAssembler` によってノードに畳み込まれ、中央 renderer switch には触れません（出典：`docs/architecture.zh.md`、`packages/client/runtime/README.zh.md`）。
-5. **イベント駆動レンダリング**：`session/event` セッションログこそが UI のデータソースです——リプレイ、再開、UI レンダリングはすべて同じログから射影され、第 3 課の「実行は再構築可能」に呼応します。UI プラグインはドメイン store を持たず、ホストが計算済みの射影値を読むだけです（出典：`docs/architecture.zh.md`、`packages/client/ui-goal/README.zh.md`）。
-6. **Plan モードは役割分担の雛形**：振る舞いとルールはホストプラグイン `dsh-plan-mode` に帰属し、ブラウザプラグインは「Plan ×」ボタンをレンダリングして `/plan off` を実行するだけです——ホストが真実を管轄し、ブラウザが表現を管轄します（出典：`packages/client/ui-plan/README.zh.md`）。
+2. **階層化**：ブラウザ側は `web shell → client modules → Client model（ctx.sessions / ctx.workspaces）→ connection` と進み、HTTP POST の単項 RPC + `/api/remote.mux` WebSocket の論理ストリーム経由でホスト（`packages/api` の Typert Gateway + `packages/host` の webserver / frontend-static）につながります——ホストは `ctx.agents` でエージェントを駆動し、セッションログをブラウザにプッシュします（出典：`docs/subsystems/web-client.zh.md`、`packages/client/connection/README.zh.md`）。
+3. **UI 即プラグイン**：UI プラグインは `ui-slots` を通じて親が宣言済みの slot にコンポーネントを貢献し、「宣言 = レンダリング認可 = ランタイム仕様」です。あるプラグインを cordis.yml コンポジションから外せば、対応するインターフェースは消え、残りは無傷のままです（出典：`packages/client/ui-slots/README.zh.md`、`packages/client/ui-deliverables/README.zh.md`）。
+4. **Chat ノード**：`ctx.uiConversation.events` 上に `ConversationNodeDefinition` を登録し、`conversation.chat.node` に keyed renderer を登録すれば、セッションストリームにカスタムコンテンツブロックを追加できます——イベントは `(kind, id)` にマッピングされ、`ConversationNodeAssembler` によってノードに畳み込まれ、中央 renderer には触れません（出典：`docs/architecture.zh.md`、`docs/subsystems/conversation.zh.md`）。
+5. **イベント駆動レンダリング**：セッションログこそが UI のデータソースです——リプレイ、再開、UI レンダリングはすべて同じログから射影され、第 3 課の「実行は再構築可能」に呼応します。UI プラグインはドメイン store を持たず、ホストが計算済みの射影値を読むだけです（出典：`docs/architecture.zh.md`、`packages/client/ui-goal/README.zh.md`）。
+6. **Plan モードは役割分担の雛形**：振る舞いとルールはホストプラグイン `dsh-plan-mode` に帰属し、ブラウザプラグインは「プラン」状態ボタンをレンダリングして `/plan off` を実行するだけです——ホストが真実を管轄し、ブラウザが表現を管轄します（出典：`packages/client/ui-plan/README.zh.md`）。
 
 > 🚀 これで第 3 章「DSH コアコンセプト」は終わりです。起動、ctx、エージェントループ、ツール、サンドボックスから、イベント、プラグイン解剖、そして今日のフロントエンドと Web UI まで——あなたは DSH を理解するための完全な語彙表を蓄えました。次の章「第 4 章 · プラグイン開発の実践」では、コードを読むだけでなく**自分の手で書きます**。ゼロから最初のプラグインを作成し、Web UI で動かし、ツールの登録、イベントの監視、設定と公開を一歩ずつ学びます——自分だけの UI プラグインを書いて、どこかの slot にカスタムインターフェースを 1 つ詰め込むことさえできます。
 
@@ -214,49 +230,49 @@ export function apply(ctx: ClientContext): void {
       question: "ブラウザ側の UI プラグインとホスト側はどのように通信しますか？",
       options: [
         "ブラウザが React コンポーネントツリー全体をシリアライズしてホストプロセスに同期する",
-        "connection 層を通じる：HTTP POST で unary/respond を RPC として送り、events.mux と events.host の 2 本の下り専用 WebSocket でイベントをプッシュする",
+        "connection 層を通じる：HTTP POST で Remote の単項呼び出しを実行し、API Gateway の /api/remote.mux WebSocket が論理ストリームでデータをプッシュする",
         "双方が 1 つのデータベースを共有し、ポーリングで同期を保つ",
         "ホストはブラウザとまったく通信せず、ページは完全に静的である",
       ],
       answer: 1,
       explanation:
-        "connection パッケージの説明の原文：「ブラウザトランスポートは HTTP POST で unary／respond を送信し、events.mux と events.host のそれぞれに下り専用の WebSocket を 1 本ずつ開く」。ブラウザが「何かを尋ねる」ときは RPC（一問一答）を使い、ホストが「何かをプッシュする」ときは WebSocket（イベントストリーム）を使い、2 つのチャネルがそれぞれの役目を果たします（出典：packages/client/connection/README.zh.md）。",
+        "connection パッケージの説明の原文：「ブラウザは HTTP POST で Remote の単項呼び出しを実行する。API Gateway は /api/remote.mux WebSocket とその論理ストリームを自ら所有する」。ブラウザが「何かを尋ねる」ときは単項 RPC（一問一答）を使い、ホストが「何かをプッシュする」ときは WebSocket 上の論理ストリーム（セッションの follow ストリームなど）を使い、2 つのチャネルがそれぞれの役目を果たします（出典：packages/client/connection/README.zh.md）。",
     },
     {
       question: "UI プラグイン（例えばカスタムインターフェース領域）はどのようにページに登録されますか？",
       options: [
         "ui-conversation のソースを直接変更し、コンポーネントをそのレンダリングロジックにハードコードする",
-        "ui-slots の register 呼び出しを通じて、宣言済みの slot にコンポーネントを貢献し、子 slot、store seat、ビジネス表層を宣言する",
+        "ui-slots を通じて、親が宣言済みの slot にコンポーネントを登録するか、コンポーネントがレンダリングする子 slot を宣言する",
         "package.json にエントリを 1 つ列挙するだけで、フレームワークが自動的にマウントする",
         "フロントエンドにプラグイン機構はなく、すべてのインターフェースはフレームワーク付属である",
       ],
       answer: 1,
       explanation:
-        "ui-slots は UI 機能の登録と拡張 slot のコンポーズ方法を定義しています：「1 回の register({ name, children?, store?, inject?, ...kind }, Component) 呼び出しは、宣言済みの slot にコンポーネントを貢献すると同時に、子 slot（宣言 = レンダリング認可 = ランタイム仕様、3 者が同じ 1 枚の表を共有）、store seat、および登録側のビジネス表層を宣言する」。UI プラグインはバックエンドプラグインと同様に cordis.yml でコンポーズ・組み立てられます（出典：packages/client/ui-slots/README.zh.md）。",
+        "ui-slots の説明：「クライアントプラグインを書くときは、すべてこのパッケージを通じて UI をコンポーズする：親が宣言済みの slot にコンポーネントを登録するか、コンポーネントがレンダリングする子 slot を宣言する」、そして「宣言 = レンダリング認可 = ランタイム仕様」。UI プラグインはバックエンドプラグインと同様に cordis.yml でコンポーズ・組み立てられます（出典：packages/client/ui-slots/README.zh.md）。",
     },
     {
       question: "「Chat ノード（ConversationNodeDefinition）」とは何ですか？",
       options: [
         "リポジトリのソースコードでしか変更できない組み込みのコンポーネントユニオン",
-        "プラグインが ctx.conversationEvents 上に登録する定義：イベントを安定したノードにマッピングし、conversation.chat.node にマッチする keyed renderer を登録してレンダリングする。Session fold や中央 renderer switch を変更する必要はない",
+        "プラグインが ctx.uiConversation.events 上に登録する定義：イベントを安定したノードにマッピングし、conversation.chat.node にマッチする keyed renderer を登録してレンダリングする。会話シェルや中央 renderer を変更する必要はない",
         "チャット履歴を保存するためのデータベーステーブル構造",
         "ブラウザ内の DOM セレクタツール",
       ],
       answer: 1,
       explanation:
-        "アーキテクチャ文書の拡張表には「Web Client Chat ノード | ConversationNodeDefinition + keyed renderer を登録する」と書かれています。ui-conversation の説明はさらに具体的です：「Client プラグインは declaration merging で型付き ChatNodeDataMap key を追加し、ctx.conversationEvents 上に ConversationNodeDefinition を登録し、さらに conversation.chat.node にマッチする keyed renderer を登録する。Session fold や中央 renderer switch を変更する必要はない」。実践マニュアル（docs/cookbook/adding-a-conversation-node.md）には登録コードの形態が示されています（出典：docs/architecture.zh.md、packages/client/ui-conversation/README.zh.md）。",
+        "アーキテクチャ文書の拡張表には「Web Client Chat ノードを追加する | ConversationNodeDefinition + keyed renderer を登録する」と書かれています。ui-conversation の説明によれば target package は「ctx.uiConversation.events.register(...) と ctx.uiConversation.views.register(...) を呼び出す」のであり、各 Session の ConversationNodeAssembler が登録済みのすべての Definition を適用します。完全な登録コードは docs/subsystems/conversation.zh.md を参照してください（出典：docs/architecture.zh.md、packages/client/ui-conversation/README.zh.md、docs/subsystems/conversation.zh.md）。",
     },
     {
       question: "フロントエンドインターフェースがレンダリングするデータは最終的にどこから来ますか？",
       options: [
         "ブラウザが自分でモデル API を呼び出してリアルタイムに生成する",
         "各 UI プラグインがそれぞれ独立したチャットデータベースを維持している",
-        "ホスト側のセッションログ（session/event イベントストリーム）：UI はリプレイ、再開、fork と同じ源流を持ち、すべて同じイベントストリームから射影・レンダリングされる",
+        "ホスト側のセッションログ：UI はリプレイ、再開、fork と同じ源流を持ち、すべて同じイベントストリームから射影・レンダリングされる",
         "ホストがレンダリング済みの HTML スナップショットを定期的にブラウザに送る",
       ],
       answer: 2,
       explanation:
-        "アーキテクチャ文書：「セッションログは権威ある根拠。deriveMessages() がモデル履歴を射影し、生の assistant/chunk イベントがリプレイと UI の忠実性を保証する。fork、再開、transcript レンダリング、テレメトリ、永続化はすべてこのイベントストリームから派生する」。UI プラグインはドメイン store すら持ちません——ui-goal のゴールパネルは「ライブ値は useProjection('goal') 経由で到達する」のであり、リフレッシュチェーンを設けず、イベントリスナーも登録しません（出典：docs/architecture.zh.md、packages/client/ui-goal/README.zh.md）。これこそ第 3 課の「実行は再構築可能」がフロントエンドに着地した姿です。",
+        "アーキテクチャ文書：「セッションログはモデルが見るコンテキストの出所である。deriveMessages() がそこからモデル履歴を射影する」、そして fork、再開、transcript、テレメトリ、永続化はすべて永続 settlement から派生します。UI プラグインはドメイン store すら持ちません——ui-goal のゴールストリップは「永続 goal は useProjection('goal') 経由で到達する」のであり、「ストリップはドメインストレージもプラグイン横断のキャッシュも持たない」のです（出典：docs/architecture.zh.md、packages/client/ui-goal/README.zh.md）。これこそ第 3 課の「実行は再構築可能」がフロントエンドに着地した姿です。",
     },
   ]}
 />

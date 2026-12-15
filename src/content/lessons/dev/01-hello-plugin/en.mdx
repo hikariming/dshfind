@@ -29,36 +29,25 @@ Note the last step of the diagram: **change code → hot module replacement, no 
 
 ## 2. Environment setup: clone the repo, build, get the dsh command
 
-To write plugins, you first need DSH itself. The official quickstart gives this checklist (source: `docs/user/guide/index.zh.md`):
+To write plugins, you first need DSH itself. Here's the checklist (source: the repo root `package.json` and README):
 
 | Requirement | Version |
 |---|---|
-| Node.js | ^22.19 or >= 24 |
+| Node.js | ^24.22.3 or >= 26.13.1 (required as of DSH 0.3) |
 | pnpm | 11 (enabled via Corepack) |
-| API key | `DEEPSEEK_API_KEY` from the DeepSeek Platform |
+| API key | An API key from the [DeepSeek Platform](https://platform.deepseek.com/) |
 
-Run these in order:
+Follow the root README's "Run from source" steps in order (source: `README.zh.md`):
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness-sdk.git
+git clone https://github.com/deepseek-ai/deepseek-harness.git
 cd deepseek-harness
 pnpm install
 pnpm run build
+pnpm dsh web
 ```
 
-Create the Git-ignored `.env` in the repo root and write in your key:
-
-```sh
-DEEPSEEK_API_KEY=sk-your-key-here
-```
-
-Then verify the environment is ready:
-
-```sh
-pnpm run dsh web
-```
-
-Open `http://127.0.0.1:3080` — if the Web UI appears in your browser, your dev environment can run DSH.
+`pnpm run build` prepares the repo's build artifacts, and `pnpm dsh web` launches the Web UI directly from them. Open the address the terminal prints (by default `http://127.0.0.1:3080`), go to **Settings → Models**, enter your DeepSeek API key and save — model routing is available immediately, no restart needed (source: `docs/user/guide/index.zh.md`). Then click **Select workspace** to add a project directory, and you can start chatting. If the Web UI appears in your browser, your dev environment can run DSH.
 
 > 💡 The plugin development tutorial assumes you start from **a checkout of the repo that has already completed the quickstart** (source: `docs/user/develop/basic/index.zh.md`). In other words: get it running first, then develop. All subsequent commands assume you're running them from the repo root.
 
@@ -75,7 +64,7 @@ The official tutorial's definition (source: `docs/user/develop/basic/index.zh.md
 The simplest plugin looks like this — that's the **entire** structure:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -101,7 +90,7 @@ Three elements, broken down one by one:
 Copy the pattern and write a plugin that greets you (source: `docs/user/develop/basic/index.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'hello-plugin'
 
@@ -118,7 +107,7 @@ That's our "Hello, DSH!" — when the framework loads the plugin it calls `apply
 If your plugin needs to **use** capabilities provided by other plugins (like the tool registry `tools`), add a line of `inject` (source: `docs/user/develop/basic/index.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -145,43 +134,54 @@ packages/<group>/<pkg>/
   README.md        # service API, events, extension points, design notes
 ```
 
-Here `<group>` is a purely organizational grouping (`core`, `llm`, `bash`, `subagent`, `todo`, `util`, etc.), and `package.json` has strict invariants: `private: true`, `type: module`, `main: "lib/index.js"`, `types: "lib/types/index.d.ts"`, and `cordis` appearing in both peerDependencies and devDependencies.
+Here `<group>` is a purely organizational grouping (`core`, `llm`, `shell`, `subagent`, `todo`, `util`, etc.), and `package.json` has strict invariants: `private: true`, `type: module`, `main: "lib/index.js"`, `types: "lib/types/index.d.ts"`, `@deepseek-ai/cordis` appearing in both peerDependencies and devDependencies (with the same range), and every DSH peer dependency mirrored in devDependencies as well.
 
-### 3.5 What a real production plugin looks like: agent-spine-demo
+> ⚠️ **Package names must carry the `@deepseek-ai/` scope**: DSH vendors the Cordis framework and its base libraries into the repo and publishes them under the `@deepseek-ai` scope — `cordis` → `@deepseek-ai/cordis`, `schemastery` → `@deepseek-ai/schemastery`, `@cordisjs/plugin-xxx` → `@deepseek-ai/cordis-plugin-xxx` (source: `docs/rescope.zh.md`). Imports, `declare module` blocks, and `package.json` dependency keys must all use the new names. Plugins that depend on the old unscoped `cordis` package are flagged as legacy-kernel plugins by plugin marketplaces (including dshfind's one-click install check).
 
-Don't be put off by "minimal" — a real DSH plugin is essentially the same `name` + `apply`, just with more work inside `apply`. The repo has a runnable minimal example package, `agent-spine-demo`, which mounts **an entire agent spine** (a dozen-plus sub-plugins) as a composite package (source: `packages/examples/agent-spine-demo/src/index.ts`, most child nodes omitted):
+### 3.5 What a real production plugin looks like: deliverable-file-references
+
+Don't be put off by "minimal" — a real DSH plugin is essentially the same `name` + `inject` + `apply`, just with real work inside `apply`. Here's a small plugin the repo actually uses: it adds a system-prompt section for desktop-style clients that teaches the model how to reference files (source: `packages/deliverables/deliverable-file-references/src/index.ts`, prompt text abridged):
 
 ```ts
-import type { Context } from 'cordis'
-import Timer from '@cordisjs/plugin-timer'
-import LlmService from '@deepseek-ai/dsh-llm'
-// ...more sub-plugin imports...
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-system-prompt'
 
-export const name = 'agent-spine-demo'
+export const name = 'deliverable-file-references'
 
-export function apply(ctx: Context, config: Config): void {
-  // ...
-  ctx.plugin(Timer)
-  ctx.plugin(LlmService)
-  ctx.plugin(AgentRegistry)
-  ctx.plugin(AgentLoop, { agents: config.agents ?? [] })
-  // ...
+export const inject = ['systemPrompt']
+
+const FILE_REFERENCE_PROMPT = 'Prefer showing the primary results within your final response...'
+
+export function apply(ctx: Context): void {
+  ctx.systemPrompt.section({
+    name: 'ui:deliverable-file-references',
+    order: ctx.systemPrompt.getSectionOrder('DELIVERABLE_FILE_REFERENCES'),
+    text: FILE_REFERENCE_PROMPT,
+    retirement: 'The instructions for ui:deliverable-file-references no longer apply.',
+  })
 }
 ```
 
-Note two things: first, its `apply` receives a second parameter `config` — plugins can use it to accept user configuration; second, it mounts other plugins as child nodes via `ctx.plugin(...)` — plugins can nest plugins, and that's exactly how "everything is a plugin" composes. Its `package.json` also confirms the invariants from section 3.4 (source: `packages/examples/agent-spine-demo/package.json`):
+Note three things: first, `inject = ['systemPrompt']` — it depends on the prompt registry, and the framework guarantees `ctx.systemPrompt` is ready before calling `apply`; second, the line `import type {} from '@deepseek-ai/dsh-system-prompt'` — a type-only import that gives `ctx.systemPrompt` its type in TypeScript (Lesson 3 covers this kind of "declaration merging"); third, `retirement` — when the plugin is unloaded, this prompt section is formally "retired" and the model is told it no longer applies. That's "installable and removable, removal restores everything" applied to prompts. Its `package.json` also confirms the invariants from section 3.4 (source: `packages/deliverables/deliverable-file-references/package.json`, abridged):
 
 ```json
 {
-  "name": "@deepseek-ai/dsh-agent-spine-demo",
+  "name": "@deepseek-ai/dsh-deliverable-file-references",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "peerDependencies": {
-    "cordis": "^4.0.0-rc.7"
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
   }
 }
 ```
+
+(`workspace:` is the repo-internal notation; for a plugin you publish to npm yourself, peer dependencies should be concrete version ranges — for example, the packages DSH 0.3 itself publishes use `"@deepseek-ai/cordis": "~4.2.0"`.)
 
 So "writing a plugin" and "writing hello-plugin" are the same thing, just at different scales: **the structure is always `name` + `inject` + `apply`**.
 
@@ -202,16 +202,16 @@ Save hello-plugin as `scratch-plugin/src/my-plugin.ts`, then create `scratch-plu
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-`id` is the name inside the assembly; `name` points at the plugin module — it can be a relative path or an npm package name. Then start the Web UI with this overlay:
+`id` is the name inside the assembly; `name` points at the plugin module — an npm package name, or the **absolute path** of a local file. Replace the path above with what `pwd` prints when you run it in the repo root: a patch file only contributes configuration and doesn't change the profile directory the loader uses to resolve module paths, so a relative path won't find your file here (source: `docs/user/develop/basic/index.zh.md`). Then start the Web UI with this overlay:
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-The loader reads `cordis.yml`, resolves `./src/my-plugin.ts`, mounts it as a sub-plugin, and then Cordis calls your `apply(ctx)` (source: `docs/cordis-tutorial/01-first-plugin.zh.md`). Open `http://127.0.0.1:3080` — **during startup, the terminal prints `[hello-plugin] plugin loaded!`** — that's "Hello, DSH!" actually running.
+The loader reads `cordis.yml`, resolves `my-plugin.ts`, mounts it as a sub-plugin, and then Cordis calls your `apply(ctx)` (source: `docs/cordis-tutorial/01-first-plugin.zh.md`). Open `http://127.0.0.1:3080` — **during startup, the terminal prints `[hello-plugin] plugin loaded!`** — that's "Hello, DSH!" actually running.
 
 > 📝 Entries in cordis.yml start concurrently, so their position in the list doesn't guarantee load order; the real order is decided by service dependencies (`inject`), not by position in the file (source: `docs/cordis-tutorial/01-first-plugin.zh.md`).
 
@@ -219,7 +219,7 @@ The loader reads `cordis.yml`, resolves `./src/my-plugin.ts`, mounts it as a sub
 
 | Method | When | How |
 |---|---|---|
-| `cordis.yml` + `--patch` | Local development, trying out your own plugins | `pnpm run dsh web --patch ./scratch-plugin/cordis.yml` |
+| `cordis.yml` + `--patch` | Local development, trying out your own plugins | `pnpm dsh web --patch ./scratch-plugin/cordis.yml` |
 | profile (composite configuration package) | Everyday startup, composing multiple plugins | `dsh --profile <name>` composes each bundle's patch layers in manifest order |
 | `dsh plugin add` | Installing **officially published** plugin packages | Bundle the package, then `dsh plugin add your-package` installs it into a profile |
 
@@ -238,17 +238,17 @@ Why does "unload to restore" work? The official tutorial puts it this way (sourc
 
 That's the fiber's `dispose` at work: `console.log` is just a greeting, but the same goes for registering tools, listening to events, or attaching timers — **everything is bookkept and settled in one go at unload**. Only a few resources that need manual management (like a network connection) use `ctx.effect()` to tell the framework how to clean up.
 
-> 🔁 Echoing Chapters 2 and 3: Chapter 2 said Cordis's "spacetime composability" promise means **what's installed can be removed, and removal leaves no trace**; Chapter 3 said this promise is realized through the fiber's `dispose` — and now you've verified it firsthand. The confidence behind DSH letting agents "self-modify" and hot-updating plugins all comes from this.
+> 🔁 Echoing Chapters 2 and 3: Chapter 2 said Cordis's "spacetime composability" promise means **what's installed can be removed, and removal leaves no trace**; Chapter 3 said this promise is realized through the fiber's `dispose` — and now you've verified it firsthand. The confidence behind DSH letting agents install and uninstall their own plugins and hot-updating plugins all comes from this.
 
 ---
 
 ## Key Points Recap
 
 - **A plugin = a TypeScript module that exports an `apply` function**: `name` (who I am), `inject` (what I need — the framework guarantees it's ready before running), `apply` (what I contribute — registering capabilities on `ctx`).
-- **Environment setup**: clone the `deepseek-harness-sdk` repo → `pnpm install` → `pnpm run build` → configure `DEEPSEEK_API_KEY` in `.env` → `pnpm run dsh web` opens the Web UI.
+- **Environment setup**: Node.js ^24.22.3 or >= 26.13.1 → clone the `deepseek-harness` repo → `pnpm install` → `pnpm run build` → `pnpm dsh web` opens the Web UI → enter your API key under "Settings → Models".
 - **Minimal hello-plugin**: `export const name = 'hello-plugin'` + `export function apply(ctx) { console.log('[hello-plugin] plugin loaded!') }` — that's all there is.
-- **Real package structure**: `package.json`, `tsconfig.json`, `src/index.ts`, `README.md` under `packages/<group>/<pkg>/`; `package.json` has invariants like `main` / `types` / `type: module` / the dual `cordis` dependency; see `agent-spine-demo` for a real example (`ctx.plugin` composes sub-plugins inside `apply`).
-- **Local loading**: `insert` an entry in `cordis.yml` (`id` + a `name` pointing at the source), start with `pnpm run dsh web --patch ./scratch-plugin/cordis.yml`; production installs go through bundle + `dsh plugin add` / profiles.
+- **Real package structure**: `package.json`, `tsconfig.json`, `src/index.ts`, `README.md` under `packages/<group>/<pkg>/`; `package.json` has invariants like `main` / `types` / `type: module` / the dual `@deepseek-ai/cordis` dependency; see `deliverable-file-references` for a real example (`inject`s the prompt registry and registers a retirable prompt section inside `apply`).
+- **Local loading**: `insert` an entry in `cordis.yml` (`id` + a `name` pointing at the source's absolute path), start with `pnpm dsh web --patch ./scratch-plugin/cordis.yml`; production installs go through bundle + `dsh plugin add` / profiles.
 - **Load to activate, unload to restore**: everything registered through `ctx` is automatically cleaned up when the plugin unloads, with no manual `removeListener` or `clearInterval` — this is Cordis's "installable and removable" promise in practice.
 
 > 🚀 Congratulations — you've written your first plugin for DSH with your own hands, even if all it does is say hello. Next step, make the plugin do real work: **write a tool the model can call**, turning "Hello" into "I can help you". See you in the next lesson!
@@ -284,13 +284,13 @@ That's the fiber's `dispose` at work: `console.log` is just a greeting, but the 
       question: "During local development, how do you load a plugin into a running DSH?",
       options: [
         "Put the .ts file in any directory; DSH scans and loads it automatically at startup",
-        "Register the plugin in cordis.yml with insert (name pointing at the source path), then start with pnpm run dsh web --patch ./scratch-plugin/cordis.yml",
+        "Register the plugin in cordis.yml with insert (name pointing at the source's absolute path), then start with pnpm dsh web --patch ./scratch-plugin/cordis.yml",
         "Edit dsh's package.json and add an entry to dependencies",
         "Paste the plugin code into the Web UI settings page",
       ],
       answer: 1,
       explanation:
-        "Local development uses the --patch overlay: insert an entry in cordis.yml (id is the name in the assembly, name points at the plugin module, e.g. './src/my-plugin.ts'), start dsh web with the overlay, and the plugin enters the assembly. DSH does not auto-scan arbitrary directories; production installs go through bundle + dsh plugin add / profiles.",
+        "Local development uses the --patch overlay: insert an entry in cordis.yml (id is the name in the assembly, name points at the plugin module — an npm package name or the source's absolute path), start dsh web with the overlay, and the plugin enters the assembly. DSH does not auto-scan arbitrary directories; production installs go through bundle + dsh plugin add / profiles.",
     },
     {
       question: "What does \"load to activate, unload to restore\" mean?",

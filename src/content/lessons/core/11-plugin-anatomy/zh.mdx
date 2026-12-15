@@ -22,7 +22,7 @@ import { Quiz } from "@/components/quiz";
 最简插件长这样——这就是**全部**结构：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -44,7 +44,7 @@ export function apply(ctx: Context) {
 如果你需要**使用**别的插件提供的能力（比如工具注册表 `tools`），就补一行 `inject`：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -65,13 +65,14 @@ export function apply(ctx: Context) {
 
 ## 2. 一个包的物理结构：目录、文件与装配注册
 
-「写一个包」具体是把文件放在哪里？仓库的实操手册给了逐文件清单（来源：`docs/cookbook/adding-a-package.md`）：
+「写一个包」具体是把文件放在哪里？仓库的实操手册给了逐文件清单（来源：`docs/cookbook/adding-a-package.zh.md`）：
 
 ```
 packages/<group>/<pkg>/
   package.json     # 包名、依赖、构建产物入口
   tsconfig.json    # TypeScript 编译配置
   src/index.ts     # service 默认导出或插件（name/inject/apply/Config）
+  locale/en.json   # 可选：插件展示元信息（meta.title / meta.description）
   README.md        # 服务 API、事件、扩展点、设计说明
 ```
 
@@ -89,14 +90,15 @@ packages/<group>/<pkg>/
 
 | 包 | 角色 | ctx 键 |
 |---|---|---|
-| `fs/` | Service Definition：规范化路径、文本 I/O、原子变更原语；拥有 `fs/*` 政策事件 | `ctx.fs` |
-| `fs-local/` | 本地文件系统实现 | （注册 `ctx.fs`） |
-| `fs-sandbox/` | 强制沙箱的实现：按模式与工作区根政策约束写入/编辑 | （注册 `ctx.fs`） |
-| `fs-observation-policy/` | 政策门禁插件：通过 `fs/*` 事件门禁提供编辑前读取等 | （无服务，仅有监听器） |
-| `tool-fs/` | 面向模型的 `read`/`write`/`edit` 工具与执行器 | （注册到 `ctx.tools`） |
+| `fs/` | Service Definition：`ctx.fs` 服务约定——执行世界路径、有界文本 I/O、带可选版本防护的原子变更 | `ctx.fs` |
+| `fs-local/` | 宿主文件系统后端（本机真实文件） | （注册 `ctx.fs`） |
+| `fs-sandbox/` | 沙箱强制后端：按每次调用的沙箱模式约束全部变更，读取直接通过 | （注册 `ctx.fs`） |
+| `fs-exec-host/` | 执行主机后端：通过 `ctx.execHosts` 在已注册的执行主机上运行 `ctx.fs` 操作 | （注册 `ctx.fs`） |
+| `fs-observation-policy/` | 编辑前读取策略：通过 `fs/*` 事件防护变更 | （无服务，仅有监听器） |
+| `tool-fs/` | 面向模型的 `read`/`read_image`/`write`/`edit`/`apply_patch` 工具与执行器 | （注册到 `ctx.tools`） |
 | `tool-fs-search/` | 面向模型的 `glob`/`grep` 发现工具 | （注册到 `ctx.tools`） |
 
-注意分工：**定义**（`fs/`）只规定「文件系统能力长什么样」，**提供者**（`fs-local/`、`fs-sandbox/`）各自实现，**消费者**（`tool-fs/`）只面向模型注册工具。想换沙箱实现？换一个提供方包就行，定义、政策和工具 schema 一行都不用改。
+注意分工：**定义**（`fs/`）只规定「文件系统能力长什么样」，**提供者**（`fs-local/`、`fs-sandbox/`、`fs-exec-host/`）各自实现，**消费者**（`tool-fs/`）只面向模型注册工具。想换沙箱实现？换一个提供方包就行，定义、政策和工具 schema 一行都不用改。
 
 ### 注册进 cordis.yml：把插件「装」进系统
 
@@ -105,18 +107,20 @@ packages/<group>/<pkg>/
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-然后带着这份覆盖层启动：
+注意插件路径必须是**绝对路径**：patch 文件只贡献配置，不会改变 loader 解析模块路径时使用的 profile 目录。然后带着这份覆盖层启动：
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-仓库自带的 `examples/web-cordis/cordis.yml` 也是同样的模式——用 `insert` 插入 `@deepseek-ai/dsh-tool-cordis`（来源：`examples/web-cordis/cordis.yml`）。生产环境的装配则是把一堆这样的插件按顺序排成清单，框架按图索骥地加载、解析依赖、实例化。
+仓库自带的组合包也是同样的模式——比如 `dsh-sdk-app` 组合包的 `cordis.patch.yml` 就用 `insert` 插入 `@deepseek-ai/dsh-tool-cordis`（来源：`packages/bundle/sdk-app/cordis.patch.yml`）。生产环境的装配则是把一堆这样的插件按顺序排成清单，框架按图索骥地加载、解析依赖、实例化。
 
-> 📦 想把这个包**发布成别人可安装的正式包**？那是「实操手册」的活：`docs/cookbook/adding-a-package.md` 给了完整的逐文件清单（package.json 不变式、根配置注册、验证命令 `pnpm run constraints && pnpm run typecheck && pnpm run build`）。这一课先看明白「包长什么样」，下一章再亲手写一个。
+> 📦 想把这个包**正式加进 DSH 仓库**？那是「实操手册」的活：`docs/cookbook/adding-a-package.zh.md` 给了完整的逐文件清单（package.json 不变式、根配置注册、验证命令 `pnpm run constraints && pnpm run typecheck && pnpm run lint`，再 `pnpm run build && pnpm run hygiene`）。想**发布成别人可安装的 npm 插件**，则看 `docs/user/develop/basic/publish.zh.md`：manifest 里声明 `dsh.bundle` 指向一份 `cordis.patch.yml` 配置层，并用 `engines.dsh` 声明支持的 DSH 版本范围。这一课先看明白「包长什么样」，下一章再亲手写一个。
+
+> ⚠️ **DSH 0.3 的变化**：`engines.dsh` 不再只是说明——安装和 profile 启动会**拒绝**当前运行的 DSH 不满足该范围的组合包；没写 `engines.dsh` 时，改为检查其 `@deepseek-ai/dsh*` peer 依赖范围（来源：`docs/user/develop/basic/publish.zh.md`）。
 
 ---
 
@@ -136,23 +140,27 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 export const name = 'tool-fs'
 
 /** Services required by the filesystem tool suite. */
-export const inject = ['tools', 'fs', 'systemPrompt']
+export const inject = ['tools', 'fs', 'systemPrompt', 'workingDirectory']
 
-/** Register the full `read`/`write`/`edit` filesystem tool suite. */
+/** Register the selected filesystem tools; `read_image` additionally requires a mounted attachment store. */
 export function apply(ctx: Context, config: Config): void {
   // schemastery (Config) has already filled every defaulted field.
-  const resolved = config as ResolvedConfig
+  const resolved = resolveConfig(config as ParsedConfig)
   assertPositiveInteger('readLimit', resolved.readLimit)
-  applyReadTool(ctx, { /* ... */ })
-  const sandbox = new FsSandboxSurface(ctx)
-  applyWriteTool(ctx, sandbox)
-  applyEditTool(ctx, sandbox)
+  const selection = new CallFileSelection(ctx)
+  if (resolved.read) applyReadTool(ctx, { /* ... */ }, selection)
+  if (resolved.write || resolved.edit || resolved.applyPatch) {
+    const sandbox = new FsSandboxController(ctx, selection)
+    if (resolved.write) applyWriteTool(ctx, sandbox, resolved.edit, selection)
+    if (resolved.edit) applyEditTool(ctx, sandbox, selection)
+    if (resolved.applyPatch) applyApplyPatchTool(ctx, sandbox, selection)
+  }
 }
 ```
 
 （来源：`packages/fs/tool-fs/src/index.ts`，已省略部分实现细节）
 
-读懂这段真实代码：它声明「我需要 `tools`（工具注册表）、`fs`（文件系统能力）和 `systemPrompt`（系统提示词组装）」，然后在 `apply` 里**一口气贡献三个工具**（读、写、编辑）。注意 `apply` 还能拿到第二个参数 `config`——插件可以用它接受用户配置（tool-fs 用 schemastery 的 `z.object` 声明配置项和默认值）。
+读懂这段真实代码：它声明「我需要 `tools`（工具注册表）、`fs`（文件系统能力）、`systemPrompt`（系统提示词组装）和 `workingDirectory`（工作目录）」，然后在 `apply` 里按配置**一口气贡献一组工具**（读、写、编辑、`apply_patch`；`read_image` 另在附件存储就绪时注册）。注意 `apply` 还能拿到第二个参数 `config`——插件可以用它接受用户配置（tool-fs 用 schemastery 的 `z.object` 声明配置项和默认值）。
 
 ### ctx.use：把组件定义「实例化」成 fiber
 
@@ -185,7 +193,7 @@ fiber 携带的五样东西，正好是第二章论文里那些概念的代码�
 最常见的插件是**工具插件**：在 `ctx.tools` 上注册一个「说明书 + 执行器」。这是官方教程的 `greet` 工具（来源：`docs/user/develop/basic/tool.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -222,7 +230,7 @@ export function apply(ctx: Context) {
 提供服务用 `Service` 基类——还记得 `tool-fs` 里那个 `ctx.fs` 吗？它就是别人用 `Service` 提供的：
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
 export default class MetricsService extends Service {
   static inject = ['llm']  // A service may depend on other services.
@@ -262,9 +270,9 @@ Service Provider（提供者：谁来干活）
 Consumer（消费者：谁在用）
 ```
 
-回到第 2 节的 fs 能力族表格：`fs/` 是 Definition，`fs-local/` 和 `fs-sandbox/` 是 Provider，`tool-fs/` 是 Consumer——三端分离，任何一端都能单独替换。仓库实操手册的原话（来源：`docs/cookbook/adding-a-package.md`）：
+回到第 2 节的 fs 能力族表格：`fs/` 是 Definition，`fs-local/` 和 `fs-sandbox/` 是 Provider，`tool-fs/` 是 Consumer——三端分离，任何一端都能单独替换。仓库实操手册的原话（来源：`docs/cookbook/adding-a-package.zh.md`）：
 
-> 对于可替换的能力，当 Service Definition／Service provider／Consumer 角色需要独立演进时，将它们拆分到不同包中——bash 三组件是模板。
+> 对于可替换的能力，当 Service Definition／Service Provider／Consumer 角色需要独立演进时，将它们拆分到不同包中（见 architecture.zh.md 的「Capability seams」一节——shell 三组件是模板）。
 
 ### 4.3 生命周期自动管理：加载即生效，卸载即还原
 
@@ -272,7 +280,7 @@ Consumer（消费者：谁在用）
 
 > 通过 `ctx` 注册的任何东西——事件监听、工具、定时器——在插件卸载时都会被自动清理。你不需要手动 removeListener 或 clearInterval。
 
-这就是 fiber 的 `dispose` 在起作用：工具注册本身是**副作用**，卸载插件 = dispose 掉这个 fiber = 自动注销工具。工具参考手册里那句话（来源：`docs/cookbook/adding-a-tool.md`）：
+这就是 fiber 的 `dispose` 在起作用：工具注册本身是**副作用**，卸载插件 = dispose 掉这个 fiber = 自动注销工具。工具参考手册里那句话（来源：`docs/cookbook/adding-a-tool.zh.md`）：
 
 > 注册基于副作用：dispose（资源释放）插件 fiber 即注销该工具。
 
@@ -302,11 +310,11 @@ export function apply(ctx: Context) {
 ## 关键点回顾
 
 - **插件 = 一个导出 `apply` 函数的 TypeScript 模块**：`name`（我是谁）、`inject`（我需要什么，框架保证就绪后才执行）、`apply`（我贡献什么，往 `ctx` 上注册能力）。
-- **一个包的物理结构**：位于 `packages/分组/包名/` 下，核心是 `src/index.ts`、`package.json`、`README.md`；装配靠 `cordis.yml` 的 `insert` 注册（`dsh web --patch` 本地生效）。
+- **一个包的物理结构**：位于 `packages/分组/包名/` 下，核心是 `src/index.ts`、`package.json`、`README.md`；装配靠 `cordis.yml` 的 `insert` 注册（插件路径写绝对路径，`dsh web --patch` 本地生效）。
 - **组件定义 = inject（依赖声明 d）+ apply（效应函数 e）**；`ctx.use` 把定义实例化为 **fiber**，携带 `parent` / `ctx`（子上下文）/ `epoch` / `dispose` / `inertia` 五个生命周期字段。
 - **工具与服务**：工具 = `ctx.tools.register(defineTool({ parameters, execute, output }))`；服务 = `Service` 基类挂到 `ctx` 上，能力拆成 Definition / Provider / Consumer 三角色。
 - **生命周期自动管理**：加载即生效、卸载即还原——工具注册、事件监听、定时器全部随 fiber 的 `dispose` 自动清理；依赖消失自动卸载、重现自动重载；`ctx.effect()` 处理少量手动资源。
-- **发布是最后一公里**：按 `docs/cookbook/adding-a-package.md` 的逐文件清单补齐 manifest 与验证，就能变成别人可安装的 `@deepseek-ai/dsh-xxx` 包。
+- **发布是最后一公里**：进仓库按 `docs/cookbook/adding-a-package.zh.md` 的逐文件清单补齐 manifest 与验证；对外发布则按 `docs/user/develop/basic/publish.zh.md` 声明 `dsh.bundle` + `cordis.patch.yml`，并用 `engines.dsh` 声明兼容的 DSH 版本（0.3 起安装与启动都会据此拦截）。
 
 > 🚀 这一课我们把「包」从外到内看了一遍：目录、文件、组件定义、fiber、工具与服务。下一章「**第四章 · 插件开发实战**」我们不再看代码，而是**亲手写**：从零创建你的第一个插件，让它跑进 Web UI，再一步步学会配置、热替换与发布。
 
@@ -347,7 +355,7 @@ export function apply(ctx: Context) {
       ],
       answer: 1,
       explanation:
-        "三个角色分离才能独立替换：Service Definition 规定能力长什么样（如 fs/ 包，拥有 ctx.fs），Service Provider 负责真正干活（如 fs-local/、fs-sandbox/），Consumer 消费能力（如 tool-fs/ 注册面向模型的工具）。仓库中 bash 三组件就是这一模板。",
+        "三个角色分离才能独立替换：Service Definition 规定能力长什么样（如 fs/ 包，拥有 ctx.fs），Service Provider 负责真正干活（如 fs-local/、fs-sandbox/），Consumer 消费能力（如 tool-fs/ 注册面向模型的工具）。仓库中 shell 三组件就是这一模板。",
     },
     {
       question: "关于一个 DSH 包的物理结构与装配，下列说法正确的是？",
@@ -359,7 +367,7 @@ export function apply(ctx: Context) {
       ],
       answer: 3,
       explanation:
-        "见 docs/cookbook/adding-a-package.md：包位于 packages/分组/包名/ 下，src/index.ts 是插件或服务的唯一代码入口，package.json 声明包名（@deepseek-ai/dsh-xxx）与构建产物，README 写 API 与设计说明；运行时通过 cordis.yml 的 insert（本地可用 dsh web --patch 覆盖层）装配进系统，不会自动被发现。",
+        "见 docs/cookbook/adding-a-package.zh.md：包位于 packages/分组/包名/ 下，src/index.ts 是插件或服务的唯一代码入口，package.json 声明包名（@deepseek-ai/dsh-xxx）与构建产物，README 写 API 与设计说明；运行时通过 cordis.yml 的 insert（本地可用 dsh web --patch 覆盖层）装配进系统，不会自动被发现。",
     },
   ]}
 />

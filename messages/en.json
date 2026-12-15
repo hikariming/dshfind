@@ -310,7 +310,7 @@
       "03-write-service": "Write a Service: The Service Triangle",
       "04-listen-events": "Listen to Events: Insert Logic at the Right Moment",
       "05-config-publish": "Config & Publish: Configurable & Distributable",
-      "06-advanced": "Advanced: LLM Adapters & Self-Referential Tools"
+      "06-advanced": "Advanced: LLM Adapters & Self-Modification"
     }
   },
   "Cordis": {

@@ -36,13 +36,13 @@ Let's unpack it — the quote says three things:
 2. **Each service occupies a stable key**: `ctx.tools` is the tool registry, `ctx.llm` is the model adapter registry, `ctx.sessions` is sessions… different capabilities, different keys, no collisions;
 3. **Look up services by key, don't import implementations**: a plugin author who wants to use a capability doesn't need to know which package implements it — just declare the key and call it. This is exactly the "capability as seam" idea from Lesson 1: swap the implementation without changing the interface.
 
-So which services actually hang off ctx out of the box? The architecture doc contains a real list of "capability services" (source: `docs/architecture.zh.md`); here are a few rows:
+So which services actually hang off ctx out of the box? The repo contains a real list of "capability seams and core services" (source: `docs/capability-seams.zh.md`); here are a few rows:
 
 | ctx key | Package family | Responsibility |
 |---|---|---|
 | `ctx.llm` | `llm/` | Adapter registry and streaming model calls |
-| `ctx.tools` | `core/tools` | Tool registry and execution pipeline |
-| `ctx.sessions` | `dsh-session` | In-memory event-sourced sessions |
+| `ctx.tools` | `core/tools` | Scoped tool registry and gated execution pipeline |
+| `ctx.sessions` | `core/session-store` | Event-sourced session log and in-memory storage (sessions are defined in `core/session`; the data layer `ctx.sessionData` lives in `core/session-data`) |
 | `ctx.shell` | `shell/` | Foreground and background command execution |
 | `ctx.sandbox` | `sandbox/` | Processes constrained to share the host filesystem and kernel |
 | `ctx.skills` | `skill/` | Skill provider registry and progressive disclosure |
@@ -54,7 +54,7 @@ These in the diagram are just the tip of the iceberg — the full list also incl
 What does the real code look like? Here's the complete "minimal tool plugin" from the repo (source: `docs/cookbook/adding-a-tool.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const inject = ['tools']          // ① Declare: this plugin needs the ctx.tools service
@@ -124,18 +124,20 @@ So now you can appreciate a hidden easter egg: in Lesson 1 we said "loaded means
 
 One last key concept: **ctx is not "globally unique" — every agent has its own ctx**.
 
-The architecture doc says (source: `docs/architecture.zh.md`):
+The glossary defines `agent.ctx` as follows (source: `docs/glossary.zh.md`):
 
-> **Every agent owns a scoped `agent.ctx`; shared storage overlays its tools, prompts, and command entries on top of the global entries while preserving per-domain views.**
+> **Agent context (`agent.ctx`): the agent's scoped context; registrations made through it have scope visibility and their lifecycle is bound to that scope (one fact determines both), and listeners on it take part in that agent's scope-filtered dispatch.**
 
 The `dsh-scope` package is the foundation this is built on (source: `packages/core/scope/README.zh.md`):
 
-> `createScope(ctx, key)` creates a tagged Cordis context whose underlying fiber owns every registration made through that context. … The agent loop creates a scope for each live agent.
+> `createScope(ctx, key)` creates a scope under `ctx`'s fiber: its `ctx` carries the scope tag, and every registration made through it both has scope visibility and obeys the scope lifecycle. … Child scopes inherit ancestor contributions, with nearer definitions taking precedence; … disposing a scope removes everything it owns.
+
+As for "who creates the scope": when the agent loop creates or resumes an agent, it builds the concrete agent and its scoped context around the session (source: `packages/core/agent-loop/README.zh.md`).
 
 Both passages describe the same mechanism; split it into two points and it's clear:
 
-1. **Shared storage overlay**: the global layer already mounts the base capabilities (tools and prompts shared by all agents), and each agent's scope overlays its own private entries **on top of the global layer**. Overlay = you can see both the global ones and the private ones;
-2. **Per-domain views**: what agent A registers is visible only to A; it doesn't exist in agent B's world — two agents running at once neither interfere with nor corrupt each other.
+1. **Layered inheritance**: the global layer already mounts the base capabilities (tools and prompts shared by all agents), and each agent's scope overlays its own private entries **on top of the global layer** (nearer definitions take precedence). Overlay = you can see both the global ones and the private ones;
+2. **Scope visibility**: what agent A registers is visible only to A; it doesn't exist in agent B's world — two agents running at once neither interfere with nor corrupt each other.
 
 This ties right back to step ③ "scoped ctx ready" in Lesson 1's startup flow: **the agent loop creates a scoped ctx for each live agent, and the agent's registrations belong only to its own scope's lifecycle** — when the agent ends, the scope is disposed, and all of its registrations are undone without a trace.
 
@@ -149,7 +151,7 @@ This ties right back to step ③ "scoped ctx ready" in Lesson 1's startup flow: 
 2. **Every capability is a service mounted on ctx**: `ctx.llm` models, `ctx.tools` tools, `ctx.sessions` sessions, `ctx.shell` commands, `ctx.sandbox` sandbox, `ctx.skills` skills… dozens of services, one entry point.
 3. **ctx is the unified entity of "effect context + coeffect context" (Γ∞)**: one ctx simultaneously holds "where I am (state)", "what I changed (effect, reversible)", and "what I need (coeffect, auto-wired)"; the core library implements this with `ctx.effect`, `ctx.set`, and `ctx.get`.
 4. **Register and it takes effect; unload and it's restored**: mounting services is inherently a reversible effect, and correctness is guaranteed by ctx's structure, not by developer discipline.
-5. **Scoping**: every agent owns a scoped `agent.ctx` — private entries overlay global entries, and per-domain views are isolated from each other; when the agent ends, the scope is disposed and all registrations are undone with it.
+5. **Scoping**: every agent owns a scoped `agent.ctx` — private entries overlay global entries, and each agent's scope is isolated from the others; when the agent ends, the scope is disposed and all registrations are undone with it.
 
 > 🚀 Next lesson, we'll see how the capability-laden ctx starts moving: Lesson 3, "The Agent Loop and Sessions" — how an agent senses, thinks, and acts round after round, writing every step into an append-only session log.
 
@@ -178,19 +180,19 @@ This ties right back to step ③ "scoped ctx ready" in Lesson 1's startup flow: 
       ],
       answer: 2,
       explanation:
-        "According to the capability services table in the architecture doc, ctx.tools is responsible for the \"tool registry and execution pipeline\". In the minimal plugin form, the plugin registers a tool via ctx.tools.register(defineTool(...)), and once registered the schema is automatically included in system prompt assembly (sources: docs/cookbook/adding-a-tool.zh.md, docs/architecture.zh.md).",
+        "According to the core packages table in the architecture doc, core/tools (ctx.tools) is responsible for the \"scoped tool registry and gated execution pipeline\". In the minimal plugin form, the plugin registers a tool via ctx.tools.register(defineTool(...)), and once registered the schema automatically flows into system prompt assembly (sources: docs/cookbook/adding-a-tool.zh.md, docs/architecture.zh.md).",
     },
     {
       question: "Every agent owns a scoped agent.ctx — what does that mean?",
       options: [
         "Give each agent an independent sandbox that forbids it from running any commands",
-        "Through scoping, overlay the agent's registered tools, prompts, and command entries on top of the global entries while preserving per-domain views, so agents don't interfere with each other",
+        "Registrations made through agent.ctx are visible only within that agent's scope and their lifecycle is bound to that scope; private entries overlay the global entries, so agents don't interfere with each other",
         "Make the agent's model calls faster",
         "It's just documentation talk; it doesn't exist at runtime",
       ],
       answer: 1,
       explanation:
-        "Architecture doc, verbatim: \"Every agent owns a scoped agent.ctx; shared storage overlays its tools, prompts, and command entries on top of the global entries while preserving per-domain views.\" dsh-scope implements this with createScope(ctx, key), and the agent loop creates a scope for each live agent; when the agent ends, the scope is disposed and its registrations are undone (sources: docs/architecture.zh.md, packages/core/scope/README.zh.md).",
+        "Glossary, verbatim: agent.ctx is \"the agent's scoped context; registrations made through it have scope visibility and their lifecycle is bound to that scope\". dsh-scope implements this with createScope(ctx, key), and child scopes inherit ancestor contributions; the agent loop builds a scoped context for each agent, and when the agent ends the scope is revoked and its registrations are undone with it (sources: docs/glossary.zh.md, packages/core/scope/README.zh.md).",
     },
     {
       question: "What is the relationship between ctx and the paper's Γ∞?",

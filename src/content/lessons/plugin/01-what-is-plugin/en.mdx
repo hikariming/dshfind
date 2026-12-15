@@ -25,11 +25,13 @@ DSH is different. **There is no untouchable core in DSH.**
 
 ## 2. What Makes DSH Different: the Software Itself Is Assembled From Plugins
 
-The first line of the DSH architecture doc reads:
+The DSH architecture doc opens with:
 
-> **Everything is a plugin, including the loop.**
+> Every part of the product is a plugin, including the model adapters, the tool registry, the session log, and the agent loop itself, so each one can be replaced from configuration.
+>
+> — `docs/architecture.zh.md`
 
-The "loop" is the agent's main loop — the "think a bit → do one thing → think again" cycle. In other frameworks that is the core and cannot be changed. In DSH **it is a plugin too**, and it can be swapped.
+In one sentence: **everything is a plugin, including the loop.** The "loop" is the agent's main loop — the "think a bit → do one thing → think again" cycle. In other frameworks that is the core and cannot be changed. In DSH **it is a plugin too**, and it can be swapped.
 
 So all of these are plugins, on completely equal footing:
 
@@ -166,7 +168,7 @@ Some repositories are both a plugin and a skill (`dsh-genui` ships code plus a b
       ],
       answer: 1,
       explanation:
-        "A browser extension can only add things outside the core (it cannot touch the address bar or rendering engine). DSH's architectural principle is \"everything is a plugin, including the loop\" — model, tools, UI, and the main loop are all on equal footing and all replaceable.",
+        "A browser extension can only add things outside the core (it cannot touch the address bar or rendering engine). DSH's architectural principle is \"everything is a plugin, including the loop\" — in the architecture doc's own words, every part of the product is a plugin, including the agent loop itself, and there is no privileged core that needs patching. Model, tools, UI, and the main loop are all on equal footing and all replaceable.",
     },
     {
       question: "What is `ctx` in `apply(ctx)` for?",
