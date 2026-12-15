@@ -17,8 +17,8 @@ import { Quiz } from "@/components/quiz";
 {
   "name": "bash",
   "arguments": {
-    "command": "git log --oneline -3",
-    "description": "Show last 3 commits"
+    "description": "Show last 3 commits",
+    "command": "git log --oneline -3"
   }
 }
 ```
@@ -71,17 +71,17 @@ started background job <id>
 {
   "type": "object",
   "properties": {
-    "command": {
-      "type": "string",
-      "description": "The bash command to execute."
-    },
     "description": {
       "type": "string",
       "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"npm install\" → \"Install package dependencies\"."
     },
+    "command": {
+      "type": "string",
+      "description": "The bash command to execute."
+    },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed."
     },
     "workdir": {
       "type": "string",
@@ -93,31 +93,35 @@ started background job <id>
     }
   },
   "required": [
-    "command",
-    "description"
+    "description",
+    "command"
   ]
 }
 ```
 
 （来源：`docs/tool-catalog.zh.md` 的 bash 工具章节，schema 生成自 `packages/shell/tool-bash/src/index.ts`）
 
-注意 `required` 里只有 `command` 和 `description`——模型至少要说清「跑什么」和「一句话说明这是干嘛」，其余参数（超时、工作目录、后台运行）都是可选的。
+注意 `required` 里只有 `description` 和 `command`——模型至少要说清「一句话说明这是干嘛」和「跑什么」（工具描述还要求先给 `description` 再给 `command`），其余参数（超时、工作目录、后台运行）都是可选的。
+
+> ⚠️ **DSH 0.3 的变化**：前台命令跑到 `timeoutMs` 时，默认不再被杀掉，而是**转成后台 job** 继续跑（结果里会出现 `[still running after …ms; moved to background job …]`）；这由 `dsh-tool-bash` 的 `promoteOnTimeout` 配置控制（默认 `true`），只有关闭后台能力或没有 job 注册表时才回到「到点即杀」。另外，如果关掉 `enableRunInBackground` 或组合里没有 job 注册表，schema 里根本不会出现 `run_in_background`（来源：`packages/shell/tool-bash/src/index.ts`）。
 
 ### 2.2 注册表本身：ctx.tools
 
 在 DSH 里，注册表就是上下文里的 `ctx.tools` 服务，它提供几个关键操作：
 
 - `ctx.tools.register(definition)`：注册一个工具——把「说明书」（schema）和「执行器」（execute 函数）绑在一起；
-- `ctx.tools.schemas(scope)`：返回当前作用域可见的全部 schema——这就是模型每次请求时看到的「说明书合集」；
-- `ctx.tools.guard(guard)`：注册一个守卫——在调用真正执行前做允许/拒绝判断。
+- `ctx.tools.getAll(scope)`：按查看方作用域返回当前可见的工具定义——agent loop 每一步前把它捕获下来，声明给模型，这就是模型每次请求时看到的「说明书合集」；
+- `ctx.tools.guard(guard)`：注册一个单调守卫——在 `tools/pre-execute` 之后做最终拒绝判断，后续监听器无法翻案。
 
-工具插件注册后，schema 会自动流入系统提示词的组装，模型在下一轮请求里就能看到并调用它。
+工具插件注册后，schema 会经由选中的**根注册表**流入系统提示词的组装，模型在下一步请求里就能看到并调用它。
+
+> ⚠️ **DSH 0.3 的变化**：工具执行改由「根注册表」负责，部署里要在 `@deepseek-ai/dsh-tools` 之外再挂一个根注册表：默认的 `@deepseek-ai/dsh-tool-registry-native` 把每个可见工具直接声明给模型（并行安全的调用可以重叠，独占调用构成屏障）；可选的 `@deepseek-ai/dsh-tool-registry-ptc` 只向模型提供一个 `run_code`，把其余工具生成为 TypeScript SDK，让模型写程序调用（以前叫 Code Mode，现称 PTC）。`dsh-base` 默认挂 native、PTC 默认禁用（来源：`packages/core/tools/README.zh.md`、`packages/core/tool-registry-native/README.zh.md`、`packages/core/tool-registry-ptc/README.zh.md`、`packages/bundle/base/cordis.patch.yml`）。
 
 ### 2.3 执行流水线：一次调用的一生
 
 每次工具调用不是「直接执行」这么简单，而是**走过一整条流水线**。仓库文档的原话：
 
-> 「工具插件注册各自的 schema 和执行器；agent loop（智能体循环）依次让每次调用经过 `tools/pre-execute`（可扩展的允许／拒绝门禁）→ 已注册的单调守卫 → `tools/execute`（供超时／重试／指标插件使用的环绕分发包装层）→ `tools/post-execute`（检查／替换结果、附加上下文）→ 由定义拥有的 `finalizeContent` 边界 → 仅观测的 `tools/result` 通知。」
+> 「内置注册表复用共享流水线：`tools/pre-execute`（可扩展的允许／拒绝／询问）→ 已注册单调守卫 → `tools/execute`（环绕分发包装层）→ `tools/post-execute`（检查／替换、附加上下文）→ 由定义持有的 `finalizeContent` → 仅观测的 `tools/result` 事件。」
 >
 > —— 来源：`packages/core/tools/README.zh.md`
 
@@ -144,30 +148,30 @@ started background job <id>
 
 ### 3.1 bash：前台与后台
 
-`ctx.shell` 是 bash 执行器 seam（接缝）的规范约定，模型侧的 `bash` 工具就注册在这条 seam 上：
+`ctx.shell` 是 bash 执行器 seam（接缝）的规范约定；模型侧的 `bash` 工具由 `@deepseek-ai/dsh-tool-bash` 注册到 `ctx.tools`，它是这条 seam 面向模型的消费方：
 
-- **前台**：等命令跑完，把 stdout/stderr、退出码拿回来。bash 工具的约定是「每次调用都在新 shell 中运行：调用之间不保留任何状态（cwd、变量、函数），请传入 `workdir`，不要使用 `cd`」（来源：`docs/tool-catalog.zh.md`）；
+- **前台**：等命令跑完，把 stdout/stderr、退出码拿回来。bash 工具的约定是「每次调用都在新 shell 中运行；请传入 `workdir`，不要使用 `cd`」（来源：`docs/tool-catalog.zh.md`）；
 - **后台**：`run_in_background: true`，立即返回 job id，由通用任务运行时 `ctx.jobs` 接管。
 
-执行器是谁？看部署配置：`dsh-bash-local` 用本地 subprocess 跑、`dsh-bash-sandbox` 先套一层沙箱再跑、`pwsh-local` 用 PowerShell 语义跑。**换执行器不用改模型侧的任何东西。**
+执行器是谁？看部署配置：`dsh-bash-local` 用本地 subprocess 跑、`dsh-bash-sandbox` 先套一层沙箱再跑（`dsh-base` 默认挂的就是它）、`dsh-pwsh-local` 为 Windows 组合里的 `pwsh` 工具提供 PowerShell 执行器。**换执行器不用改模型侧的任何东西。**
 
 ### 3.2 pty：按 owner 隔离的持久终端
 
-`ctx.terminals` 提供**持久且限定所有者范围**的终端会话。仓库文档原话：
+`ctx.terminals` 提供**持久且限定所有者范围**的终端会话（PTY，Pseudo-Terminal，伪终端）。仓库文档原话：
 
-> 「PTY 的全称是 Pseudo-Terminal（伪终端）。这项能力提供持久且限定所有者范围的终端会话，适用于需要跨工具调用保留状态或使用交互式 stdin 的工作流。」
+> 「`terminal/` 家族让 agent（智能体）的交互式 shell 和 REPL 会话跨工具调用持续存在，包括工作目录、环境变量和运行中的子进程。……任务需要交互式输入或需要保留单次 bash 命令无法保存的状态时，选择这个家族。会话仅存在于一个 harness 进程中，重启后不会恢复。」
 >
 > —— 来源：`packages/terminal/README.zh.md`
 
-它向模型公开 6 个工具：`terminal_open`、`terminal_send`、`terminal_read`、`terminal_signal`、`terminal_close`、`terminal_list`。特别注意**所有权隔离**：每项操作都要求提供完全相同的发起 Agent（智能体）——即使模型知道了另一个 agent 的终端 id，也无法操作它的终端。
+模型侧的 6 个工具由 `@deepseek-ai/dsh-tool-terminal` 提供：`terminal_open`、`terminal_send`、`terminal_read`、`terminal_signal`、`terminal_close`、`terminal_list`——在 0.3 里这个包位于 `packages/experimental/tool-terminal`，**需要选择启用**（来源：`docs/tool-catalog.zh.md`）。特别注意**所有权隔离**：每个会话都由打开它的确切 agent 拥有，调用方不是该 agent 就会被拒绝——即使模型知道了另一个 agent 的会话 id，也无法操作它的终端（来源：`packages/terminal/terminal/README.zh.md`）。
 
 PTY 是单次 bash 与文件系统工具的**补充**，不取代后者更严格的逐操作约定：一次性小操作用 bash，需要持久现场的工作流才开终端。
 
 ### 3.3 subprocess：受管进程树
 
-`ctx.subprocess` 是更底层的共享进程基底：可执行文件查找、具有明确规范的受管子进程树、以及负责 PTY 分配和前台进程组的底层终端进程原语。bash 执行器、PTY shell 后端都构建在它之上。
+`ctx.subprocess` 是更底层的共享进程基底：可执行文件查找、启动显式指定的子进程或真实终端会话（`spawnTerminal` 分配真实 PTY、可检查前台进程组并向其发送信号）、有界收集输出，并终止完整的受管进程范围。bash 执行器、LSP 主机、PTY shell 后端、进程外 subagent 后端都经由它 spawn（来源：`packages/subprocess/subprocess/README.zh.md`）。
 
-「受管」是什么意思？进程的生命周期由服务负责管理——spawn 出的进程树、句柄生命周期、信号发送、先终止再等待的资源释放，都有明确约定。消费方只需要定义「进程的含义」（比如「一条 bash 命令」），不需要自己造轮子。
+「受管」是什么意思？进程的生命周期由服务负责管理——spawn 出的进程范围、输出收集、信号发送、终止后等待会话成员完全停稳，都有明确约定；子进程环境还会先剥掉凭据和 `DSH_*` 值。消费方只需要定义「进程的含义」（比如「一条 bash 命令」），不需要自己造轮子。
 
 ### 3.4 为什么叫「接缝」
 
@@ -184,21 +188,21 @@ PTY 是单次 bash 与文件系统工具的**补充**，不取代后者更严格
 3. 结果以文本形式进入模型上下文：命令输出、`[exit code: N]` 标记、可能的截断或错误信息；
 4. 模型读完结果，开始新一轮「思考」——可能总结，也可能**再次发起工具调用**。
 
-还记得第 2 课的步骤结构吗？**思考 → 行动 → 观察 → 再思考**。工具调用就是「行动 + 观察」这对动作在框架里的落地：行动 = 注册表把调用派给执行后端，观察 = 结果回到上下文。一次循环结束，下一次循环开始——多步任务就是这样一步步完成的。
+还记得第 3 课的步骤结构吗？**思考 → 行动 → 观察 → 再思考**。工具调用就是「行动 + 观察」这对动作在框架里的落地：行动 = 注册表把调用派给执行后端，观察 = 结果回到上下文。一次循环结束，下一次循环开始——多步任务就是这样一步步完成的。
 
-也正因为如此，**每一轮都要安全可控**：谁能调用什么工具、命令能不能碰沙箱外的文件、要不要先问用户……这些正是第 4 课「沙箱与安全」要解决的问题。
+也正因为如此，**每一轮都要安全可控**：谁能调用什么工具、命令能不能碰沙箱外的文件、要不要先问用户……这些正是第 5 课「沙箱与安全」要解决的问题。
 
 ---
 
 ## 关键点回顾
 
 - **模型只声明，框架动手**：模型发出工具调用声明（工具名 + 参数），注册表调度，执行后端真正执行。
-- **注册表 ctx.tools**：把每个工具翻译成 JSON Schema「说明书」；register 注册、schemas 提供给模型、guard 设守卫。
+- **注册表 ctx.tools**：把每个工具翻译成 JSON Schema「说明书」；register 注册、getAll 按作用域取出可见工具、guard 设守卫；0.3 起由根注册表（默认 native，可选 PTC）决定模型是直接调用还是写程序调用。
 - **执行流水线**：`tools/pre-execute` → 守卫 → `tools/execute` → `tools/post-execute` → `finalizeContent` → `tools/result`，权限、审批、超时、重试都挂在固定的接缝上。
 - **后端都是可替换的接缝**：bash（前台/后台）、pty（按 owner 隔离的持久终端）、subprocess（受管进程树），换实现不影响模型侧。
 - **结果回到上下文**：`tool/result` 成为模型看到的唯一结果，触发下一轮「思考 → 行动 → 观察」，多步任务由此完成。
 
-> 🚀 下一课（第 4 课）我们讲「沙箱与安全」：命令能碰哪些文件、什么时候需要向用户申请权限——让智能体既「能动手」又「不乱动手」。
+> 🚀 下一课（第 5 课）我们讲「沙箱与安全」：命令能碰哪些文件、什么时候需要向用户申请权限——让智能体既「能动手」又「不乱动手」。
 
 <Quiz
   title="自测题 · 工具与执行"
@@ -213,7 +217,7 @@ PTY 是单次 bash 与文件系统工具的**补充**，不取代后者更严格
       ],
       answer: 1,
       explanation:
-        "模型只负责「声明调用」：输出工具名 bash 和参数（command、description）。真正动手的是执行后端——注册表把调用送进流水线（pre-execute → guards → execute → post-execute），bash 执行器通过 bash -c 运行命令，再把 stdout/stderr 与退出码打包成结果文本回到模型上下文。这就是「模型只声明、框架动手」。",
+        "模型只负责「声明调用」：输出工具名 bash 和参数（description、command）。真正动手的是执行后端——注册表把调用送进流水线（pre-execute → guards → execute → post-execute），bash 执行器通过 bash -c 运行命令，再把 stdout/stderr 与退出码打包成结果文本回到模型上下文。这就是「模型只声明、框架动手」。",
     },
     {
       question: "bash 工具的 run_in_background 参数设为 true 时，会发生什么？",
@@ -225,7 +229,7 @@ PTY 是单次 bash 与文件系统工具的**补充**，不取代后者更严格
       ],
       answer: 1,
       explanation:
-        "后台模式不应用超时，调用立即返回 started background job 加 job id。任务注册到通用的 ctx.jobs 后台作业运行时，归属和清理都有记录：job_output 读增量输出、job_list 看任务列表、job_kill 停止不再需要的任务——不会产生无人认领的野进程。",
+        "后台模式不应用超时，调用立即返回 started background job 加 job id（0.3 起前台命令超时也默认转成后台 job，而不是被杀掉）。任务注册到通用的 ctx.jobs 后台作业运行时，归属和清理都有记录：job_output 读增量输出、job_list 看任务列表、job_kill 停止不再需要的任务——不会产生无人认领的野进程。",
     },
     {
       question: "关于 DSH 的 PTY（持久终端）能力，下列说法正确的是？",
@@ -237,7 +241,7 @@ PTY 是单次 bash 与文件系统工具的**补充**，不取代后者更严格
       ],
       answer: 1,
       explanation:
-        "packages/terminal/README.zh.md 的原话：PTY 提供「持久且限定所有者范围的终端会话，适用于需要跨工具调用保留状态或使用交互式 stdin 的工作流」。它通过 terminal_open、terminal_send、terminal_read、terminal_signal、terminal_close、terminal_list 六个工具操作；每项操作都要求提供完全相同的发起 Agent——即使模型获知另一个 agent 的终端 id，也无法操作它（owner 隔离）。PTY 是单次 bash 的补充，不取代后者的逐操作约定。",
+        "packages/terminal/README.zh.md：terminal/ 家族让 agent 的交互式 shell 和 REPL 会话跨工具调用持续存在，适合需要交互式输入或保留单次 bash 无法保存的状态的任务。它通过 terminal_open、terminal_send、terminal_read、terminal_signal、terminal_close、terminal_list 六个工具操作（0.3 中由实验性的 dsh-tool-terminal 提供，需选择启用）；每个会话由打开它的确切 agent 拥有——即使模型获知另一个 agent 的会话 id，也无法操作它（owner 隔离）。PTY 是单次 bash 的补充，不取代后者的逐操作约定。",
     },
     {
       question: "DSH 中一次工具调用经过的执行流水线，正确顺序是？",
@@ -249,7 +253,7 @@ PTY 是单次 bash 与文件系统工具的**补充**，不取代后者更严格
       ],
       answer: 1,
       explanation:
-        "见 packages/core/tools/README.zh.md：agent loop 依次让每次调用经过 tools/pre-execute（可扩展的允许/拒绝门禁）→ 已注册的单调守卫 → tools/execute（供超时/重试/指标插件使用的环绕分发包装层）→ tools/post-execute（检查/替换结果、附加上下文）→ 由定义拥有的 finalizeContent 边界 → 仅观测的 tools/result 通知。权限、审批、超时、重试都挂在这些固定环节上，工具本体不需要关心它们。",
+        "见 packages/core/tools/README.zh.md：内置注册表复用共享流水线——tools/pre-execute（可扩展的允许/拒绝/询问）→ 已注册单调守卫 → tools/execute（环绕分发包装层，供超时/重试/指标使用）→ tools/post-execute（检查/替换、附加上下文）→ 由定义持有的 finalizeContent → 仅观测的 tools/result 事件。权限、审批、超时、重试都挂在这些固定环节上，工具本体不需要关心它们。",
     },
   ]}
 />

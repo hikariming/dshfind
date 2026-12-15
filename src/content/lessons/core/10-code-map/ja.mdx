@@ -27,8 +27,8 @@ D くんは DSH のソースリポジトリをクローンし、ルートディ�
 | トップレベルディレクトリ | 役割 | 中身 |
 |---|---|---|
 | `apps/` | **入口（起動できるもの）** | `cli`（`dsh` コマンドそのもの）、`web`（Web UI のブラウザ側）。自動化入口の ACP は `packages/acp` にあり、`pnpm run demo:acp` で起動できます（出典：ルート `README.zh.md`） |
-| `packages/` | **すべての能力（プラグインの部品）** | 200 以上のパッケージが 49 の「能力グループ」に分かれて収められています。たとえば `core/`、`shell/`、`sandbox/`、`skill/`、`web/`、`llm/` |
-| `docs/` | **説明書（アーキテクチャ、チュートリアル、図譜）** | `architecture.zh.md`、`module-graph.md`、`graph-atlas.md`、`tool-catalog.md` など |
+| `packages/` | **すべての能力（プラグインの部品）** | 400 以上のパッケージが 50 を超える「能力グループ」に分かれて収められています。たとえば `core/`、`shell/`、`sandbox/`、`skill/`、`web/`、`llm/` |
+| `docs/` | **説明書（アーキテクチャ、チュートリアル、図譜）** | `architecture.zh.md`、`capability-seams.md`、`agent-lifecycle.md`、`tool-catalog.md` など（依存グラフは `pnpm run gen-module-graph` でオンデマンド生成する形に変更） |
 
 <CodeMap />
 
@@ -48,19 +48,24 @@ D くんは DSH のソースリポジトリをクローンし、ルートディ�
 
 ### 3.1 1 本目のライン：packages/core はデフォルトフロー
 
-`packages/` に入ったら、最初に覚えるべきディレクトリは `core/` です。パッケージ索引ドキュメントはこれを「**プロダクト API の背骨**」と呼んでいます。セッションログ、システムプロンプトの組み立て、ツールレジストリ、agent 語彙、デフォルトモデル選択、具体的なループ——「harness のデフォルト制御の背骨を構成する」ものです（出典：`packages/core/README.zh.md`）。その下には 7 つのパッケージしかありません：
+`packages/` に入ったら、最初に覚えるべきディレクトリは `core/` です。パッケージ索引ドキュメントはこれを「**プロダクト API の背骨**」と呼んでいます。セッションログ、システムプロンプトの組み立て、ツールレジストリ、agent 語彙、デフォルトモデル選択、具体的なループです（出典：`packages/core/README.zh.md`）。DSH 0.3 ではセッションとツールの 2 つのブロックがさらに細かく分割され、現在は全部で 12 のパッケージがあります：
 
 | core 内のパッケージ | 役割（括弧内は ctx キー） |
 |---|---|
 | `scope/` | スコープコンテキスト登録プリミティブ（ライブラリ、ctx キーは使用しない） |
-| `session/` | イベントソーシングされたセッションログとインメモリストレージ（`ctx.sessions`） |
+| `session/` | セッション定義：イベントと header の型、`Session` / `SessionStore` インターフェース、バリデーター（ライブラリ、ctx キーは使用しない） |
+| `session-data/` | セッションデータ層：読み取り専用と書き込み可能なセッションビュー、差分状態マッピング（`ctx.sessionData`） |
+| `session-store/` | セッションストレージ：ライブセッションの作成、fork、リフレッシュ（`ctx.sessions`） |
 | `system-prompt/` | プロンプトとツールスキーマを組み立てるレジストリ（`ctx.systemPrompt`） |
-| `tools/` | スコープ付きツールレジストリと実行パイプライン（`ctx.tools`） |
-| `agent/` | Agent インターフェース、レジストリ、イベント語彙（`ctx.agents`） |
-| `agent-default-model/` | 各 Agent 入口で共有されるデフォルトモデル選択（`ctx.agentDefaultModel`） |
-| `agent-loop/` | デフォルトの具体的な agent ドライバー（`ctx.agentLoop`） |
+| `tools/` | ツールレジストリとガード付き実行パイプライン（`ctx.tools`） |
+| `tool-registry-native/` | ネイティブツールレジストリ：モデルがツールを 1 つずつ直接呼び出す（`ctx.tools` に登録） |
+| `tool-registry-ptc/` | PTC ツールレジストリ：モデルがプログラムを書いてツールを呼び出し、`run_code` 経由で実行する（`ctx.tools` に登録） |
+| `agent-tool-presentation/` | agent ごとにツールの提示方式を選ぶ（非推奨：新しい設定では上記 2 つのレジストリのどちらかを直接付ける。ctx キーなし） |
+| `agent/` | プラグインからプログラムで扱うための `Agent` ハンドル、およびライブレジストリとイベント（`ctx.agents`） |
+| `agent-default-model/` | 新しい agent がモデルを指定しなかったときに使うデプロイ既定のモデル（`ctx.agentDefaultModel`） |
+| `agent-loop/` | デフォルトの agent ドライバー：agent を作成し、ターンとステップを実行する（`ctx.agentLoop`） |
 
-一言で覚えるなら：**core はエージェントが動くための最小の骨格です**——セッション、プロンプト、ツール、agent、モデル、ループ、すべてここにあります。これまでの課で学んだ概念は、コードの中ではこの 7 つのパッケージに落ちているのです。
+一言で覚えるなら：**core はエージェントが動くための最小の骨格です**——セッション、プロンプト、ツール、agent、モデル、ループ、すべてここにあります。パッケージは増えましたが、骨格は変わっていません：増えた分は「セッション」を定義 / データ / ストレージの 3 層に分け、「ツール」をレジストリ + 2 種類の呼び出し方式に分けただけです。
 
 ### 3.2 2 本目のライン：残りの packages はすべて「交換可能な能力ファミリー」（継ぎ目）
 
@@ -71,11 +76,12 @@ core の外には数十のパッケージがあり、それらは**コアフロ�
 | `llm/` | LLM 能力ファミリー：抽象サービス + プロバイダーアダプター |
 | `shell/` | Bash 能力ファミリー：エグゼキュータの seam、ローカル／サンドボックス／PowerShell 実装、モデル向けツール |
 | `terminal/` | 永続 PTY 能力ファミリー：所有者ごとに隔離されたセッション、ローカル実装、`terminal_*` ツール |
-| `code-runtime/` | コード実行能力ファミリー：Service Definition + worker スレッドプロバイダー + Code Mode コンシューマー |
+| `ptc-runtime/` | PTC 実行能力ファミリー：Service Definition + サンドボックス Node プロバイダー + PTC mode コンシューマー |
 | `sandbox/` | プロセス制限の seam：bwrap / Landlock / Seatbelt バックエンド |
 | `fs/` | ファイルシステム：seam、ローカル実装、モデル向けファイルツール、ripgrep 同梱の発見ツール |
 | `lsp/` | LSP セマンティックナビゲーション：seam、汎用 stdio プロバイダー、`lsp` ツール |
 | `skill/` | skill（スキル）：プロバイダーレジストリ、ファイルシステムプロバイダー、カタログとローダー |
+| `connector/` | コネクター：既存の能力（MCP、CLI など）を使ってサードパーティサービスに接続するプラグイン |
 | `web/` | Web 能力：検索・フェッチのプロバイダー実装、モデル向け Web ツール |
 | `subagent/`、`workflow/`、`jobs/`、`goal/`、`schedule/` | 協調とタスク管理（委譲、マルチ agent オーケストレーション、バックグラウンドジョブ、永続的な目標、セッション内スケジューリング） |
 | `session/`、`session-query/` | 永続化されたセッションデータプレーン、セッション検索 |
@@ -93,7 +99,7 @@ core の外には数十のパッケージがあり、それらは**コアフロ�
 
 | パッケージ | 所有するもの | `ctx` キー |
 |---|---|---|
-| `core/session` | 追記専用の `SessionEvent` ログとインメモリストア | `ctx.sessions` |
+| `core/session`、`core/session-store`、`core/session-data` | `SessionEvent` の定義、追記専用のログとインメモリストア、セッションデータの継ぎ目 | `ctx.sessions`、`ctx.sessionData` |
 | `core/system-prompt` | プロンプト断片とツールスキーマの組み立て | `ctx.systemPrompt` |
 | `core/tools` | スコープ付きツールレジストリと保護された実行パイプライン | `ctx.tools` |
 | `core/agent` | `Agent` インターフェース、アクティブレジストリ、`agent/*` イベント | `ctx.agents` |
@@ -115,11 +121,11 @@ core の外には数十のパッケージがあり、それらは**コアフロ�
 | `ctx.subagents` | `subagent/` | 名前付き委譲プロバイダー |
 | `ctx.workflowEngine` | `workflow/` | スクリプト駆動のマルチ agent オーケストレーション |
 | `ctx.compaction` | `compaction/` | いつ履歴を圧縮し、どう要約するか |
-| `ctx.codeRuntime` | `code-runtime/` | モデルが書いたプログラムを実行する（Code Mode のバックエンド） |
+| `ctx.ptcRuntime` | `ptc-runtime/` | モデルが書いたプログラムを実行する（PTC のバックエンド） |
 | `ctx.sessionQuery` | `session-query/` | セッションコーパスの有界読み取りと検索 |
 | `ctx.storage` / `ctx.spillStore` | `storage/` / `spill/` | 非セッションストレージハブ / 超長出力のあふれ |
 
-**第 3 層：`docs/subsystems/` のサブシステムページ。** 現在 40 篇以上あり、1 つの能力につき 1 ページです（`shell.md`、`terminal.md`、`jobs.md`、`code-runtime.md`、`session-query.md`、`spill.md`、`typert.md`……）。中には生成された Cordis API ブロックが付いています——ある能力の完全な型とイベントを読みたければ、直接ここに行きましょう。
+**第 3 層：`docs/subsystems/` のサブシステムページ。** 現在 70 篇以上あり、1 つの能力につき 1 ページです（`shell.md`、`terminal.md`、`jobs.md`、`ptc-runtime.md`、`session-query.md`、`spill.md`、`typert.md`……）。中には生成された Cordis API ブロックが付いています——ある能力の完全な型とイベントを読みたければ、直接ここに行きましょう。
 
 > 💡 **手間を大きく省ける命名規約**：リポジトリには現在、明確な命名契約があります——**単数形の ctx キーは 1 つのエンジン／ランタイム／ポリシー／コントローラーを表し、複数形の ctx キーは 1 つのレジストリを表す**。クラスの役割名とキーの単複数は一致しなければなりません。ですから `ctx.workflowEngine` を見ればそれがエンジン（レジストリではない）だとわかり、`ctx.terminals`、`ctx.agents`、`ctx.jobs` を見れば、それらが多数の名前付きメンバーを管理しているとわかります。同様に、`local` は「同一ホストでの実行そのものが契約の一部」である場合にのみ使われます——だからフェッチ実装は `web-fetch-local` ではなく（プロトコルで区別する）`web-fetch-http` と呼ばれ、LSP プロバイダーは `lsp-local` ではなく（トランスポートで区別する）`lsp-stdio` と呼ばれるのです。
 
@@ -132,23 +138,31 @@ core の外には数十のパッケージがあり、それらは**コアフロ�
 
 ## 4. 図で依存関係を読む：module-graph と graph-atlas
 
-最後の利器は**図**です。ドキュメントには率直にこう書かれています。`docs/` 下のこれらの図は「生成されたディレクトリの上に関係レイヤーを構成する」——パッケージ同士の依存関係を把握するのに、人海戦術でコードを読み漁る必要はなく、図を見ればよいのです（出典：`docs/graph-atlas.zh.md`）。
+最後の利器は**図**です。パッケージ同士、サービス同士の関係を把握するのに、人海戦術でコードを読み漁る必要はなく、図を見ればよいのです。
 
-**`docs/module-graph.md`（モジュール依存グラフ）**：ツールが各パッケージの `peerDependencies`（規範的なランタイム依存シグナル）から自動生成し、`packages/<group>/<pkg>` で階層的にグループ化されています。各エッジ `a --> b` は「パッケージ a はパッケージ b に依存する」を意味します（出典：`docs/module-graph.zh.md`）。開き方に注意：図中のパッケージ名は `@deepseek-ai/dsh-` プレフィックスが除去されています。再生成するには `pnpm run gen-module-graph` を実行します——しかも CI には「鮮度ゲート」があり、図が古いままだとコミットがブロックされます（出典：`packages/README.zh.md` の依存関係節）。
+> ⚠️ **DSH 0.3 での変更**：旧版リポジトリでコミットされていた `docs/module-graph.md` と図索引 `docs/graph-atlas.md` はどちらも削除されました。依存グラフは**オンデマンド生成**に変わり、その他の関係図はスクリプトで生成されゲートで検証される独立したドキュメントとして存在します。以下では 0.3 の実際の状況に沿って説明します。
 
-**`docs/graph-atlas.md`（ドキュメント図索引）**：散在する図を「図譜」にまとめた図の一覧です。モジュール依存グラフ、ツールスキーマカタログとパッケージマッピング（`tool-catalog.md`）、能力 seam とコアサービス（`capability-seams.md`）、アプリケーション構成図、イベント生産者／消費者マトリクス、agent のターンとステップのライフサイクル、ツール実行パイプライン（出典：`docs/graph-atlas.zh.md`）。
+**module-graph（モジュール依存グラフ、オンデマンド生成）**：`pnpm run gen-module-graph` を実行すると peer 依存関係グラフが生成されます。デフォルトではターミナルに出力され、`--out <path>` を渡すとファイルに書き出せます（出典：`packages/README.zh.md` の依存関係節）。グラフは各パッケージの peer 依存から生成されます——peer は消費側が共有インスタンスを提供する必要があることを表し、通常のランタイム dependency や開発時のみの関係は含みません。図は `packages/<group>/<pkg>` の階層でグループ化され、各エッジ `a --> b` は「パッケージ a はパッケージ b に peer 依存する」を意味し、図中のパッケージ名は `@deepseek-ai/dsh-` プレフィックスが除去されています（出典：`scripts/gen-module-graph.ts`）。リポジトリにコミットされなくなったので、「図が古くてブロックされる」ということもなくなりました——最新の依存関係を見たければ、その場で生成すればよいのです。
 
-> 💡 実戦での使い方：`packages/fs` を変更する前に、まず module-graph で誰がそれに依存しているかを見ます——`bash` や `sandbox` がそれを指しているなら、変更の影響範囲がわかります。「agent の 1 ターンは具体的にどのステップを踏むのか」を知りたければ、agent ライフサイクル図を見ます。図譜は「図を探す」ための目次であり、module-graph は「依存を探す」ための図です。
+**リポジトリに用意済みの関係図（旧 graph-atlas 図譜の代わり）**：`pnpm run gen-doc-graphs` で Mermaid 図付きのドキュメントが 3 つ生成され、CI ゲートが `verify-doc-graphs` でそれらが最新かどうかをチェックします（出典：`scripts/gen-doc-graphs.ts`、`scripts/run-gates.ts`）：
+
+- `docs/capability-seams.zh.md`：能力 seam とコアサービス——サービス宣言を所有するパッケージ、既知の実装パッケージ、そのサービスを直接消費するパッケージ；
+- `docs/agent-lifecycle.zh.md`：agent のターンとステップのライフサイクルのシーケンス図；
+- `docs/tool-execution-pipeline.zh.md`：ツール実行パイプライン——ポリシー、フック、サンドボックス、ファイルシステムガード、結果の書き換えがどのステップで実行されるか。
+
+このほか `docs/tool-catalog.zh.md` は `gen-tool-catalog` が生成するツールスキーマカタログです（出典：`docs/tool-catalog.zh.md` ファイル先頭のコメント）。
+
+> 💡 実戦での使い方：`packages/fs` を変更する前に、まず `pnpm run gen-module-graph` で誰がそれに peer 依存しているかを見ます——`shell` や `sandbox` のようなパッケージがそれを指しているなら、変更の影響範囲がわかります。ある `ctx.*` サービスにどんな実装と消費者があるかを知りたければ `capability-seams` を、「agent の 1 ターンは具体的にどのステップを踏むのか」を知りたければ `agent-lifecycle` のシーケンス図を見ます。module-graph は「依存を探す」ための図であり、残りのいくつかは「関係を探す」ための図です。
 
 ---
 
 ## 要点の振り返り
 
 1. **3 つのトップレベルディレクトリ**：`apps/` は入口（cli、web、acp）、`packages/` はすべての能力、`docs/` は説明書。
-2. **`packages/core` はデフォルトフロー**：scope、session、system-prompt、tools、agent、agent-default-model、agent-loop の 7 点セットが、エージェントが動くための最小の骨格。
+2. **`packages/core` はデフォルトフロー**：scope、セッション（session / session-data / session-store）、system-prompt、ツール（tools + ネイティブ / PTC の 2 種類のレジストリ）、agent、agent-default-model、agent-loop が、エージェントが動くための最小の骨格。
 3. **残りの packages はすべて交換可能な能力ファミリー（継ぎ目）**：ナビゲーションの法則 = 探したい能力 → `packages/xxx` の下に対応する名前のパッケージを探す。名前こそが索引。
 4. **表を使ったナビゲーション（3 層）**：`docs/architecture.zh.md` の「コアパッケージ」表は背骨の 7 行。**グループ README こそがパッケージ／ctx キーマッピングの権威**。`docs/subsystems/<能力>.md` が個々の能力の完全な型とイベントを提供。
-5. **図で依存関係を読む**：`module-graph.md` でパッケージの依存関係を見る（ツール生成、CI で鮮度維持）。`graph-atlas.md` はこれらの図の索引。
+5. **図で依存関係を読む**：パッケージ依存グラフは `pnpm run gen-module-graph` でオンデマンド生成（0.3 以降 `module-graph.md` はコミットされず、`graph-atlas.md` 索引も削除）。サービスの関係、agent ライフサイクル、ツールパイプラインは `capability-seams`、`agent-lifecycle`、`tool-execution-pipeline` の 3 つの生成ドキュメントで見る（CI で鮮度を検証）。
 
 > 🚀 次の課からは、この地図を手にいよいよコードに深入りします。`packages/core/agent-loop` から始めて——デフォルトループはいったいどうやって「回り始める」のかを見ていきます。
 
@@ -165,26 +179,26 @@ core の外には数十のパッケージがあり、それらは**コアフロ�
       ],
       answer: 1,
       explanation:
-        "リポジトリルートでは、apps/ は起動できる入口（apps/cli は dsh コマンド、apps/web はブラウザ側、自動化入口の ACP は packages/acp）、packages/ 下の 40 以上のパッケージがすべての能力、docs/ には architecture.zh.md、module-graph.md、graph-atlas.md などの説明書が置かれています。",
+        "リポジトリルートでは、apps/ は起動できる入口（apps/cli は dsh コマンド、apps/web はブラウザ側、自動化入口の ACP は packages/acp）、packages/ 下の数百のパッケージがすべての能力、docs/ には architecture.zh.md、capability-seams.md、tool-catalog.md などの説明書が置かれています（パッケージ依存グラフは pnpm run gen-module-graph でオンデマンド生成）。",
     },
     {
       question: "packages/core について、正しい説明はどれですか？",
       options: [
         "DSH 唯一のパッケージで、他のパッケージはすべて空っぽ",
-        "それは「デフォルトフロー」：scope、session、system-prompt、tools、agent、agent-default-model、agent-loop がエージェントが動くための最小の骨格を構成する",
+        "それは「デフォルトフロー」：scope、セッション、system-prompt、ツール、agent、agent-default-model、agent-loop がエージェントが動くための最小の骨格を構成する",
         "テストケースしか置かれていない",
-        "40 以上すべての能力パッケージを含んでいる",
+        "60 以上すべての能力パッケージを含んでいる",
       ],
       answer: 1,
       explanation:
-        "packages/core/README.zh.md は core を「プロダクト API の背骨」と呼び、デフォルトフローを集約しているとしています：セッションログ（session）、プロンプト組み立て（system-prompt）、ツールレジストリ（tools）、agent 語彙と具体的なループ（agent、agent-loop）など。アーキテクチャドキュメントにも「packages/core はデフォルトフローを集約し、各能力は引き続きプラグインとして存在する」と明記されています。",
+        "packages/core/README.zh.md は core を「プロダクト API の背骨」と呼び、デフォルトフローを集約しているとしています：セッションログ（session、session-data、session-store）、プロンプト組み立て（system-prompt）、ツールレジストリ（tools およびネイティブ / PTC の 2 種類のルートレジストリ）、agent 語彙と具体的なループ（agent、agent-loop）など。アーキテクチャドキュメントにも「packages/core はデフォルトフローを集約し、各能力は引き続きプラグインとして存在する」と明記されています。",
     },
     {
       question: "agent に新しいサンドボックス実装を入れ替えたい場合、DSH のナビゲーション法則ではどこを探すべきですか？",
       options: [
         "packages/sandbox（サンドボックス能力ファミリー）",
         "apps/web（ブラウザ UI）",
-        "docs/module-graph.md を編集する",
+        "pnpm run gen-module-graph で依存グラフを生成してから手で書き換える",
         "ルートディレクトリで pnpm-lock.yaml を編集する",
       ],
       answer: 0,
@@ -201,7 +215,7 @@ core の外には数十のパッケージがあり、それらは**コアフロ�
       ],
       answer: 1,
       explanation:
-        "architecture.zh.md の「コアパッケージ」表は、まさに パッケージ → 所有するもの → ctx キー の 3 列対応表で、背骨の 7 行をカバーしています：ctx.sessions → core/session、ctx.tools → core/tools、ctx.agents → core/agent、ctx.agentLoop → core/agent-loop、ctx.llm → llm/llm など。能力パッケージはこの表にありません——パッケージ索引ドキュメントは「グループ README がパッケージ／ctx キーマッピングを担当する」と明記しているため、ctx.shell、ctx.jobs、ctx.terminals のようなものは packages/<group>/README.zh.md で調べ、さらに細かい型とイベントは docs/subsystems/ を見ます。",
+        "architecture.zh.md の「コアパッケージ」表は、まさに パッケージ → 所有するもの → ctx キー の 3 列対応表で、背骨の 7 行をカバーしています：ctx.sessions → core/session-store、ctx.tools → core/tools、ctx.agents → core/agent、ctx.agentLoop → core/agent-loop、ctx.llm → llm/llm など。能力パッケージはこの表にありません——パッケージ索引ドキュメントは「グループ README がパッケージ／ctx キーマッピングを担当する」と明記しているため、ctx.shell、ctx.jobs、ctx.terminals のようなものは packages/<group>/README.zh.md で調べ、さらに細かい型とイベントは docs/subsystems/ を見ます。",
     },
   ]}
 />

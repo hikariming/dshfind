@@ -8,7 +8,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 0. 準備：DSH をソースから動かせるようにする
 
-この課では、DSH リポジトリをクローンし、「ソースから実行」の手順（リポジトリルートの `README` を参照）を済ませていることを前提とします。念のため確認しましょう：
+この課では、DSH リポジトリ（`github.com/deepseek-ai/deepseek-harness`）をクローンし、「ソースから実行」の手順（リポジトリルートの `README` を参照。Node のバージョン要件は `^24.22.3 || >=26.13.1`）を済ませていることを前提とします。念のため確認しましょう：
 
 ```sh
 pnpm install
@@ -47,13 +47,15 @@ export function apply(ctx: Context) {
 
 ## 2. ステップ 2：設定からそれを指す
 
-`scratch-plugin/cordis.yml` を作成します：
+まずリポジトリのルートで `pwd` を実行して絶対パスを取得し、それから `scratch-plugin/cordis.yml` を作成します（`/absolute/path/to/deepseek-harness` は自分のパスに置き換えてください）：
 
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
+
+> ⚠️ **DSH 0.3 での変更**：`--patch` ファイル内のローカルプラグインのパスは**絶対パスでなければなりません**。patch ファイルは設定を追加するだけで、loader がモジュールパスを解決する際に使う profile ディレクトリは変わらないため、相対パスで書くとモジュールが見つかりません。
 
 この 3 行を分解すると：
 
@@ -61,7 +63,7 @@ export function apply(ctx: Context) {
 |---|---|
 | `insert` | 「既存のプラグインツリーに新しいエントリを差し込む」 |
 | `id` | このインスタンスの安定した識別子。他の設定レイヤーが id を指定してパッチを当てられる |
-| `name` | 何をロードするか——npm パッケージ名、または `cordis.yml` からの相対パスで指定するローカルファイル |
+| `name` | 何をロードするか——npm パッケージ名、またはローカルのプラグインファイルの絶対パス |
 
 ---
 
@@ -173,13 +175,13 @@ export default class MyService extends Service {
 
 ## 7. 普段使いの DSH にインストールする
 
-`--patch` は開発中の素早い試行錯誤に向いています。長く使うなら、profile にインストールしましょう：
+`--patch` は開発中の素早い試行錯誤に向いています。長く使うなら、まずそれを**バンドル**としてパッケージ化する必要があります：ディレクトリに `dsh.bundle` を宣言した `package.json` を追加し、プラグインを**パッケージ名**で参照する `cordis.patch.yml` を用意します（具体的な書き方は第 4 章第 5 課「設定と公開」を参照。出典：`docs/user/develop/basic/publish.zh.md`）。それから profile にインストールします：
 
 ```sh
-dsh plugin --profile web add ./scratch-plugin
+dsh plugin --profile web add ./hello-plugin
 ```
 
-これで `web` profile の依存に追加され、以降は `dsh web` を起動するたびに一緒に読み込まれます。外したいときは：
+このコマンドは profile ディレクトリ内で pnpm に転送され、`web` profile の依存に追加されます。さらにパッケージが `dsh.bundle` を宣言しているため、profile のバンドル一覧にも追記され、以降は `dsh web` を起動するたびに一緒に読み込まれます。（`dsh.bundle` を宣言していないパッケージもインストールはできますが、通常の依存として扱われるだけで、`dsh plugin` は警告を表示し、設定レイヤーは一切有効化されません。）外したいときは：
 
 ```sh
 dsh plugin --profile web remove <package>
@@ -201,14 +203,14 @@ dsh plugin --profile web remove <package>
 
 ## 要点の振り返り
 
-1. **3 ステップ**：`apply` をエクスポートするファイルを書く → `cordis.yml` に `insert` を 1 行追加 → `pnpm dsh web --patch <config path>` で起動。
+1. **3 ステップ**：`apply` をエクスポートするファイルを書く → `cordis.yml` に `insert` を 1 行追加（ローカルパスは絶対パスで書く）→ `pnpm dsh web --patch <config path>` で起動。
 2. **`--patch` はソースを変更しない**：組み立て表に貼った付箋にすぎず、フラグを外せばすべて元に戻ります。
 3. **ツールは `defineTool` で追加する**：`parameters` が自動で検証し、`schema` と `render` は分離され、`execute` が処理を担います。
 4. **`inject` は依存を宣言する**：フレームワークは依存の準備ができてからあなたをロードすることを保証します。
 5. **自分で開いたリソースは `ctx.effect()` でクリーンアップする**：`ctx` に登録したものはフレームワークが面倒を見てくれます。
 6. **3 つの形式**：関数（デフォルト）、オブジェクト、クラス（他のプラグインにサービスを提供するとき）。
 
-> 🚀 もっと深く知りたいですか？ 第 4 章「プラグイン開発実践」では、6 つの課で全体の流れをたどります：ツール作成の応用、サービスの 3 つの役割への分割、イベントの購読、設定と公開、LLM アダプター、そして自己言及的なツールセット。
+> 🚀 もっと深く知りたいですか？ 第 4 章「プラグイン開発実践」では、6 つの課で全体の流れをたどります：ツール作成の応用、サービスの 3 つの役割への分割、イベントの購読、設定と公開、LLM アダプターと自己改装。
 
 <Quiz
   title="セルフチェック · プラグインの作り方"

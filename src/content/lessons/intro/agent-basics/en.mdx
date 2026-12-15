@@ -126,16 +126,20 @@ With a framework (illustrated in DSH/Cordis style):
 
 ```ts
 // Pseudocode: the world with a framework
-ctx.set('weather', weatherApi);      // register a tool (side-effect supply)
+ctx.provide('weather', weatherApi);  // provide the weather service (attached to ctx)
 
-// register a "weather plugin" as a component
-ctx.use({
-  inject: ['weather'],               // declare that I need the weather service
+// mount a "weather plugin" as a component
+ctx.plugin({
+  inject: ['weather', 'tools'],      // declare that I need the weather service and the tool registry
   apply(ctx) {
-    ctx.commands.register('weather <city>', async (city) => {
-      const data = await ctx.weather.query(city);   // use it directly
-      return `☀️ ${city} today: ${data.condition}`;
-    });
+    ctx.tools.register(defineTool({  // register a tool for the model
+      name: 'get_weather',
+      // ...the spec (description, parameters, output) omitted
+      async execute({ city }) {
+        const data = await ctx.weather.query(city);   // use it directly
+        return `☀️ ${city} today: ${data.condition}`;
+      },
+    }));
   },
 });
 ```

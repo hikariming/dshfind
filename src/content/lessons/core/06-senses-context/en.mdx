@@ -38,23 +38,23 @@ The diagram above is DSH's "sense map": the agent in the center (brain + body) i
 
 **A skill is a reusable capability pack**: an "operation manual" written for the agent that teaches it how to complete a certain kind of task — for example, "how to submit a PR following repo conventions," "how to organize a monorepo," "how to write tests for some framework." Here is the official DSH definition of the skill capability family:
 
-> "This family discovers reusable agent instructions and exposes them to the model through provider-agnostic catalogs and loaders."
+> "The skill family lets agents and users discover and load reusable task instructions only when needed. … Different sources produce the same model-visible format."
 > — packages/skill/README.zh.md
 
-In plain words: the skill family is responsible for "finding" reusable instructions and handing them to the model in a way that is **independent of the source**. Skills can come from local files, embedded plugin data, or even remote servers — the registry (`ctx.skills`) only handles discovery, lookup, and loading; it doesn't care where your skills live.
+In plain words: the skill family is responsible for "finding" reusable instructions and handing them to the model in a way that is **independent of the source**. Skills can come from local directories, embedded plugin data, or even remote services — the registry (`ctx.skills`) handles merging, resolving name conflicts, and validation, while providers handle where a skill comes from (source: packages/skill/skill/README.zh.md). Local discovery is done by `dsh-skill-filesystem`, and the model-facing catalog and `skill` tool are provided by `dsh-tool-skill`.
 
 ### 2.2 Progressive Disclosure: Expanded Only When Used
 
 Now here's the problem: a system might have hundreds of skills installed. If the full body of every skill were stuffed into the system prompt, that catalog alone would blow up the context window.
 
-DSH's answer is **progressive disclosure** — this is not our invention; in the capability list of the architecture docs, `ctx.skills` carries the official label "skill provider registry and progressive disclosure":
+DSH's answer is **progressive disclosure** — catalog first, bodies loaded on demand. The registry itself is designed this way too:
 
-> "Definitions still use progressive loading. `get()` requests the body from the winning provider on each call, rather than caching bodies in this registry."
+> "Definitions are never cached — every load asks the provider for the current body."
 > — packages/skill/skill/README.zh.md
 
 This mechanism works in two steps:
 
-1. **Catalog first**: initially the model only sees a "summary" of each skill — a name plus a one-line description, taking up a single line. Like a thick manual sitting on a bookshelf with only its title on the spine;
+1. **Catalog first**: initially the model only sees a "summary" of each skill — a name plus a one-line description (the description length is capped by `catalogDescriptionMaxLength`, default 500), and this session catalog is generated before the first request (source: packages/skill/tool-skill/README.zh.md). Like a thick manual sitting on a bookshelf with only its title on the spine;
 2. **Expand only when used**: the model decides "this task needs a certain skill" and only then loads the full body through the `skill` tool. The body enters the context as a tool result in the form of a `<skill_content>` block, and is gone once used.
 
 **Why does this save tokens?** Because a single task usually only needs one or two skills. Progressive disclosure downgrades "hundreds of manuals" to "a few hundred lines of catalog + one or two on-demand expanded bodies," without wasting a single word of the rest.
@@ -71,43 +71,45 @@ In Chapter 1, "First Look at DSH," we explained that "capability is a seam": a r
 
 When an agent wants to look something up, it relies on the web capability family:
 
-> "This family provides provider-agnostic web search and fetch operations, along with model-facing tools that consume them."
+> "The `web/` packages let the model search the public web and fetch HTTP(S) pages through the `web_search` and `web_fetch` tools. A deployment can choose DeepSeek for search and fetch pages via anonymous HTTP(S) or DeepSeek, or mount other provider plugins… When providers change, the model still gets consistent tool behavior, cancellation, and error reporting."
 > — packages/web/README.zh.md
 
-- **Search**: it can hook into Exa, Perplexity, or DeepSeek's native search — a choice among multiple providers;
-- **Fetch**: the local `web-fetch-http` fetches public HTTP and HTTPS resources and brings back the page body.
+- **Search**: the search provider shipped with 0.3 is DeepSeek (`web-search-deepseek`, `web-deepseek-api`), and other provider plugins can also be mounted;
+- **Fetch**: the local `web-fetch-http` fetches public HTTP and HTTPS resources anonymously, or fetching can go through DeepSeek.
 
-The model only knows two tools: `web_search` (search) and `web_fetch` (fetch a URL). Want Exa today, Perplexity tomorrow? Just change the config — the contract on the model side doesn't change a single word. Search and fetch even deliberately share one seam (`ctx.web`), because "how this harness accesses the web" is the same configuration question anyway.
+The model only knows two tools: `web_search` (search) and `web_fetch` (fetch a URL). Want a different search provider? Mount another provider plugin and change the config — the contract on the model side doesn't change a single word. Search and fetch even deliberately share one seam (`ctx.web`), because "how this harness accesses the web" is the same configuration question anyway.
 
 ### 3.2 LSP: Giving the Agent a "Microscope"
 
 grep is text matching; LSP is **code semantics**. When an agent wants to "understand" code rather than "match" a string, it calls the lsp capability family:
 
-> "This seam exposes exactly four semantic operations: `goToDefinition`, `findReferences`, `goToImplementation`, and `hover`, with no general-purpose JSON-RPC escape hatch; therefore, replacing the provider does not change how the model asks for navigation."
-> — packages/lsp/README.zh.md
+> "The union of four operations is closed — adding an operation is a compile-time-enforced change across the seam, providers, and tools. There is no JSON-RPC escape hatch…"
+> — packages/lsp/lsp/README.zh.md
+
+The four operations are `goToDefinition`, `findReferences`, `goToImplementation`, and `hover`; queries select a configured provider by file extension and return normalized results, so swapping the backend doesn't change navigation requests or the model-visible responses.
 
 Translated into IDE-user terms, the four operations are: **go to definition** (F12), **find references** (right-click → Find All References), **go to implementation**, and **hover to view docs**. Note two details:
 
 - **Exactly four**: no messy general-purpose protocol escape hatch — the navigation capabilities the model can request are closed and predictable;
-- **Provider freely swappable**: which language server runs underneath (TypeScript, Python, …) is handled by `lsp-stdio`; the model always asks its way around with the same four operations.
+- **Provider freely swappable**: which language server runs underneath (TypeScript, Python, …) is handled by `lsp-stdio`, which maps file extensions to local stdio language server commands; the model always asks its way around through `tool-lsp` with the same four operations. Note that DSH itself doesn't ship any language servers — deployments must provide and configure them (source: packages/lsp/README.zh.md).
 
 ### 3.3 Workspace: Letting the Agent Know Where It Is
 
 "Which project am I in? Who does this session belong to?" — questions like these are answered by the workspace family:
 
-> "This family owns a persistent workspace: a user directory with a title and ordered session memberships."
+> "The workspace family lets host products persist a named, ordered list of projects and group each project's sessions by directory."
 > — packages/workspace/README.zh.md
 
-A workspace is a **persistent** user directory: it has a title and knows which sessions hang under it. When an agent opens a session, it knows which workspace it's working in; paths and project context are organized along this line. Multiple sessions can belong to the same workspace, like several workbenches hanging under one project.
+A workspace is a **persistent** project record: it has a name and groups sessions by directory. Multiple sessions can belong to the same workspace, like several workbenches hanging under one project; removing a session from a project, or removing the project, deletes neither the folder nor the session history. Note that workspaces face the **host product and user interface** — they expose no tools, prompts, or session events to the model; the model "knows which directory it's in" thanks to context plugins like `working-directory-context` in Section 4.1 below.
 
 ### 3.4 Summary: Senses Are All Sockets
 
 | Sense | Seam | Fixed vocabulary the model sees | Swappable providers |
 |---|---|---|---|
-| Search | `ctx.web` | `web_search` | Exa / Perplexity / DeepSeek native |
-| Fetch | `ctx.web` | `web_fetch` | Local fetch |
+| Search | `ctx.web` | `web_search` | DeepSeek search / other provider plugins |
+| Fetch | `ctx.web` | `web_fetch` | Local HTTP(S) fetch / DeepSeek |
 | Code semantics | `ctx.lsp` | Four semantic operations | Various language servers |
-| Workspace | `ctx.workspaceRegistry` | workspace entity | Storage backends |
+| Workspace | `ctx.workspaceRegistry` | Not model-facing (used by the host and UI) | Persistent storage backends |
 
 Swap any sense and the model can't tell — that is exactly the point of a seam.
 
@@ -119,10 +121,10 @@ Swap any sense and the model can't tell — that is exactly the point of a seam.
 
 Before "lightening the load," let's look at the other half of "sensing": **context extension**. Some context shouldn't be fetched by tools; it should be added directly into every request — for example, "what time it is now," "which workspace you're working in," "a summary of another session." DSH implements this with the context family:
 
-> "Product plugins that add context to model-facing requests without defining tools."
+> "The context group provides plugins that add model-visible context to every request without defining any tools."
 > — packages/context/README.zh.md
 
-Translation: **no tools are defined** — the agent doesn't need to call anything specially; this information automatically appears in the request. Typical members: `agent-instructions` (workspace instructions, shipped with the default bundle), `time-context` (current time and elapsed time), `session-reference` (bounded snapshots of other sessions). Extension "adds" to the context; compaction "lightens" it — together they keep long sessions both complete and under the limit.
+Translation: **no tools are defined** — the agent doesn't need to call anything specially; this information automatically appears in the request. Typical members: `agent-instructions` (workspace instruction files), `working-directory-context` (the model's working directory), `time-context` (current time), `session-reference` (bounded snapshots of other sessions). Of these, only `agent-instructions` and `working-directory-context` are mounted by default with `dsh-base`; the rest must be enabled explicitly. Injected content enters the session history as user-role messages, so it too is replayable and compactable. Extension "adds" to the context; compaction "lightens" it — together they keep long sessions both complete and under the limit.
 
 ### 4.2 Why Does Context "Fill Up"?
 
@@ -135,17 +137,19 @@ A model's context window is finite (say, a few hundred thousand tokens), and eve
 
 The official definition of compaction is restrained:
 
-> "Determines whether the history is too large, and summarizes the earlier range into a single surface node, without prescribing how to implement it."
+> "`dsh-compaction` lets long-running sessions compact earlier history into a single summary message, keep the recent conversation unchanged, and continue as if the summary had always been there… It performs no compaction itself."
 > — packages/compaction/compaction/README.zh.md
 
 How does it manage to "keep the key points"? The secret is three layers:
 
-1. **Prune**: first shrink oversized tool results — for example, if a command outputs 100,000 lines, trim it down to the essentials;
+1. **Prune**: first shrink oversized tool results — for example, if a command outputs 100,000 lines, prune it (handled by the optional `compaction-tool-result-pruner`);
 2. **Summarize**: then have the model condense an earlier stretch of the conversation into one paragraph, replacing the original text with a "summary checkpoint";
 3. **Keep the tail**: recent conversation stays untouched, word for word.
 
-> "The backend trades one summary for multiple previously-retained history tokens while keeping the recent tail unchanged."
-> — packages/compaction/compaction/README.zh.md
+> "The oldest balanced range is replaced with a single summary message, and the recent tail stays verbatim; the conversation continues from the summary."
+> — packages/compaction/compaction-basic/README.zh.md
+
+By default, the budget for recent history kept verbatim is 16% of `W − O` (`W` is the context window, `O` is the request output cap).
 
 **Most importantly: the original events are not deleted** — they remain fully intact in the session log; they just no longer enter the model's messages. In other words, compaction changes the model's "working memory," not the system's "complete record," and replay stays deterministic.
 
@@ -155,10 +159,10 @@ How does it manage to "keep the key points"? The secret is three layers:
 
 When a request is truly rejected with "context full," DSH doesn't give up, and it doesn't retry blindly — it follows a normalized recovery flow:
 
-> "`dsh-compaction-basic` handles pressure via `agent/pre-step` before deriving a request, while `agent/request-error` is used only for canonical context overflow. Once either trigger condition is met, the system first performs optional tool-result pruning, then selects a summary."
+> "`dsh-compaction-basic` handles pressure via `agent/pre-step` before deriving a request, while `agent/request-error` is used only for canonical context overflow. Once either trigger condition is met, the system first performs optional tool-result pruning, then selects a summary. Recovery happens within the still-open step, and retries only when pruning or summary generation advances the surface replacement generation; otherwise the original request error stands."
 > — docs/agent-lifecycle.zh.md
 
-The complete flow is: **overflow → prune → summarize → retry**. Note the discipline in the last step: only when pruning or summarizing has **truly advanced the surface** (produced an actual compaction) does the system start a brand-new retry round; if the compaction didn't land, the original error is preserved instead of retrying in an infinite loop.
+The complete flow is: **overflow → prune → summarize → retry**. Note the discipline in the last step: the retry happens **within the same still-open step**, and only when pruning or summarizing has **truly advanced the surface** (produced an actual compaction); if the compaction didn't land, the original error is preserved instead of retrying in an infinite loop.
 
 Also, compaction itself is a seam (`ctx.compaction`): automatic pressure checks, overflow recovery, and the manual `/compact` command all share the same service, and the backend (`compaction-basic`) can be swapped as a whole. By now you should have noticed — **even "managing memory" is a replaceable plugin in DSH**.
 
@@ -170,11 +174,11 @@ This lesson packed in a lot; these five sentences are all you need to remember:
 
 1. **An agent can't just act** — besides tools, it needs five kinds of senses: skill, search, code semantics, workspace, and context.
 2. **Skill is a capability pack with progressive disclosure** — the registry shows the model only catalog summaries; the model "expands the full body only when used"; this is the key to saving tokens.
-3. **Sensing is all seams** — web search/fetch, the four LSP semantic operations, and the workspace path all keep a fixed model vocabulary with swappable providers.
+3. **Sensing is all seams** — web search/fetch, the four LSP semantic operations, and workspace project records all keep a fixed vocabulary with swappable providers.
 4. **Context fills up, and compaction keeps the key points** — pressure triggers proactive compaction; overflow goes prune → summarize → retry; the summary replaces the model's "working memory," while the original log stays untouched.
 5. **Memory management is also a plugin** — context extension and compaction backends are both replaceable seams; the "everything is a plugin" philosophy runs through the sensing layer.
 
-> 🚀 Next lesson (Lesson 6) we'll talk about "Goals, Planning, and Collaboration" — how an agent with all its senses goes from "fighting alone" to "coordinating as an army."
+> 🚀 Next lesson (Lesson 7) we'll talk about "Goals, Planning, and Collaboration" — how an agent with all its senses goes from "fighting alone" to "coordinating as an army."
 
 <Quiz
   title="Self-Test · Sensing the World"
@@ -201,7 +205,7 @@ This lesson packed in a lot; these five sentences are all you need to remember:
       ],
       answer: 2,
       explanation:
-        "The four semantic operations are goToDefinition, findReferences, goToImplementation, and hover, with no general-purpose JSON-RPC escape hatch. web_fetch is a tool of the web seam (`ctx.web`), not an LSP operation. The \"exactly four\" design keeps the navigation capabilities the model can request closed and predictable, and swapping language servers doesn't change the contract on the model side.",
+        "The four semantic operations are goToDefinition, findReferences, goToImplementation, and hover; this union is closed, with no JSON-RPC escape hatch (source: packages/lsp/lsp/README.zh.md). web_fetch is a tool of the web seam (`ctx.web`), not an LSP operation. The \"exactly four\" design keeps the navigation capabilities the model can request closed and predictable, and swapping language servers doesn't change the contract on the model side.",
     },
     {
       question: "Regarding context compaction, which statement is correct?",
@@ -213,19 +217,19 @@ This lesson packed in a lot; these five sentences are all you need to remember:
       ],
       answer: 1,
       explanation:
-        "A successful compaction replaces the earlier surface range with a \"summary checkpoint\": the model sees the summary, while the original events remain fully intact in the session log, keeping replay deterministic — compaction changes the model's \"working memory,\" not the system's \"complete record.\" The recent tail stays unchanged; triggers include both automatic (pressure / overflow) and the manual `/compact` command.",
+        "A successful compaction replaces the oldest balanced range with a single summary message: the model sees the summary, while the original events remain fully intact in the session log, keeping replay deterministic — compaction changes the model's \"working memory,\" not the system's \"complete record.\" The recent tail stays unchanged; triggers include both automatic (pressure / overflow) and the manual `/compact` command.",
     },
     {
       question: "When a model request is rejected for exceeding the context window (context-overflow), what is DSH's recovery flow?",
       options: [
         "Give up on the task outright and return the error to the user as-is",
         "Enlarge the context window, then retry the same request as-is",
-        "First prune oversized tool results, then summarize the earlier range; only start a brand-new retry round if compaction truly advanced the surface",
+        "First prune oversized tool results, then summarize the earlier range; only retry within the still-open step if compaction truly advanced the surface",
         "Clear the entire session history and start from scratch",
       ],
       answer: 2,
       explanation:
-        "Canonical overflow recovery follows \"prune → summarize → retry\": first confirm at `agent/request-error` that it's a canonical overflow, then perform optional tool-result pruning, then summarize the earlier range; only when pruning or summarizing truly advanced the surface (the surface replacement generation moved forward) does it start a brand-new retry round; otherwise the original error is preserved — so the session neither loses history for nothing nor loops retrying when compaction is impossible.",
+        "Canonical overflow recovery follows \"prune → summarize → retry\": first confirm at `agent/request-error` that it's a canonical overflow, then perform optional tool-result pruning, then summarize the earlier range; only when pruning or summarizing truly advanced the surface (the surface replacement generation moved forward) does it retry within the still-open step; otherwise the original error is preserved — so the session neither loses history for nothing nor loops retrying when compaction is impossible.",
     },
   ]}
 />

@@ -1,6 +1,6 @@
 # DSH 是什么？
 
-> **一句话版**：DSH（**DeepSeek Harness**）是一个基于 **Cordis** 构建的开源 coding agent（编程智能体）——它不仅是一个"给智能体干活的环境"，更是一整套以**一切皆插件、运行可重建**为核心思想的智能体操作系统。
+> **一句话版**：DSH（**DeepSeek Harness**）是一个基于 **Cordis** 构建的开源 agent harness（智能体框架），能直接当 coding agent（编程智能体）用——它不仅是一个"给智能体干活的环境"，更是一整套以**一切皆插件、运行可重建**为核心思想的智能体操作系统。
 
 import { DshLayers } from "@/components/diagrams/dsh-layers";
 import { Quiz } from "@/components/quiz";
@@ -13,8 +13,8 @@ import { Quiz } from "@/components/quiz";
 
 | 层 | 是什么 | 类比 |
 |---|---|---|
-| **SDK（底座）** | DeepSeek Harness SDK：一套用 Cordis 写成的框架，模型、工具、策略、存储、界面全是可组合插件 | 操作系统的内核 |
-| **dsh（工具）** | 基于 SDK 的命令行工具：`dsh web` 开 Web UI、`dsh --profile headless "任务"` 跑任务 | 装好系统的电脑 |
+| **SDK（底座）** | DeepSeek Harness 仓库（`github.com/deepseek-ai/deepseek-harness`）里那套用 Cordis 写成的框架（`packages/` 下的 `@deepseek-ai/dsh-*` 包），模型、工具、策略、存储、界面全是可组合插件 | 操作系统的内核 |
+| **dsh（工具）** | 基于 SDK 的启动器与应用：`dsh web` 开 Web UI、`dsh --profile headless "任务"` 跑任务，还有 Desktop 桌面应用 | 装好系统的电脑 |
 | **生态（内容）** | skills（技能）、插件、profile 组合包、社区 | 电脑里的应用商店 |
 
 我们平时说"DSH"，通常指第二层——那个跑在你自己电脑上的智能体工具。但你**正在用的这个网站（dshfind）所在的 Harness 环境**，就是运行在 DSH 之上的。
@@ -37,9 +37,11 @@ import { Quiz } from "@/components/quiz";
 
 ## 3. 核心思想一：一切皆插件
 
-这是 DSH 的**第一性原理**。它写在架构文档的第一行：
+这是 DSH 的**第一性原理**。仓库 README 开篇就说它「构建于**一切皆插件**的架构之上」，架构文档（`docs/architecture.zh.md`）说得更具体：
 
-> **一切皆插件，循环也不例外。**
+> 产品的每一部分都是插件，包括模型适配器、工具注册表、会话日志，以及 agent loop（智能体循环）本身，因此每个都可以从配置替换。
+
+一句话概括：**一切皆插件，循环也不例外。**
 
 "循环"指的是 **agent loop（智能体循环）**——也就是"感知 → 思考 → 行动"那个主循环。传统框架把主循环写死，你要扩展只能改源码（fork）。DSH 连主循环本身都是一个插件：
 
@@ -61,7 +63,11 @@ import { Quiz } from "@/components/quiz";
 
 智能体跑一天，会做几百次操作。怎么保证"一切都有据可查、随时能重来"？DSH 的答案是**事件溯源**：
 
-> **凡是模型能看到的东西，都会记录在权威会话日志里；持久化、恢复、fork、回放、遥测、界面，全部从同一份事件流派生。**
+> **模型可见即已记录。** 每个模型请求都必须能从日志重建。
+>
+> fork、恢复、transcript（文本记录）、遥测与持久化都从这些持久 settlement 派生。
+>
+> —— `docs/architecture.zh.md`「会话日志」
 
 也就是说：
 
@@ -107,12 +113,14 @@ DSH 里几乎一切都是接缝：
 
 ## 6. 核心思想四：自指修改（智能体可以改自己）
 
-DSH 有一个相当"科幻"但真实存在的功能：**自指 Cordis 工具**（需显式启用）。
+DSH 有一个相当"科幻"但真实存在的功能：**智能体可以改装自己**。
 
-启用后，智能体可以：
+在 DSH 0.3 里，这由两个工具配合完成：
 
-- **检查自身的实时运行时**（现在装了哪些插件、注册了哪些服务）
-- **在运行中挂载或卸载插件**（给自己装上新工具，或者拆掉旧的）
+- **检查自身的实时运行时**——只读工具 `cordis_inspect`（现在装了哪些插件、注册了哪些服务、当前 DSH 版本）
+- **给自己安装、启停插件**——`plugin_manager` 工具（Plugin Manager），每次操作都需要 `danger-full-access` 权限模式或你对这次调用的批准
+
+> ⚠️ **DSH 0.3 的变化**：早期那套能直接在运行中挂载 / 卸载插件的自指工具（`cordis_mount` / `cordis_unmount`）已移除，只保留只读的 `cordis_inspect`；持久的改动统一走 `plugin_manager`（来源：`packages/extensions/tool-cordis/README.zh.md`、`packages/boot/plugin-manager/README.zh.md`）。
 
 这就是"自演化智能体"的雏形：**运行中的系统修改自己**。而这件事之所以安全（而不是自毁），正是因为底层有 Cordis 的"时空可组合性"保证——**装上能拆下，拆下不留痕**。
 
@@ -135,19 +143,21 @@ DSH 开箱即用的能力（来自官方文档），你可以把它当"一个智
 | 配置 | 设置、凭据（credentials，绝不内联进配置） |
 | 会话 | 可持久化、可恢复、可 fork、可查询的会话 |
 | 感知 | LSP（代码语义）、Web 访问 |
+| 连接 | MCP 服务器、Connectors（把飞书、钉钉、Notion 等第三方服务接入对话的应用插件） |
 | 上下文 | 上下文压缩（context compaction） |
 | 观测 | 遥测 |
 
 ---
 
-## 8. 怎么用 DSH？（四种姿势）
+## 8. 怎么用 DSH？（五种姿势）
 
 | 姿势 | 命令/方式 | 场景 |
 |---|---|---|
-| Web UI | `dsh web` | 图形界面，含 Plan Mode（计划模式） |
+| Web UI | `dsh web`（或 `npx @deepseek-ai/dsh web`） | 图形界面，含 Plan Mode（计划模式）；API Key 在 **设置 → 模型** 里填 |
+| 桌面应用 | DSH Desktop（Electron） | 自带精确匹配的运行时和独立的 `desktop` profile，开箱即用 |
 | 命令行 | `dsh --profile headless "总结这个工作区"` | 跑一次任务，输出答案后退出 |
-| 配置组合 | `dsh --profile tui` | 用 profile（插件组合包）定制启动 |
-| 编程接入 | Python SDK / ACP / JSON-RPC | 把 DSH 嵌进你自己的程序 |
+| 配置组合 | `dsh --profile <name>`（例如装好 turtle-ui 后的 `dsh --profile tui`） | 用 profile（插件组合包）定制启动 |
+| 编程接入 | TypeScript / Python SDK、ACP、JSON-RPC | 把 DSH 嵌进你自己的程序 |
 
 ---
 
@@ -159,7 +169,7 @@ DSH 开箱即用的能力（来自官方文档），你可以把它当"一个智
 2. **一切皆插件**——模型、工具、策略、存储、UI 甚至主循环都是插件，扩展不用 fork
 3. **运行可重建**——一切模型可见的内容都记入权威事件日志，可恢复、可回放、可 fork
 4. **能力即接缝**——任何能力都能单独替换，换模型、换执行器都像换插座
-5. **自指修改**——智能体可以检查并修改自己的运行时，而这依赖 Cordis 的"装上能拆下"保证
+5. **自指修改**——智能体可以检查自己的运行时（`cordis_inspect`），并经你批准给自己装卸插件（`plugin_manager`），而这依赖 Cordis 的"装上能拆下"保证
 
 > 🚀 下一节我们聊"智能体框架的基本思想"——先搞清楚智能体自己是怎么思考、怎么动手的，再回头看 DSH 为什么这么设计。
 
@@ -176,7 +186,7 @@ DSH 开箱即用的能力（来自官方文档），你可以把它当"一个智
       ],
       answer: 1,
       explanation:
-        "DSH 是三层叠在一起的东西：SDK（底座，用 Cordis 写的框架）、dsh 工具（CLI/Web UI）、生态（skills、插件、profile）。",
+        "DSH 是三层叠在一起的东西：SDK（底座，用 Cordis 写的框架）、dsh 工具（CLI / Web UI / Desktop）、生态（skills、插件、profile）。",
     },
     {
       question: "「一切皆插件，循环也不例外」中的「循环」指的是什么？",
@@ -200,7 +210,7 @@ DSH 开箱即用的能力（来自官方文档），你可以把它当"一个智
       ],
       answer: 1,
       explanation:
-        "凡是模型可见的内容都记录在权威会话日志里（模型可见 ⟺ 已记录）；持久化、恢复、fork、回放、UI 全部从这一份事件流派生。",
+        "架构文档的原则是「模型可见即已记录」：每个模型请求都必须能从会话日志重建；fork、恢复、transcript、遥测与持久化都从日志派生。",
     },
     {
       question: "一个「能力接缝（seam）」由哪三种角色组成？",

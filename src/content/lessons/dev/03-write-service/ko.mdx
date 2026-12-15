@@ -49,9 +49,9 @@ Cordis 입문 튜토리얼은 더 직설적으로 말합니다(출처: `docs/cor
 공식 튜토리얼의 「서비스 작성하기」 완전한 시연——greeter 서비스(출처: `docs/cordis-tutorial/03-services.zh.md`):
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
-declare module 'cordis' {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     greeter: GreeterService
   }
@@ -82,11 +82,11 @@ export function apply(ctx: Context) {
 
 1. 서비스의 이름이 무엇인가——`greeter`(`super(ctx, 'greeter')` 안의 그 이름).
 2. 어떤 공개 메서드를 제공하는가——`greet(who: string)`.
-3. 소비자가 받는 타입은 무엇인가——`declare module 'cordis'`가 `greeter`를 `Context` 인터페이스에 추가하여, 이후 `ctx.greeter`에 타입이 생깁니다.
+3. 소비자가 받는 타입은 무엇인가——`declare module '@deepseek-ai/cordis'`가 `greeter`를 `Context` 인터페이스에 추가하여, 이후 `ctx.greeter`에 타입이 생깁니다.
 
 Definition은 「계약」만 정할 뿐 어떤 일도 하지 않습니다. 공식 튜토리얼의 원문(출처: `docs/cordis-tutorial/03-services.zh.md`):
 
-> 컴파일 시: `declare module 'cordis'` 블록은 TypeScript 선언 병합을 사용하여 `greeter`를 `Context` 인터페이스에 추가함으로써, `ctx.greeter`가 어디서든 타입 검사를 통과하게 합니다. 코드를 생성하지 않습니다. 이 선언이 없어도 서비스는 런타임에 동작하지만, 소비자는 타입 안전성을 잃습니다.
+> 컴파일 시: `declare module '@deepseek-ai/cordis'` 블록은 TypeScript 선언 병합을 사용하여 `greeter`를 `Context` 인터페이스에 추가함으로써, `ctx.greeter`가 어디서든 타입 검사를 통과하게 합니다. 코드를 생성하지 않습니다. 이 선언이 없어도 서비스는 런타임에 동작하지만, 소비자는 타입 안전성을 잃습니다.
 
 ### 2.2 Service Provider: 구현——누가 일하는가
 
@@ -99,7 +99,7 @@ Definition은 「계약」만 정할 뿐 어떤 일도 하지 않습니다. 공�
 소비자는 제공자를 전혀 import하지 않고, 단 두 줄만 작성합니다(출처: `docs/cordis-tutorial/03-services.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'consumer'
 export const inject = ['greeter']
@@ -186,15 +186,13 @@ export function apply(ctx: Context) {
 
 이것이 「심(seam)」입니다: **정의와 구현 사이의 그 틈이 바로 교체가 일어나는 곳입니다**. 능력 목록 문서의 원문(출처: `docs/capability-seams.zh.md`):
 
-> 서비스는 코어 백본 서비스가 될 수도 있고, 교체 가능한 능력 seam이 될 수도 있으며, 조합 패키지/조합 포인트가 될 수도 있습니다.
+> 서비스는 코어 백본 서비스, 교체 가능한 능력 seam, 조합 패키지/조합 포인트, 또는 독립 서비스가 될 수 있습니다.
 
-저장소 실전 매뉴얼의 패키지 조직에 대한 조언(출처: `docs/cookbook/adding-a-package.md`, 원문은 영어이며 여기에 번역):
+저장소 실전 매뉴얼의 패키지 조직에 대한 조언(출처: `docs/cookbook/adding-a-package.zh.md`):
 
-> 교체 가능한 능력에 대해서는, Service Definition/Service provider/Consumer 역할이 독립적으로 발전해야 할 때 이들을 서로 다른 패키지로 분리하세요——bash 트리오가 템플릿입니다.
+> 교체 가능한 능력에 대해서는, Service Definition/Service Provider/Consumer 역할이 독립적으로 발전해야 할 때 이들을 서로 다른 패키지로 분리하세요(……shell 트리오가 템플릿입니다). 단일 용도의 플러그인은 하나의 패키지로 유지합니다.
 
-(영어 원문: For a swappable capability, separate Service Definition / Service provider / Consumer roles into packages when they evolve independently … the bash trio is the template.)
-
-프로덕션 저장소에서 `bash` 패밀리는 이 템플릿의 살아 있는 표본입니다(출처: `docs/capability-seams.zh.md`):
+프로덕션 저장소에서 `shell` 패밀리(bash 실행기 일체)는 이 템플릿의 살아 있는 표본입니다(출처: `docs/capability-seams.zh.md`):
 
 | 역할 | 패키지 | 책임 |
 |---|---|---|
@@ -223,10 +221,10 @@ export function apply(ctx: Context) {
 ## 핵심 요점 복습
 
 - **서비스는 한 플러그인이 다른 플러그인에게 공개하는 능력**: `ctx`에 마운트된 이름 있는 능력(`tools`, `llm`, `agents`는 모두 서비스). 소비자는 이름만 지정할 뿐 제공자를 import하지 않습니다.
-- **세 역할**: Service Definition(능력 계약: 이름, 메서드 시그니처, `declare module 'cordis'` 타입 선언), Service Provider(구현: `Service` 서브클래스 + `super(ctx, 'greeter')` 등록 + `ctx.plugin(...)` 마운트), Consumer(사용자: `export const inject = ['greeter']`, `apply`에서 `ctx.greeter`를 직접 사용).
+- **세 역할**: Service Definition(능력 계약: 이름, 메서드 시그니처, `declare module '@deepseek-ai/cordis'` 타입 선언), Service Provider(구현: `Service` 서브클래스 + `super(ctx, 'greeter')` 등록 + `ctx.plugin(...)` 마운트), Consumer(사용자: `export const inject = ['greeter']`, `apply`에서 `ctx.greeter`를 직접 사용).
 - **ctx에 등록하는 실제 작성법**: 저수준은 `ctx.provide(name, value)`(제공, 취소 함수 반환), `ctx.get(name)`(이름으로 가져오기, null 가능), `ctx.set(name, value)`(이미 제공된 값 덮어쓰기). `super(ctx, name)`은 `provide`의 래퍼입니다.
 - **필수 의존과 선택 의존**: `inject`는 필수를 선언(준비되지 않으면 PENDING 대기). inject를 걸러뛰고 `ctx.get()`으로 선택 의존을 탐지. 서비스가 사라지면 자동으로 dispose, 다시 나타나면 자동으로 재로드.
-- **세 역할 분리 = 교체 가능한 seam**: 제공자 교체(`storage-json`을 `storage-sqlite`로, `bash-local`을 `bash-sandbox`로)가 어떤 소비자에게도 영향을 주지 않습니다. 저장소는 「Definition/Provider/Consumer를 독립 패키지로」 조직하며, bash 트리오가 템플릿입니다.
+- **세 역할 분리 = 교체 가능한 seam**: 제공자 교체(`storage-json`을 `storage-sqlite`로, `bash-local`을 `bash-sandbox`로)가 어떤 소비자에게도 영향을 주지 않습니다. 저장소는 「Definition/Provider/Consumer를 독립 패키지로」 조직하며, shell 트리오가 템플릿입니다.
 - **본질은 코이펙트**: 소비자의 「의존 선언」이 바로 2장 3.2의 코이펙트입니다——시스템이 자동으로 주입하고, 의존이 갖춰지면 자동으로 활성화. 제공자의 「서비스 등록」은 롤백 가능한 이펙트입니다——언로드하면 원상복구. 서비스 = 계약 + 이펙트 + 코이펙트.
 
 > 🚀 서비스는 플러그인들이 「이름을 사이에 두고 협력」하게 합니다. 그렇다면 플러그인들이 「이벤트를 사이에 두고 협력」하게 하려면 어떻게 할까요? 다음은 4과 「이벤트 리스닝: 플러그인 간 느슨한 결합 통신」——`ctx.on`으로 보내면 서비스를 공유할 필요조차 없습니다.
@@ -244,7 +242,7 @@ export function apply(ctx: Context) {
       ],
       answer: 0,
       explanation:
-        "세 역할은 이렇습니다: Service Definition은 능력이 어떤 모습인지 정의합니다(이름, 공개 메서드, `declare module 'cordis'` 타입 선언). Service Provider가 실제로 일합니다(`Service` 서브클래스가 메서드를 구현하고, `super(ctx, name)`으로 등록하며, `ctx.plugin(...)`으로 마운트). Consumer는 필요한 것만 선언합니다(`inject`에 서비스 이름을 나열하고, `apply`에서 `ctx.greeter`를 직접 사용). 셋은 계약을 사이에 두고만 협력하며, 누구도 다른 쪽의 구현을 import하지 않습니다.",
+        "세 역할은 이렇습니다: Service Definition은 능력이 어떤 모습인지 정의합니다(이름, 공개 메서드, `declare module '@deepseek-ai/cordis'` 타입 선언). Service Provider가 실제로 일합니다(`Service` 서브클래스가 메서드를 구현하고, `super(ctx, name)`으로 등록하며, `ctx.plugin(...)`으로 마운트). Consumer는 필요한 것만 선언합니다(`inject`에 서비스 이름을 나열하고, `apply`에서 `ctx.greeter`를 직접 사용). 셋은 계약을 사이에 두고만 협력하며, 누구도 다른 쪽의 구현을 import하지 않습니다.",
     },
     {
       question: "왜 세 역할 분리가 능력을 「교체 가능」하게 만드는가?",

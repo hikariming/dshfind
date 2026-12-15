@@ -35,8 +35,8 @@ D くんはすぐに 3 つの問題に気づきました。
 Cordis の約束事はこうです。プラグインから `Config` 型をエクスポートし、さらに同名の Schemastery スキーマを用意します——**デフォルト値はスキーマに直接書きます**（出典：`docs/user/develop/basic/config.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
-import Schema from 'schemastery'
+import type { Context } from '@deepseek-ai/cordis'
+import Schema from '@deepseek-ai/schemastery'
 
 export const name = 'my-plugin'
 
@@ -102,7 +102,7 @@ export function apply(ctx: Context, config: Config) {
 プラグインが設定可能になりました。他の人にインストールしてもらうには？　まず 2 つの概念を区別しましょう（出典：`docs/user/develop/basic/publish.zh.md`）：
 
 - **バンドル（bundle）**：設定レイヤーを同梱した npm パッケージ。マニフェストは `dsh.bundle` を宣言し、「このパッケージは何を提供するか？」に答えます——プラグイン行を挿入または上書きする patch ファイル 1 枚です。
-- **profile**：`$DSH_HOME/profiles/name` 配下にある、起動可能な組み立てを記述するディレクトリ。マニフェストは `dsh.profile` を宣言し、「この構成はどのバンドルをどんな順序で組み合わせたものか？」に答えます。
+- **profile**：`$DSH_HOME/profiles/<name>` 配下にある、起動可能な組み立てを記述するディレクトリ。マニフェストは `dsh.profile` を宣言し、「この構成はどのバンドルをどんな順序で組み合わせたものか？」に答えます。
 
 1 文で覚えてください。**バンドルはあなたが書いて配布するもの、profile はユーザーが起動するもの。両方を兼ねるものは存在しません。**
 
@@ -137,6 +137,20 @@ patch ファイルの形は、以前書いた `--patch` overlay と同じです�
     - id: hello
       name: dsh-hello-plugin
 ```
+
+### 対応する DSH バージョンを宣言する：engines.dsh
+
+もう 1 つ、DSH 0.3 から非常に重要になったフィールドがあります。`engines.dsh` に SemVer 範囲を書いて、このバンドルがどの DSH バージョンで動くかを宣言します。たとえば：
+
+```json
+{
+  "engines": { "dsh": ">=0.3.0 <0.4.0" }
+}
+```
+
+**インストールと profile の起動はどちらもこれに基づいてチェックされます**：現在動いている DSH のバージョンがこの範囲を満たさなければ、バンドルはインストールできず、有効化もされません。`engines.dsh` を書いていない場合は、代わりに宣言済みの `@deepseek-ai/dsh*` peer 依存の範囲がチェックされます（出典：`docs/user/develop/basic/publish.zh.md`、`packages/boot/app-boot/README.zh.md`）。プラグインマーケットも同じルールで各バージョンに互換性を表示しています——dshfind の DSH インデックスソースは、この範囲をそのまま `versions[].engines.dsh` に書き込んでいます。
+
+ですから DSH のメジャーバージョンが出るたびに、プラグインが新バージョンで動くかを確認し、範囲を広げて新しいバージョンを公開することを忘れないでください。さもないと、ユーザーが DSH をアップグレードした途端、あなたのプラグインは門前払いになります。どうしても互換性のないバージョンをインストールしたい場合は、ユーザーが「このプラグインバージョン × この DSH バージョン」に対して個別に例外を付与する（`dsh plugin allow-version`）しかなく、しかもクラッシュやデータ損失の恐れがあると明確に警告されます。
 
 ### ビルドと 3 つの配布経路
 
@@ -174,16 +188,15 @@ allowBuilds:
 
 ### 1 コマンドで profile にインストール
 
-相手はあなたのパッケージ（またはチェックアウト）を手に入れ、自分のマシンで次を実行します（出典：`docs/user/develop/basic/publish.zh.md`）：
+相手はあなたのパッケージ（またはチェックアウト）を手に入れ、`hello-plugin` を含むディレクトリで次を実行します（出典：`docs/user/develop/basic/publish.zh.md`）：
 
 ```sh
-cd hello-plugin
-dsh plugin --profile demo add .
+dsh plugin --profile demo add ./hello-plugin
 ```
 
 このコマンドを分解してみましょう。
 
-- `dsh plugin --profile demo add .` は profile ディレクトリ内で **pnpm に転送**されるため、pnpm のすべてのサブコマンドが使えます。
+- `dsh plugin --profile <name> <args...>` は profile ディレクトリ内で **pnpm に転送**されるため、pnpm のすべてのサブコマンドが使えます。
 - 初回使用時には **profile を初期化**します——`@deepseek-ai/dsh-base` が最初のバンドルになります。
 - あなたのパッケージは `dsh.bundle` を宣言しているので、`dsh` はそれを **`dsh.profile.bundles` に追加**します：
 
@@ -218,11 +231,12 @@ dsh --profile demo
 
 有効な設定は、空のルートの上に順番にレイヤーを重ねて構成されます（出典：`docs/user/develop/basic/publish.zh.md`「読み込み順」）：
 
-1. profile の `dsh.profile.bundles` リストに列挙された各バンドルの patch。リスト順。
+1. profile の `dsh.profile.bundles` リストに列挙された各バンドルの patch。リスト順（まず `@deepseek-ai/dsh-base`、続いてインストール済みの各バンドルを追加順に）。
 2. profile 自身の `cordis.patch.yml`。
 3. home レベルの `$DSH_HOME/cordis.patch.yml`（各 profile で共有されるマシンローカルの好み）。
 4. 各 `--patch` overlay。argv 順。
-5. ランチャーのフラグ patch（例：`dsh web --port`）。
+
+> ⚠️ **DSH 0.3 での変更**：以前は第 5 層として「ランチャーのフラグ patch」（例：`dsh web --port`）がありました。現在のドキュメントは「アプリの引数は別の patch レイヤーではない」と明言しています——表層のバンドルは通常のアプリ所有サービス（`cmdlineArgs` + `parseCmdline`）を通じて、自分でコマンドライン引数を解析します。
 
 **後に適用されたレイヤーが行単位で勝ちます**。ここからバンドル作者には 2 つの帰結があります。
 
@@ -253,10 +267,10 @@ dsh --profile demo
 1. **設定可能**：プラグインは `Config` 型 + 同名スキーマをエクスポートし、デフォルト値はスキーマに書く。ユーザーは `cordis.yml` の `config` キーで値を渡し、Cordis が検証してデフォルト値を補填する。「コードを変えずに設定でこの値を変えられるか」がハードコードの検証基準。
 2. **増分リロード**：config の変更はプラグインのホットスワップをトリガーする——古いインスタンスをアンロードし、新しいインスタンスを読み込む。登録は effect なので自動的にクリーンアップされる。論文の「時間的合成可能性」に呼応。
 3. **バンドルと profile**：バンドル（`dsh.bundle`）は作者が配布するもの、profile（`dsh.profile`）はユーザーが起動する組み立て。配布経路は npm、tarball、GitHub の 3 つで、git でソースをインストールするには `prepare` スクリプト + `allowBuilds` 承認が必要。
-4. **インストールと組み立て**：`dsh plugin --profile demo add .` で profile にインストール。有効な設定はレイヤーで構成され、後のレイヤーが前のレイヤーを上書き。patch は `config` を行全体で置き換え、深いマージはしない。
+4. **インストールと組み立て**：`dsh plugin --profile demo add ./hello-plugin` で profile にインストール。有効な設定はレイヤーで構成され、後のレイヤーが前のレイヤーを上書き。patch は `config` を行全体で置き換え、深いマージはしない。
 5. **命名と発見**：パッケージ名の一意性、セマンティックバージョニング、インターフェースドリフトとキー衝突の回避——これは論文 5.5 節が公開者に渡す 3 枚の「違反切符免除カード」です。
 
-> 🚀 次の課「実戦応用：LLM アダプターと自己言及ツール」では、現実世界のプラグインがどんな姿かを見ます——エージェントに新しいモデルプロバイダーを接続する方法、そして「自分自身を呼び出せる」プラグインがどんな体験か。
+> 🚀 次の課「実践ステップアップ：LLM アダプターと自己改装」では、現実世界のプラグインがどんな姿かを見ます——エージェントに新しいモデルプロバイダーを接続する方法、そしてエージェントが自分のランタイムを調べ、あなたの承認のもとで自分にプラグインをインストールしたり停止したりする仕組みです。
 
 <Quiz
   title="セルフテスト · 設定と公開"
@@ -301,13 +315,13 @@ dsh --profile demo
       question: "同僚があなたの公開したプラグインを使いたい場合、正しい流れは？",
       options: [
         "ソースフォルダを圧縮して送り、手動で node_modules に展開して設定ファイルを書き換えてもらう",
-        "自分の profile で dsh plugin --profile demo add . を実行してもらう。dsh が自動的に dsh.profile.bundles に追加し、彼は自分の profile の cordis.patch.yml で設定を上書きできる",
+        "dsh plugin --profile demo add <あなたのパッケージ> を実行してもらう。dsh が自動的に dsh.profile.bundles に追加し、彼は自分の profile の cordis.patch.yml で設定を上書きできる",
         "あなたのリポジトリをフォークして、自分でコンパイルしてから使ってもらう",
         "あなたが彼のマシンにログインしてデプロイするしかない",
       ],
       answer: 1,
       explanation:
-        "dsh plugin --profile demo add . は profile ディレクトリ内で pnpm に転送されます（初回使用時は profile を初期化し、@deepseek-ai/dsh-base が最初のバンドルになります）。パッケージが dsh.bundle を宣言しているため、dsh は自動的に dsh.profile.bundles に追加します。有効な設定はレイヤーで構成され（バンドルレイヤー → profile の cordis.patch.yml → home レベル → --patch → ランチャーフラグ）、後のレイヤーが前のレイヤーを上書きするため、同僚はあなたのパッケージに触れずに自分の cordis.patch.yml であなたのプラグイン行の設定を上書きできます——これが「設定可能、配布可能」の完全なループです。",
+        "dsh plugin --profile demo add ./hello-plugin は profile ディレクトリ内で pnpm に転送されます（初回使用時は profile を初期化し、@deepseek-ai/dsh-base が最初のバンドルになります）。パッケージが dsh.bundle を宣言しているため、dsh は自動的に dsh.profile.bundles に追加します。有効な設定はレイヤーで構成され（バンドルレイヤー → profile の cordis.patch.yml → home レベル → --patch overlay）、後のレイヤーが前のレイヤーを上書きするため、同僚はあなたのパッケージに触れずに自分の cordis.patch.yml であなたのプラグイン行の設定を上書きできます——これが「設定可能、配布可能」の完全なループです。",
     },
   ]}
 />

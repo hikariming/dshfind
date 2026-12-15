@@ -17,8 +17,8 @@ import { Quiz } from "@/components/quiz";
 {
   "name": "bash",
   "arguments": {
-    "command": "git log --oneline -3",
-    "description": "Show last 3 commits"
+    "description": "Show last 3 commits",
+    "command": "git log --oneline -3"
   }
 }
 ```
@@ -71,17 +71,17 @@ started background job <id>
 {
   "type": "object",
   "properties": {
-    "command": {
-      "type": "string",
-      "description": "The bash command to execute."
-    },
     "description": {
       "type": "string",
       "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"npm install\" → \"Install package dependencies\"."
     },
+    "command": {
+      "type": "string",
+      "description": "The bash command to execute."
+    },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed."
     },
     "workdir": {
       "type": "string",
@@ -93,31 +93,35 @@ started background job <id>
     }
   },
   "required": [
-    "command",
-    "description"
+    "description",
+    "command"
   ]
 }
 ```
 
 （出典：`docs/tool-catalog.zh.md` のbashツールの章。schemaは `packages/shell/tool-bash/src/index.ts` から生成）
 
-`required` には `command` と `description` しかないことに注目してください——モデルは少なくとも「何を実行するか」と「これが何をするものかの一言説明」を明確に言う必要があり、残りの引数（タイムアウト、作業ディレクトリ、バックグラウンド実行）はすべて任意です。
+`required` には `description` と `command` しかないことに注目してください——モデルは少なくとも「これが何をするものかの一言説明」と「何を実行するか」を明確に言う必要があり（ツールの説明では `description` を先に、`command` を後に渡すことも求められています）、残りの引数（タイムアウト、作業ディレクトリ、バックグラウンド実行）はすべて任意です。
+
+> ⚠️ **DSH 0.3 での変更**：フォアグラウンドのコマンドが `timeoutMs` に達しても、デフォルトでは kill されず、**バックグラウンド job に切り替わって**実行を続けます（結果には `[still running after …ms; moved to background job …]` が現れます）。これは `dsh-tool-bash` の `promoteOnTimeout` 設定で制御され（デフォルト `true`）、バックグラウンド機能を無効にしたか job レジストリがない場合にのみ「時間切れで kill」に戻ります。また、`enableRunInBackground` をオフにするか構成に job レジストリがない場合、schema に `run_in_background` はそもそも現れません（出典：`packages/shell/tool-bash/src/index.ts`）。
 
 ### 2.2 レジストリそのもの：ctx.tools
 
 DSHでは、レジストリはコンテキスト内の `ctx.tools` サービスで、いくつかの重要な操作を提供します：
 
 - `ctx.tools.register(definition)`：ツールを登録する——「説明書」（schema）と「エグゼキューター」（execute関数）を結び付けます；
-- `ctx.tools.schemas(scope)`：現在のスコープで見えるすべてのschemaを返す——これがモデルが毎回のリクエストで目にする「説明書の束」です；
-- `ctx.tools.guard(guard)`：ガードを登録する——呼び出しが実際に実行される前に許可／拒否の判定を行います。
+- `ctx.tools.getAll(scope)`：閲覧側のスコープに応じて、現在見えるツール定義を返す——agent loopは各ステップの前にこれを取得してモデルに宣言します。これがモデルが毎回のリクエストで目にする「説明書の束」です；
+- `ctx.tools.guard(guard)`：単調ガードを登録する——`tools/pre-execute` の後で最終的な拒否判定を行い、後続のリスナーはそれを覆せません。
 
-ツールプラグインが登録されると、そのschemaは自動的にシステムプロンプトの組み立てに流れ込み、モデルは次のリクエストラウンドでそれを見て呼び出せるようになります。
+ツールプラグインが登録されると、そのschemaは選択された**ルートレジストリ**を経由してシステムプロンプトの組み立てに流れ込み、モデルは次のステップのリクエストでそれを見て呼び出せるようになります。
+
+> ⚠️ **DSH 0.3 での変更**：ツールの実行は「ルートレジストリ」が担うようになり、デプロイでは `@deepseek-ai/dsh-tools` に加えてルートレジストリを1つ組み込む必要があります：デフォルトの `@deepseek-ai/dsh-tool-registry-native` は見えるツールをそれぞれ直接モデルに宣言します（並列安全な呼び出しは重なって実行でき、排他的な呼び出しはバリアになります）。オプションの `@deepseek-ai/dsh-tool-registry-ptc` はモデルに `run_code` を1つだけ提供し、残りのツールをTypeScript SDKとして生成して、モデルにプログラムを書いて呼び出させます（以前は Code Mode と呼ばれ、現在は PTC）。`dsh-base` はデフォルトで native を組み込み、PTC はデフォルトで無効です（出典：`packages/core/tools/README.zh.md`、`packages/core/tool-registry-native/README.zh.md`、`packages/core/tool-registry-ptc/README.zh.md`、`packages/bundle/base/cordis.patch.yml`）。
 
 ### 2.3 実行パイプライン：1回の呼び出しの一生
 
 ツール呼び出しは「そのまま実行する」ほど単純ではなく、**一本のパイプライン全体を通り抜けます**。リポジトリのドキュメントの原文：
 
-> 「ツールプラグインはそれぞれのschemaとエグゼキューターを登録する；agent loop（エージェントループ）は各呼び出しを順に `tools/pre-execute`（拡張可能な許可／拒否ゲート）→ 登録済みの単調ガード → `tools/execute`（タイムアウト／リトライ／メトリクスプラグインのためのラッピングディスパッチ層）→ `tools/post-execute`（結果の検査／置換、コンテキストの付加）→ 定義が所有する `finalizeContent` 境界 → 観測専用の `tools/result` 通知に通す。」
+> 「組み込みレジストリは共有パイプラインを再利用する：`tools/pre-execute`（拡張可能な許可／拒否／確認）→ 登録済みの単調ガード → `tools/execute`（ラッピングディスパッチ層）→ `tools/post-execute`（検査／置換、コンテキストの付加）→ 定義が保持する `finalizeContent` → 観測専用の `tools/result` イベント。」
 >
 > —— 出典：`packages/core/tools/README.zh.md`
 
@@ -144,30 +148,30 @@ DSHでは、レジストリはコンテキスト内の `ctx.tools` サービス�
 
 ### 3.1 bash：フォアグラウンドとバックグラウンド
 
-`ctx.shell` はbashエグゼキューターのシーム（継ぎ目）の標準仕様で、モデル側の `bash` ツールはこのシームに登録されています：
+`ctx.shell` はbashエグゼキューターのシーム（継ぎ目）の標準仕様です。モデル側の `bash` ツールは `@deepseek-ai/dsh-tool-bash` が `ctx.tools` に登録しており、このシームのモデル向けの利用側です：
 
-- **フォアグラウンド**：コマンドが終わるのを待ち、stdout/stderrと終了コードを受け取ります。bashツールの規約は「各呼び出しは新しいシェルで実行される：呼び出し間で状態（cwd、変数、関数）は一切保持されない。`workdir` を渡し、`cd` は使わないこと」（出典：`docs/tool-catalog.zh.md`）；
+- **フォアグラウンド**：コマンドが終わるのを待ち、stdout/stderrと終了コードを受け取ります。bashツールの規約は「各呼び出しは新しいシェルで実行される。`workdir` を渡し、`cd` は使わないこと」（出典：`docs/tool-catalog.zh.md`）；
 - **バックグラウンド**：`run_in_background: true` で、すぐにjob idを返し、汎用タスクランタイム `ctx.jobs` が引き継ぎます。
 
-エグゼキューターは誰か？それはデプロイ設定次第です：`dsh-bash-local` はローカルのsubprocessで実行し、`dsh-bash-sandbox` は先にサンドボックスを一枚かぶせてから実行し、`pwsh-local` はPowerShellのセマンティクスで実行します。**エグゼキューターを変えてもモデル側は何も変更不要です。**
+エグゼキューターは誰か？それはデプロイ設定次第です：`dsh-bash-local` はローカルのsubprocessで実行し、`dsh-bash-sandbox` は先にサンドボックスを一枚かぶせてから実行し（`dsh-base` がデフォルトで組み込むのはこれです）、`dsh-pwsh-local` はWindows構成の `pwsh` ツールにPowerShellエグゼキューターを提供します。**エグゼキューターを変えてもモデル側は何も変更不要です。**
 
 ### 3.2 pty：所有者でスコープされた永続ターミナル
 
-`ctx.terminals` は**永続的で所有者スコープに限定された**ターミナルセッションを提供します。リポジトリのドキュメントの原文：
+`ctx.terminals` は**永続的で所有者スコープに限定された**ターミナルセッション（PTY、Pseudo-Terminal、疑似端末）を提供します。リポジトリのドキュメントの原文：
 
-> 「PTYはPseudo-Terminal（疑似端末）の略です。この機能は永続的で所有者スコープに限定されたターミナルセッションを提供し、ツール呼び出しをまたいで状態を保持する必要があるワークフローや、対話的なstdinを使うワークフローに適しています。」
+> 「`terminal/` ファミリーは、agent（エージェント）の対話的なシェルやREPLセッションを、作業ディレクトリ、環境変数、実行中の子プロセスを含めて、ツール呼び出しをまたいで持続させる。……タスクが対話的な入力を必要とするとき、または単発のbashコマンドでは保存できない状態を保持する必要があるときに、このファミリーを選ぶ。セッションは1つのharnessプロセス内にのみ存在し、再起動後は復元されない。」
 >
 > —— 出典：`packages/terminal/README.zh.md`
 
-モデルに公開されるツールは6つ：`terminal_open`、`terminal_send`、`terminal_read`、`terminal_signal`、`terminal_close`、`terminal_list`。特に注意すべきは**所有権の分離**です：すべての操作で、開始したAgent（エージェント）が完全に同一であることが求められます——モデルが別のagentのターミナルidを知ったとしても、そのターミナルを操作することはできません。
+モデル側の6つのツールは `@deepseek-ai/dsh-tool-terminal` が提供します：`terminal_open`、`terminal_send`、`terminal_read`、`terminal_signal`、`terminal_close`、`terminal_list`——0.3ではこのパッケージは `packages/experimental/tool-terminal` にあり、**明示的に有効化する必要があります**（出典：`docs/tool-catalog.zh.md`）。特に注意すべきは**所有権の分離**です：各セッションはそれを開いた当のagentが所有し、呼び出し元がそのagentでなければ拒否されます——モデルが別のagentのセッションidを知ったとしても、そのターミナルを操作することはできません（出典：`packages/terminal/terminal/README.zh.md`）。
 
 PTYは単発のbashやファイルシステムツールの**補完**であり、後者のより厳格な操作ごとの規約を置き換えるものではありません：一回きりの小さな操作にはbashを使い、永続的な現場が必要なワークフローにだけターミナルを開きます。
 
 ### 3.3 subprocess：管理されたプロセスツリー
 
-`ctx.subprocess` はより低レイヤーの共有プロセス基盤です：実行ファイルの探索、明確な仕様を持つ管理された子プロセスツリー、そしてPTY割り当てとフォアグラウンドプロセスグループを担当する低レイヤーのターミナルプロセスプリミティブ。bashエグゼキューターもPTYシェルバックエンドも、その上に構築されています。
+`ctx.subprocess` はより低レイヤーの共有プロセス基盤です：実行ファイルの探索、明示的に指定した子プロセスや実ターミナルセッションの起動（`spawnTerminal` は実PTYを割り当て、フォアグラウンドプロセスグループを検査してシグナルを送れる）、上限付きの出力収集、そして管理対象のプロセス範囲全体の終了。bashエグゼキューター、LSPホスト、PTYシェルバックエンド、プロセス外subagentバックエンドは、いずれもこれを経由してspawnします（出典：`packages/subprocess/subprocess/README.zh.md`）。
 
-「管理された」とはどういう意味か？プロセスのライフサイクルはサービスが管理します——spawnされたプロセスツリー、ハンドルのライフタイム、シグナル送信、終了させてから待つリソース解放まで、すべてに明確な規約があります。利用側は「プロセスの意味」（たとえば「1本のbashコマンド」）を定義するだけで、車輪の再発明をする必要はありません。
+「管理された」とはどういう意味か？プロセスのライフサイクルはサービスが管理します——spawnされたプロセス範囲、出力の収集、シグナル送信、終了後にセッションのメンバーが完全に停止するまで待つことまで、すべてに明確な規約があります。子プロセスの環境からは、先に認証情報と `DSH_*` の値が取り除かれます。利用側は「プロセスの意味」（たとえば「1本のbashコマンド」）を定義するだけで、車輪の再発明をする必要はありません。
 
 ### 3.4 なぜ「シーム」と呼ぶのか
 
@@ -184,21 +188,21 @@ PTYは単発のbashやファイルシステムツールの**補完**であり、
 3. 結果はテキストとしてモデルのコンテキストに入ります：コマンド出力、`[exit code: N]` マーカー、起こりうる切り詰めやエラーメッセージ；
 4. モデルは結果を読み終えると新しい「思考」のラウンドを始めます——要約するかもしれませんし、**再びツール呼び出しを発行する**かもしれません。
 
-第2課のステップ構造を覚えていますか？**思考 → 行動 → 観察 → 再び思考**。ツール呼び出しとは「行動＋観察」という一対の動作がフレームワークに落ちた姿です：行動＝レジストリが呼び出しを実行バックエンドに振り分けること、観察＝結果がコンテキストに戻ること。1回のループが終わり、次のループが始まる——複数ステップのタスクはこうして一歩ずつ完了していきます。
+第3課のステップ構造を覚えていますか？**思考 → 行動 → 観察 → 再び思考**。ツール呼び出しとは「行動＋観察」という一対の動作がフレームワークに落ちた姿です：行動＝レジストリが呼び出しを実行バックエンドに振り分けること、観察＝結果がコンテキストに戻ること。1回のループが終わり、次のループが始まる——複数ステップのタスクはこうして一歩ずつ完了していきます。
 
-だからこそ、**毎ラウンドが安全で制御可能でなければなりません**：誰がどのツールを呼び出せるのか、コマンドがサンドボックス外のファイルに触れてよいのか、先にユーザーに確認すべきか……これらこそが、次の「サンドボックスとセキュリティ」の課で扱う問題です。
+だからこそ、**毎ラウンドが安全で制御可能でなければなりません**：誰がどのツールを呼び出せるのか、コマンドがサンドボックス外のファイルに触れてよいのか、先にユーザーに確認すべきか……これらこそが、第5課「サンドボックスとセキュリティ」で扱う問題です。
 
 ---
 
 ## 重要ポイントの振り返り
 
 - **モデルは宣言するだけ、フレームワークが手を動かす**：モデルはツール呼び出しの宣言（ツール名＋引数）を発行し、レジストリがディスパッチし、実行バックエンドが実際に実行します。
-- **レジストリ ctx.tools**：各ツールをJSON Schemaの「説明書」に翻訳します。registerで登録、schemasでモデルに提供、guardでガードを設定します。
+- **レジストリ ctx.tools**：各ツールをJSON Schemaの「説明書」に翻訳します。registerで登録、getAllでスコープに応じて見えるツールを取り出し、guardでガードを設定します。0.3からは、ルートレジストリ（デフォルトはnative、オプションでPTC）が、モデルが直接呼び出すかプログラムを書いて呼び出すかを決めます。
 - **実行パイプライン**：`tools/pre-execute` → ガード → `tools/execute` → `tools/post-execute` → `finalizeContent` → `tools/result`。権限、承認、タイムアウト、リトライはすべて固定のシームにぶら下がります。
 - **バックエンドはすべて差し替え可能なシーム**：bash（フォアグラウンド／バックグラウンド）、pty（所有者でスコープされた永続ターミナル）、subprocess（管理されたプロセスツリー）。実装を変えてもモデル側には影響しません。
 - **結果はコンテキストに戻る**：`tool/result` がモデルに見える唯一の結果となり、次の「思考 → 行動 → 観察」のラウンドを引き起こし、複数ステップのタスクはこうして完了します。
 
-> 🚀 次の課（第4課）では「サンドボックスとセキュリティ」を扱います：コマンドがどのファイルに触れられるのか、どんなときにユーザーに許可を求める必要があるのか——エージェントに「手を動かせる」だけでなく「むやみに動かさない」ようにする話です。
+> 🚀 次の課（第5課）では「サンドボックスとセキュリティ」を扱います：コマンドがどのファイルに触れられるのか、どんなときにユーザーに許可を求める必要があるのか——エージェントに「手を動かせる」だけでなく「むやみに動かさない」ようにする話です。
 
 <Quiz
   title="確認テスト · ツールと実行"
@@ -213,7 +217,7 @@ PTYは単発のbashやファイルシステムツールの**補完**であり、
       ],
       answer: 1,
       explanation:
-        "モデルが担当するのは「呼び出しの宣言」だけです：ツール名bashと引数（command、description）を出力します。実際に手を動かすのは実行バックエンドです——レジストリが呼び出しをパイプライン（pre-execute → guards → execute → post-execute）に送り込み、bashエグゼキューターが bash -c でコマンドを実行し、stdout/stderrと終了コードを結果テキストにまとめてモデルのコンテキストに戻します。これが「モデルは宣言するだけ、フレームワークが手を動かす」です。",
+        "モデルが担当するのは「呼び出しの宣言」だけです：ツール名bashと引数（description、command）を出力します。実際に手を動かすのは実行バックエンドです——レジストリが呼び出しをパイプライン（pre-execute → guards → execute → post-execute）に送り込み、bashエグゼキューターが bash -c でコマンドを実行し、stdout/stderrと終了コードを結果テキストにまとめてモデルのコンテキストに戻します。これが「モデルは宣言するだけ、フレームワークが手を動かす」です。",
     },
     {
       question: "bashツールの run_in_background 引数を true にすると、何が起こりますか？",
@@ -225,7 +229,7 @@ PTYは単発のbashやファイルシステムツールの**補完**であり、
       ],
       answer: 1,
       explanation:
-        "バックグラウンドモードではタイムアウトは適用されず、呼び出しは started background job とjob idをすぐに返します。タスクは汎用の ctx.jobs バックグラウンドジョブランタイムに登録され、所有者とクリーンアップの記録が残ります：job_output で差分出力を読み、job_list でタスク一覧を見て、job_kill で不要になったタスクを止めます——誰にも管理されない野良プロセスは生まれません。",
+        "バックグラウンドモードではタイムアウトは適用されず、呼び出しは started background job とjob idをすぐに返します（0.3からはフォアグラウンドのコマンドもタイムアウト時にデフォルトでバックグラウンドjobに切り替わり、killされません）。タスクは汎用の ctx.jobs バックグラウンドジョブランタイムに登録され、所有者とクリーンアップの記録が残ります：job_output で差分出力を読み、job_list でタスク一覧を見て、job_kill で不要になったタスクを止めます——誰にも管理されない野良プロセスは生まれません。",
     },
     {
       question: "DSHのPTY（永続ターミナル）機能について、正しい説明はどれですか？",
@@ -237,7 +241,7 @@ PTYは単発のbashやファイルシステムツールの**補完**であり、
       ],
       answer: 1,
       explanation:
-        "packages/terminal/README.zh.md の原文：PTYは「永続的で所有者スコープに限定されたターミナルセッションを提供し、ツール呼び出しをまたいで状態を保持する必要があるワークフローや、対話的なstdinを使うワークフローに適している」。terminal_open、terminal_send、terminal_read、terminal_signal、terminal_close、terminal_list の6つのツールで操作します；すべての操作で開始したAgentが完全に同一であることが求められます——モデルが別のagentのターミナルidを知っても操作できません（owner分離）。PTYは単発bashの補完であり、後者の操作ごとの規約を置き換えるものではありません。",
+        "packages/terminal/README.zh.md：terminal/ ファミリーはagentの対話的なシェルやREPLセッションをツール呼び出しをまたいで持続させ、対話的な入力が必要なタスクや、単発のbashでは保存できない状態を保持したいタスクに向いています。terminal_open、terminal_send、terminal_read、terminal_signal、terminal_close、terminal_list の6つのツールで操作します（0.3では実験的な dsh-tool-terminal が提供し、明示的な有効化が必要）；各セッションはそれを開いた当のagentが所有します——モデルが別のagentのセッションidを知っても操作できません（owner分離）。PTYは単発bashの補完であり、後者の操作ごとの規約を置き換えるものではありません。",
     },
     {
       question: "DSHで1回のツール呼び出しが通る実行パイプラインの正しい順序はどれですか？",
@@ -249,7 +253,7 @@ PTYは単発のbashやファイルシステムツールの**補完**であり、
       ],
       answer: 1,
       explanation:
-        "packages/core/tools/README.zh.md を参照：agent loopは各呼び出しを順に tools/pre-execute（拡張可能な許可／拒否ゲート）→ 登録済みの単調ガード → tools/execute（タイムアウト／リトライ／メトリクスプラグインのためのラッピングディスパッチ層）→ tools/post-execute（結果の検査／置換、コンテキストの付加）→ 定義が所有する finalizeContent 境界 → 観測専用の tools/result 通知に通します。権限、承認、タイムアウト、リトライはすべてこれらの固定された段階にぶら下がり、ツール本体はそれらを気にする必要がありません。",
+        "packages/core/tools/README.zh.md を参照：組み込みレジストリは共有パイプラインを再利用します——tools/pre-execute（拡張可能な許可／拒否／確認）→ 登録済みの単調ガード → tools/execute（ラッピングディスパッチ層、タイムアウト／リトライ／メトリクス用）→ tools/post-execute（検査／置換、コンテキストの付加）→ 定義が保持する finalizeContent → 観測専用の tools/result イベント。権限、承認、タイムアウト、リトライはすべてこれらの固定された段階にぶら下がり、ツール本体はそれらを気にする必要がありません。",
     },
   ]}
 />

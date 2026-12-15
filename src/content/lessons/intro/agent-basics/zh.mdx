@@ -126,16 +126,20 @@ if (intent.action === "query_weather") {
 
 ```ts
 // 伪代码：有框架的世界
-ctx.set('weather', weatherApi);      // 注册工具（余效应供给）
+ctx.provide('weather', weatherApi);  // 提供天气服务（挂到 ctx 上）
 
-// 注册一个"天气插件"作为组件
-ctx.use({
-  inject: ['weather'],               // 声明我需要天气服务
+// 挂载一个"天气插件"作为组件
+ctx.plugin({
+  inject: ['weather', 'tools'],      // 声明我需要天气服务和工具注册表
   apply(ctx) {
-    ctx.commands.register('天气 <city>', async (city) => {
-      const data = await ctx.weather.query(city);   // 直接用
-      return `☀️ ${city} 今天 ${data.condition}`;
-    });
+    ctx.tools.register(defineTool({  // 给模型注册一个工具
+      name: 'get_weather',
+      // ...说明书（description、parameters、output）略
+      async execute({ city }) {
+        const data = await ctx.weather.query(city);   // 直接用
+        return `☀️ ${city} 今天 ${data.condition}`;
+      },
+    }));
   },
 });
 ```

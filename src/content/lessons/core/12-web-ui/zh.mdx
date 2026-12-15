@@ -1,6 +1,6 @@
 # 第 12 课：前端与 Web UI：会话如何变成界面
 
-> **一句话版**：你看到的整个 DSH Web 界面，不是「一个写死的网页」，而是浏览器侧的一群 Cordis UI 插件拼出来的：web shell 启动 → client runtime 提供服务 → connection 通过 RPC 与宿主通信；宿主侧用 `ctx.agents` 驱动智能体、把 `session/event` 事件流推下来，UI 再从事件流投影出聊天、工具树和目标面板——**界面是插件的组合，日志是界面的数据源**。
+> **一句话版**：你看到的整个 DSH Web 界面，不是「一个写死的网页」，而是浏览器侧的一群 Cordis UI 插件拼出来的：web shell 启动 → client modules 按启动图加载插件 → Client model 维护会话与工作区状态 → connection 通过 RPC 与宿主通信；宿主侧用 `ctx.agents` 驱动智能体、把 `session/event` 事件流推下来，UI 再从事件流投影出聊天、工具树和目标面板——**界面是插件的组合，日志是界面的数据源**。
 
 import { WebUi } from "@/components/diagrams/web-ui";
 import { Quiz } from "@/components/quiz";
@@ -17,20 +17,23 @@ import { Quiz } from "@/components/quiz";
 
 小 D 很好奇：这漂亮的工作台是哪个「前端项目」写出来的？他摸进源码仓库，却发现答案出乎意料——`packages/client` 目录下根本没有一个叫「前端」的巨型项目，而是躺着几十个整齐的小包，全部命名成 `@deepseek-ai/dsh-client-*`：
 
-- `ui-conversation`：展示当前会话及其输入界面；
+- `ui-conversation`：展示当前对话及其输入界面；
+- `ui-chat`：投影并渲染 Chat 对话 target；
 - `ui-tool`：编排工具调用树和按工具键控的视图；
 - `ui-goal`：展示和管理当前目标；
-- `ui-sidebar`：展示 Workspace 与会话导航；
+- `ui-sidebar`：展示工作区与会话导航；
 - `ui-layout`：排列应用的主要区域；
 - `ui-commands`、`ui-permission-presets`、`ui-settings`……（来源：`packages/client/README.zh.md`）
 
-这个清单还在持续变长——现在 `packages/client` 下已经有 40 多个包，除了上面这些，还包括 `ui-jobs`（会话头部的后台作业列表）、`ui-subagent`（子智能体导航与子转录状态）、`ui-workflow-run`（把持久化的工作流运行回放成嵌套披露）、`ui-attachment`（草稿图片轨、消息图库、灯箱）、`ui-user-questions`（智能体发起的交互式提问）、`ui-agent-preset`（会话的 agent 预设选择与编排）、`ui-model-selection`、`ui-skill`、`ui-input-trigger`、`ui-workspace`、`ui-message-feedback`，以及 `ui-settings-general` / `ui-settings-models` / `ui-settings-plugins` / `ui-settings-plugin-inventory` 这一组设置分区。**每加一块界面就是加一个包**，这条规律一直没变。
+这个清单还在持续变长——到 DSH 0.3，`packages/client` 下已经有 80 多个包，除了上面这些，还包括 `ui-jobs`（本会话的后台任务列表与流式输出面板）、`ui-subagent`（子智能体导航与子转录状态）、`ui-workflow-run`（把持久化的工作流运行回放成嵌套折叠项）、`ui-attachment`（输入框与消息图片的附件呈现）、`ui-user-questions`（智能体发起的交互式提问）、`ui-agent-preset`（会话的 agent 预设选择与编排）、`ui-model-selection`、`ui-skill`、`ui-input-trigger`、`ui-workspace`、`ui-message-feedback`、`ui-plugin-manager`（侧栏的「插件」面板），以及 `ui-settings-general` / `ui-settings-models` / `ui-settings-account` / `ui-settings-shell` 这一组设置分区。**每加一块界面就是加一个包**，这条规律一直没变。
 
 也就是说：**你看到的每一个界面区域，都是一个独立的 UI 插件**。甚至「启动整个浏览器应用」这件事本身也是插件化的——`web/` 包的说明写道：
 
-> `new AppWebEntry(el, seams?).run()` 通过两阶段启动（web2）挂载整个客户端。第一阶段（模块侧）：构建客户端模块系统（`@deepseek-ai/dsh-client-modules`），以主机推送的配置项图（`window.__DSH_BOOT__`）为基础……第二阶段（插件侧）：挂载仓库内置的 Cordis Loader……（来源：`packages/client/web/README.zh.md`）
+> `dsh-client-web` 启动 web GUI：它先从 Host 提供的启动图加载客户端模块系统，再在应用挂载前激活客户端插件。所有必需插件及其所等待的插件就绪后 UI 即挂载；其余失败的插件在控制台报告并被略过。（来源：`packages/client/web/README.zh.md`）
 
-一句话总结：**前端没有「魔法」，只有和第一课、第二课完全相同的插件机制**——启动时按配置项图加载一批插件，插件们各自贡献一块界面，拼成完整工作台。这一课，我们把这套机制从头到尾讲清楚。
+具体入口是 `apps/web` 的 Vite 入口对挂载点运行 `new AppWebEntry(container).run()`：模块阶段从 Host 写入 `window.__DSH_BOOT__` 的启动图构建模块系统（`@deepseek-ai/dsh-client-modules`），插件阶段挂载 Cordis Loader、创建图中每个 entry 并等待全部就绪（来源：`packages/client/web/README.zh.md`、`docs/subsystems/web-client.zh.md`）。
+
+一句话总结：**前端没有「魔法」，只有和第一课、第二课完全相同的插件机制**——启动时按启动图加载一批插件，插件们各自贡献一块界面，拼成完整工作台。这一课，我们把这套机制从头到尾讲清楚。
 
 > 🎁 打个比方：把 DSH 的 Web 界面想象成一家商场。商场（shell）负责开门、接水电，但商场里的每个店铺（UI 插件）都是独立经营的：聊天店、工具树店、目标店、设置店……今天老板想关掉「目标店」，不用拆商场，把这家店从入驻名单（cordis.yml 组合）里拿掉就行。
 
@@ -40,46 +43,49 @@ import { Quiz } from "@/components/quiz";
 
 整个 Web GUI 分成两个半侧，中间用一条通信管道连起来（`packages/client/README.zh.md` 的原文）：
 
-> dsh web GUI 的浏览器侧：shell 启动、浏览器与宿主通信、共享 UI 服务和功能插件。……宿主半侧是 [`host/`](../host/README.md)。
+> `client/` 组提供 dsh web GUI 的浏览器体验，包括对话、导航、设置、批准、文件访问及其他交互功能。……服务端页面交付与宿主集成则使用 [`host/`](../host/README.zh.md)。
 
-**浏览器侧（`packages/client`）内部又分三层**（来源：`packages/client/README.zh.md` 的包表）：
+**浏览器侧内部可以分成几层**（来源：`packages/client/README.zh.md` 的包表、`docs/subsystems/web-client.zh.md` 的「分层与所有权」）：
 
 | 层 | 包 | 职责 |
 |---|---|---|
-| 外壳 | `web/` | 从客户端条目图启动浏览器 shell（两阶段启动） |
-| 服务 | `runtime/` | 为会话、Workspace 和 UI 组合提供共享客户端服务 |
-| 通信 | `connection/` | 维护浏览器与宿主之间的 RPC 通信和事件传递 |
+| 外壳 | `client/web/` | 启动浏览器外壳（两阶段启动） |
+| 模块 | `client/modules/` | 加载浏览器侧客户端模块（`ctx.clientModules` / `ctx.modules`） |
+| Client model | `api/session-controller/client`、`api/workspace-controller/client` | 维护不依赖 React 的 Host 状态镜像，公开收窄的命令服务 |
+| 通信 | `client/connection/` | 维护浏览器与宿主之间的 RPC 通信与事件投递（`ctx.connection`） |
 
-`runtime/` 里住着不依赖 React 的「对象服务」：`SessionsService` 拥有 Session 对象与列表、scope 和事件窗口状态；`WorkspacesService` 拥有 Workspace 对象与列表；`SlotsService` 包装 slot 注册表并为 renderer 提供数据源——聊天界面看到的数据，都要先经过这一层整理（来源：`packages/client/runtime/README.zh.md`）。
+Client model 里住着不依赖 React 的「对象服务」：`ClientSessions` 提供 `ctx.sessions`，下面的 `SessionManager` 拥有会话列表、实时更新与投影 store，每个 `Session` 拥有一段连续的事件窗口、分页与 follow 状态；`ClientWorkspaceModel` 作为 `ctx.workspaces` 公开 Workspace 列表与顺序；slot 注册表则由 `ui-slots` 提供、`ui-renderer` 绑定到 React——聊天界面看到的数据，都要先经过这一层整理（来源：`docs/subsystems/web-client.zh.md`）。
+
+> ⚠️ **DSH 0.3 的变化**：旧版那个统一的 `packages/client/runtime/`（`SessionsService` / `WorkspacesService` / `SlotsService`）已经不存在了，这些职责拆到了上表的 Client model、`ui-session`、`ui-slots` / `ui-renderer` 等包里；架构文档明确写着「架构中没有统一的 Client `Runtime`、`HostFrame`、`events.mux`、`events.host` 或通用 `resync()` API」（来源：`docs/subsystems/web-client.zh.md`）。
 
 `connection/` 是那条通信管道本身，`README.zh.md` 用一句话说清了它怎么传数据：
 
-> 浏览器载体以 HTTP POST 发送 unary／respond，并为 `events.mux` 与 `events.host` 各开一条只下行的 WebSocket；进程内载体满足同一双流抽象。（来源：`packages/client/connection/README.zh.md`）
+> 浏览器通过 HTTP POST 执行 Remote 一元调用；API Gateway 自己拥有 `/api/remote.mux` WebSocket 及其逻辑流。（来源：`packages/client/connection/README.zh.md`）
 
-拆开看：浏览器要「问一件事」（比如发一条消息、列一个会话），就走 HTTP POST 的 RPC；宿主要「推一件事」（比如新的日志事件、状态变化），就走两条只下行的 WebSocket。一问一推，互不阻塞。
+拆开看：浏览器要「问一件事」（比如发一条消息、列一个会话），就走 HTTP POST 的一元 RPC；宿主要「推一件事」（比如新的日志事件、状态变化），就走 `/api/remote.mux` 这条多路复用 WebSocket 上的逻辑流（比如会话的 `follow` 流）。一问一推，互不阻塞。
 
 **宿主侧（`packages/host`）** 是浏览器对面的另一半（来源：`packages/host/README.zh.md`）：
 
-> dsh Web GUI 的宿主侧：所有客户端形态共享的 API 网关，以及承载它的普通 HTTP 服务器。
+> `host/` 组提供 Web GUI 的 HTTP(S) 服务器、服务已构建 Web 壳的 SPA dist 服务器、带原生／浏览／自适应组合包的工作区目录选择 seam、open-in-app 的应用探测与启动路由，只读的插件清单投影以及显式产品事件上报。
 
-它由几个产品包组成（来源：`packages/host/README.zh.md`）：
+它由几个产品包组成（节选，来源：`packages/host/README.zh.md`）：
 
 | 包 | 职责 | ctx 键 |
 |---|---|---|
-| `apiproxy/` | 共享宿主 API 网关和协议约定 | `ctx.apiProxy` |
-| `webserver/` | HTTP 路由载体 | `ctx.webServer` |
+| `webserver/` | 浏览器 HTTP 服务器：具名路由、upgrade、index 转换与回退席位 | `ctx.webServer` |
 | `frontend-static/` | 占据 webserver 回退席位的 SPA dist 服务器 | 消费 `ctx.webServer` |
 | `directory-picker/` + `-native` / `-browse` / `-auto` | 工作区目录选择 seam 与三种后端 | `ctx.directoryPicker` |
 | `plugin-inventory/` | 当前 Loader 条目的只读投影 | Remote `pluginInventory/list` |
+| `authentication-token/` | 默认启动 Token 认证与 HTTP Cookie 交换 | 注册到 `ctx.connection.authentication` |
 
-宿主侧才是「真正干活的地方」：智能体由 `ctx.agents` 驱动，每一步动作都被追加进 `session/event` 事件流，然后顺着 WebSocket 推给浏览器（来源：`packages/host/README.zh.md`、`docs/architecture.zh.md`）。
+宿主侧才是「真正干活的地方」：智能体由 `ctx.agents` 驱动，每一步动作都被追加进会话日志并通过 `session/event` 广播，再经 Remote 的 `follow`/`page` 流推给浏览器（来源：`docs/architecture.zh.md`、`docs/subsystems/web-client.zh.md`）。
 
 ### 2.1 Typert API Gateway：让「调用宿主的方法」也变成类型安全的
 
-浏览器要调用宿主的一个业务方法（比如「创建一个 goal」），过去走的是 `apiproxy` 手写的协议约定。现在这条路被 **Typert API Gateway** 接管了（`packages/api/`，来源：`packages/api/README.zh.md`、`docs/api-gateway.zh.md`）：
+浏览器要调用宿主的一个业务方法（比如「创建一个 goal」），早期走的是宿主侧 `apiproxy` 手写的协议约定；到 DSH 0.3，`apiproxy` 包已从 `packages/host` 移除，这条路完全由 **Typert API Gateway** 承担（`packages/api/`，来源：`packages/api/README.zh.md`、`docs/api-gateway.zh.md`）：
 
 - 业务服务继承 `TypertRemoteService`，在方法上打 `@Remote('create')` 或 `@RemoteScope(key)` 装饰器，**只有被标记的方法才会进入生成的 Client 类型和运行时贡献**；
-- 构建期由 `typert/generator` 生成类型图与 `InvocationDescriptor` 约定，Host 侧拿到 `ctx.typertGateway`，浏览器侧拿到 `ctx.remote`，两边共用同一份描述符；
+- 构建期由 `@deepseek-ai/dsh-typert-generator` 生成类型图与调用描述符，Host 侧拿到 `ctx.typertGateway`，浏览器侧拿到 `ctx.remote`，两边共用同一份描述符；
 - 像 `Agent` 这类复杂宿主对象不能直接过线，业务包通过 `TypertLookupMap` 声明它和线上身份的关联——Host 签名里名为 `agent` 的参数会生成 `agentId` 线上字段，Gateway 先把 id 解析成宿主对象再调用业务方法。
 
 ```ts
@@ -95,7 +101,7 @@ export class GoalService extends TypertRemoteService {
 }
 ```
 
-> 💡 值得注意的是「新旧共存」的处理方式：`api-remotes` 持有 Host 侧的 Agent/Session 解析策略，Gateway 认领已迁移的 endpoint，**未认领的 endpoint 继续落回老的 API Proxy**——两条路径共用同一套身份策略，所以迁移可以一个方法一个方法地推进（来源：`packages/api/README.zh.md` 的「已知限制与延期工作」）。这正是「接缝」思路在协议层的又一次应用。
+> 💡 值得注意的是「谁暴露什么」也是可组合的：Client 应用只装配 `@deepseek-ai/dsh-api-remotes`，由它决定挂载哪些 Host Remote 能力；增加一个 Host Remote 包是 Client 组合所有者的显式选择（来源：`docs/api-gateway.zh.md`、`packages/api/remotes/README.zh.md`）。过去「未认领的 endpoint 落回老 API Proxy」的过渡路径在 0.3 已经收口：Typert Gateway 认领生成的 Remote endpoint，功能包为 Session 日志下载、原始文件上传等非 JSON 响应注册精确 Fetch 路由，**未认领的请求直接返回 404**（来源：`packages/client/connection/README.zh.md`）。这正是「接缝」思路在协议层的又一次应用。
 
 <WebUi />
 
@@ -109,20 +115,24 @@ export class GoalService extends TypertRemoteService {
 
 slot 是什么？`ui-slots` 包定义了整套规则（来源：`packages/client/ui-slots/README.zh.md`）：
 
-> 一次 `register({ name, children?, store?, inject?, ...kind }, Component)` 调用会向已声明 slot 贡献一个组件，同时声明子 slot（声明 = 渲染授权 = 运行时规范，三者共用一张表）、store seat 以及注册方的业务表层。
+> 编写客户端插件时都通过本包组合 UI：把组件注册进父级已声明的 slot，或声明组件将要渲染的子 slot。五种 kind 覆盖组合形态——`single`（单个占位者）、`list`（有序条目）、`keyed`（按键分派）、`chain`（条目自行提名）与 `hoc`（各层包裹 owner 的 `children`……）。
+>
+> 普通 Slot 设计就是一张表：声明 = 渲染授权 = 运行时规范。
 
 看不懂没关系，记住这句话就行：**页面上的每个「空位」都是一个声明好的扩展点，插件往空位里填组件**。仓库里真实存在的 slot 长这样：
 
 | slot | 它是页面上的什么空位 | 谁往里填 |
 |---|---|---|
 | `root` | 整个应用的根 | `ui-layout`（三栏 AppFrame） |
-| `conversation.chat.node` | 聊天流里的一行节点 | `ui-conversation`、`ui-tool` 及一切 Chat 节点插件 |
-| `conversation.input.dock` | 输入区上方的卡片栈 | `ui-conversation`（TodoDock）、`ui-goal`（GoalBar）、Queue |
-| `conversation.view` | 会话视图的标签页 | 聊天视图、`ui-trajectory` 等 |
+| `conversation.chat.node` | 聊天流里的一行节点 | `ui-chat`（用户消息、助手回复等）、`ui-tool`（`tool-call`）及一切 Chat 节点插件 |
+| `conversation.input.dock` | 输入区上方的卡片栈 | `ui-conversation`（Todo、Queue）、`ui-goal`（目标条带） |
+| `conversation.view` | 会话视图的标签页 | `ui-chat` 的聊天视图、`ui-trajectory` 等 |
 
-而且「装哪些 UI 插件」和「装哪些后端插件」是同一份组合文件说了算。`ui-conversation` 的说明里有个绝佳的例子——某个交互面（产物行）不属于自己，而是另一个插件 `@deepseek-ai/dsh-client-ui-deliverables` 的：
+（slot 层级来源：`docs/subsystems/slots.zh.md`）
 
-> 本包只拥有空位；`@deepseek-ai/dsh-client-ui-deliverables` 把改写工具的 `locations` 累积到 Turn data，并拥有产物行、chip 上限和文案，因此把该插件从 cordis.yml 中组合掉即可关闭该交互面，空位以零成本渲染为空。（来源：`packages/client/ui-conversation/README.zh.md`）
+而且「装哪些 UI 插件」和「装哪些后端插件」是同一份组合文件说了算。`ui-deliverables` 的说明里有个绝佳的例子——轮次末尾的改动文件卡片、交付文件卡片这些交互面不属于对话外壳，而是这个独立插件的：
+
+> 本包渲染已完成轮次末尾的改动文件卡片……以及显式交付文件的卡片……只有正式提供的 Web patch 加载本包；删除其 cordis.yml 条目会同时移除指引、卡片与正文链接。……把插件组合出去会移除全部表面，视图的空列表以零成本留下。（来源：`packages/client/ui-deliverables/README.zh.md`）
 
 这段话说尽了一切：**界面 = 空位（slot）+ 填进来的插件**；插件被组合掉，界面就消失，其余部分毫发无损。这和第 2 课说的「注册是可逆的副作用」是同一件事——前端插件卸载时，它贡献的组件、注册的 slot 条目、挂的 store 全部一并撤销（`ui-slots` 的条目 disposer 会递归移除其声明的子 slot，来源：`packages/client/ui-slots/README.zh.md`）。
 
@@ -136,15 +146,15 @@ slot 是什么？`ui-slots` 包定义了整套规则（来源：`packages/client
 
 UI 插件把数据画出来，但数据从哪来？答案在第 9 课我们就见过的那句架构文档原话：
 
-> 会话日志是权威依据。`deriveMessages()` 投影出模型历史；原始 `assistant/chunk` 事件保证回放和 UI 保真。fork、恢复、transcript（文本记录）渲染、遥测和持久化均派生自该事件流。（来源：`docs/architecture.zh.md`）
+> 会话日志是模型所见上下文的来源。`deriveMessages()` 从中投影出模型历史。每个 `assistant/message` 都嵌入产生其组装内容的精确紧凑带时间 stream……fork、恢复、transcript（文本记录）、遥测与持久化都从这些持久 settlement 派生，实时 UI 增量则来自 `agent/assistant-stream`……（来源：`docs/architecture.zh.md`）
 
-所以**浏览器不会自己另存一份聊天记录**——它只是订阅宿主推下来的 `session/event` 事件流，把事件投影成界面。这正是第 3 课「运行可重建」的回响：回放、恢复、UI 渲染，全部从同一份日志派生，没有第二个真相。
+所以**浏览器不会自己另存一份聊天记录**——它只是通过 Remote `follow`/`page` 拿到宿主的会话日志窗口，把事件投影成界面；实时的助手增量以 Client-only 的 `assistant/live-chunk` 瞬态事件到达，最终仍由持久的 `assistant/message` 收口（来源：`docs/subsystems/web-client.zh.md`、`docs/subsystems/conversation.zh.md`）。这正是第 3 课「运行可重建」的回响：回放、恢复、UI 渲染，全部从同一份日志派生，没有第二个真相。
 
 证据无处不在。比如目标面板 `ui-goal` 的说明：
 
-> 活值经 `useProjection('goal')` 到达——host 计算的全量值由历史尾页播种、由 `session/projection` 帧更新——因此本插件不持有领域 store、不设刷新链、不挂事件监听。（来源：`packages/client/ui-goal/README.zh.md`）
+> 持久 goal 经 `useProjection('goal')` 到达（由历史尾页播种、`session/projection` 帧更新）。……条带不持有领域存储或跨插件缓存。（来源：`packages/client/ui-goal/README.zh.md`）
 
-一个 UI 插件**不持有自己的领域 store、不挂事件监听**，只读宿主算好的投影值——「宿主管真相、浏览器管呈现」在数据层也成立。
+一个 UI 插件**不持有自己的领域 store**，目标本身只读宿主算好的投影值——「宿主管真相、浏览器管呈现」在数据层也成立。（0.3 的 `ui-goal` 另外会读取 `ctx.remote.goals.get` 并订阅 `goal/activation-changed`，但那只是进程本地的「是否激活」状态，不是第二份目标数据。）
 
 ### 4.2 Chat 节点：给会话里加自定义内容块
 
@@ -153,27 +163,31 @@ UI 插件把数据画出来，但数据从哪来？答案在第 9 课我们就�
 | 目标 | 机制 |
 |---|---|
 | 添加 UI 或编辑器集成 | 驱动 `ctx.agents` 并从 `session/event` 渲染 |
-| Web Client Chat 节点 | 注册 `ConversationNodeDefinition` + keyed renderer |
+| 添加 Web Client Chat 节点 | 注册 `ConversationNodeDefinition` + keyed renderer |
 
 （来源：`docs/architecture.zh.md`）
 
 Chat 节点（Conversation Node）是这套机制里最漂亮的设计。`ui-conversation` 的说明原文：
 
-> Chat 业务行是彼此独立的注册表贡献，不是封闭的内建联合。Client 插件通过 declaration merging 增加类型化 `ChatNodeDataMap` key，在 `ctx.conversationEvents` 上注册 `ConversationNodeDefinition`，再向 `conversation.chat.node` 注册匹配的 keyed renderer；它无须修改 Session fold 或中央 renderer switch。（来源：`packages/client/ui-conversation/README.zh.md`）
+> target package 通过 declaration merge 扩展 snapshot 与 Location data map，再调用 `ctx.uiConversation.events.register(...)` 和 `ctx.uiConversation.views.register(...)`。……注册属于 Cordis effect，返回的 disposer 从同一个 registry 移除 contribution。（来源：`packages/client/ui-conversation/README.zh.md`）
 
-而事件怎么变成节点，由 `runtime/` 的 `ConversationNodeAssembler` 负责：
+具体到 Chat：插件通过 declaration merging 给 `ChatNodeDataMap`（由 `ui-chat` 导出）增加类型化 key，在 `ctx.uiConversation.events` 上注册 `ConversationNodeDefinition`，再向 `conversation.chat.node` 注册匹配的 keyed renderer——无须改动对话外壳或中央 renderer。而事件怎么变成节点，由 `ConversationNodeAssembler` 负责：
 
-> 每个 `Session` 都把连续事件窗口交给 `ConversationNodeAssembler`。插件注册业务 Definition，把单个事件映射为稳定的 `{kind, id}`，在唯一 start 事件处创建 State，折叠有关联的 update，再为已注册的视图目标构造最终节点。（来源：`packages/client/runtime/README.zh.md`）
+> 每个 Session 对应一个 `ConversationNodeAssembler`，它应用所有已注册 Definition，并为每个已注册 view target 发布独立 source。（来源：`docs/subsystems/conversation.zh.md`）
 
-实操手册（`docs/cookbook/adding-a-conversation-node.md`）给了完整的注册形态，一个「评审任务」节点长这样（示意，已省略事件定义与 Definition 内部实现）：
+Definition 的 `match(event)` 只做身份提取：返回稳定的 `(kind, id)` 和 start / update 角色；最早的 start 初始化 State，后续 Match 折叠进 update，最后由 `buildViewNode` 为目标视图构造节点（来源：`docs/subsystems/conversation.zh.md`）。
+
+> ⚠️ **DSH 0.3 的变化**：旧的 `ctx.conversationEvents` 注册入口、`packages/client/runtime/` 和 `docs/cookbook/adding-a-conversation-node.md` 都已不存在；注册入口改为 `ctx.uiConversation.events`，完整示例搬进了 `docs/subsystems/conversation.zh.md` 的「Definition 与类型化 Chat payload」一节。
+
+`docs/subsystems/conversation.zh.md` 给了完整的注册形态，一个「评审任务」节点长这样（示意，已省略事件定义与 Definition 内部实现）：
 
 ```ts
-export const inject = ['conversationEvents', 'slots']
+export const inject = ['uiConversation', 'slots']
 
 export function apply(ctx: ClientContext): void {
   // ① 注册 Definition：把 review/start · review/progress · review/end
   //    三个事件按同一 reviewId 折叠进一个 Context，增量构建 State
-  ctx.conversationEvents.register(reviewDefinition)
+  ctx.uiConversation.events.register(reviewDefinition)
   // ② 向 conversation.chat.node 注册匹配 key 的 renderer
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node',
@@ -188,9 +202,11 @@ export function apply(ctx: ClientContext): void {
 
 最后看一个「前后分工」的鲜活例子——Plan 模式。`ui-plan` 的说明：
 
-> Plan mode 状态徽章，纯浏览器 surface 插件。浏览器侧占用会话声明的 `conversation.input.plan` 单实例 seat（位于 access 模式控件右侧）；node 侧是空 apply（roster 行）。plan 行为本身——`/plan` 命令、边界或空闲即时提交的 `plan/mode` 状态、`plan` 投影单元与 policy 段——归 `@deepseek-ai/dsh-plan-mode` 所有，由 host roster 独立组合。（来源：`packages/client/ui-plan/README.zh.md`）
+> 徽章占据 conversation 声明的 `conversation.input.plan` 单实例座位；node 半部是空 apply（roster 行）。读取经 standard-kit 的 `useProjection` 走通用投影对……折叠的宿主值而非客户端乐观态……座位注入面携带一个动词 `exitPlanMode`，经 `ctx.remote.commands.execute` 执行 `/plan off`。（来源：`packages/client/ui-plan/README.zh.md`）
 
-翻译成大白话：**Plan 模式的状态与规则（能不能出 Plan、什么时候提交、边界怎么处理）全部在宿主侧插件里**；浏览器这边的 `ui-plan` 只做一件事——当宿主算出的 `plan` 投影说「现在是 plan mode」，就在输入区渲染一个醒目的「Plan ×」按钮，点一下执行 `/plan off`。状态、规则、命令都归宿主，浏览器只负责「画一个按钮、发一个命令」。
+而 plan 模式本身、`/plan` 命令、投影与 policy 段，都归宿主侧的 `@deepseek-ai/dsh-plan-mode` 所有（来源：`packages/client/ui-plan/README.zh.md` 的「进一步探索」）。
+
+翻译成大白话：**Plan 模式的状态与规则（能不能进 Plan、什么时候生效、怎么退出）全部在宿主侧插件里**；浏览器这边的 `ui-plan` 主要做一件事——当宿主算出的 `plan` 投影说「现在是 plan mode」，就在输入区渲染一个蓝色的「计划」状态按钮（悬停时换成 ×），点一下执行 `/plan off`。0.3 的 `ui-plan` 还会把提交的计划渲染成轮次末尾的产物卡片、在右侧栏打开供审阅，但这些同样只是「读历史、画界面」。状态、规则、命令都归宿主，浏览器只负责「画一个按钮、发一个命令」。
 
 这就是整课结论的缩影：**界面的样子是插件的组合，界面的内容是日志的投影，界面的状态永远以宿主为准**。
 
@@ -199,11 +215,11 @@ export function apply(ctx: ClientContext): void {
 ## 关键点回顾
 
 1. **前端没有魔法，只有插件**：`dsh web` 打开后，聊天、工具树、目标面板、侧边栏、布局全是 `@deepseek-ai/dsh-client-*` UI 插件；连 shell 本身都是 `AppWebEntry` 两阶段启动的插件组合（来源：`packages/client/README.zh.md`、`packages/client/web/README.zh.md`）。
-2. **分层**：浏览器侧 `web shell → client runtime → connection`，经 RPC（HTTP POST 发 unary/respond + `events.mux`、`events.host` 两条只下行 WebSocket）连到宿主侧 `packages/host`（apiproxy / webserver / frontend-static）——宿主用 `ctx.agents` 驱动智能体，把 `session/event` 事件流推给浏览器。
-3. **UI 即插件**：UI 插件通过 `ui-slots` 的 `register` 向已声明 slot 贡献组件，「声明 = 渲染授权 = 运行时规范」；把某个插件从 cordis.yml 组合里拿掉，对应界面就消失，其余毫发无损（来源：`packages/client/ui-slots/README.zh.md`、`packages/client/ui-conversation/README.zh.md`）。
-4. **Chat 节点**：注册 `ConversationNodeDefinition` + keyed renderer 就能给会话流加自定义内容块——事件映射成 `{kind, id}`，由 `ConversationNodeAssembler` 折叠成节点，不碰中央 renderer switch（来源：`docs/architecture.zh.md`、`packages/client/runtime/README.zh.md`）。
-5. **事件驱动渲染**：`session/event` 会话日志就是 UI 的数据源——回放、恢复、UI 渲染全部从同一份日志投影，呼应第 3 课的「运行可重建」；UI 插件不持有领域 store，只读宿主算好的投影值（来源：`docs/architecture.zh.md`、`packages/client/ui-goal/README.zh.md`）。
-6. **Plan 模式是分工样板**：行为与规则归宿主插件 `dsh-plan-mode`，浏览器插件只渲染「Plan ×」按钮并执行 `/plan off`——宿主管真相，浏览器管呈现（来源：`packages/client/ui-plan/README.zh.md`）。
+2. **分层**：浏览器侧 `web shell → client modules → Client model（ctx.sessions / ctx.workspaces）→ connection`，经 HTTP POST 一元 RPC + `/api/remote.mux` WebSocket 逻辑流连到宿主（`packages/api` 的 Typert Gateway + `packages/host` 的 webserver / frontend-static）——宿主用 `ctx.agents` 驱动智能体，把会话日志推给浏览器（来源：`docs/subsystems/web-client.zh.md`、`packages/client/connection/README.zh.md`）。
+3. **UI 即插件**：UI 插件通过 `ui-slots` 向父级已声明的 slot 贡献组件，「声明 = 渲染授权 = 运行时规范」；把某个插件从 cordis.yml 组合里拿掉，对应界面就消失，其余毫发无损（来源：`packages/client/ui-slots/README.zh.md`、`packages/client/ui-deliverables/README.zh.md`）。
+4. **Chat 节点**：在 `ctx.uiConversation.events` 上注册 `ConversationNodeDefinition` + 向 `conversation.chat.node` 注册 keyed renderer，就能给会话流加自定义内容块——事件映射成 `(kind, id)`，由 `ConversationNodeAssembler` 折叠成节点，不碰中央 renderer（来源：`docs/architecture.zh.md`、`docs/subsystems/conversation.zh.md`）。
+5. **事件驱动渲染**：会话日志就是 UI 的数据源——回放、恢复、UI 渲染全部从同一份日志投影，呼应第 3 课的「运行可重建」；UI 插件不持有领域 store，只读宿主算好的投影值（来源：`docs/architecture.zh.md`、`packages/client/ui-goal/README.zh.md`）。
+6. **Plan 模式是分工样板**：行为与规则归宿主插件 `dsh-plan-mode`，浏览器插件只渲染「计划」状态按钮并执行 `/plan off`——宿主管真相，浏览器管呈现（来源：`packages/client/ui-plan/README.zh.md`）。
 
 > 🚀 到这里，第三章「DSH 核心概念」就讲完了：从启动、ctx、智能体循环、工具、沙箱，到事件、插件解剖，再到今天的前端与 Web UI——你已经攒够了看懂 DSH 的完整词汇表。下一章「第四章 · 插件开发实战」，我们不只看代码，而是**亲手写**：从零创建你的第一个插件，让它跑进 Web UI，再一步步学会注册工具、监听事件、配置与发布——你甚至可以写一个自己的 UI 插件，往某个 slot 里塞一块自定义界面。
 
@@ -214,49 +230,49 @@ export function apply(ctx: ClientContext): void {
       question: "浏览器侧的 UI 插件与宿主侧之间是怎么通信的？",
       options: [
         "浏览器把整个 React 组件树序列化后同步给宿主进程",
-        "通过 connection 层：HTTP POST 发 unary/respond 走 RPC，events.mux 与 events.host 两条只下行的 WebSocket 推事件",
+        "通过 connection 层：HTTP POST 执行 Remote 一元调用，API Gateway 的 /api/remote.mux WebSocket 承载逻辑流推送数据",
         "双方共用一个数据库，靠轮询保持同步",
         "宿主根本不和浏览器通信，页面是纯静态的",
       ],
       answer: 1,
       explanation:
-        "connection 包的说明原文：「浏览器载体以 HTTP POST 发送 unary／respond，并为 events.mux 与 events.host 各开一条只下行的 WebSocket」。浏览器「问一件事」走 RPC（一问一答），宿主「推一件事」走 WebSocket（事件流），两条通道各司其职（来源：packages/client/connection/README.zh.md）。",
+        "connection 包的说明原文：「浏览器通过 HTTP POST 执行 Remote 一元调用；API Gateway 自己拥有 /api/remote.mux WebSocket 及其逻辑流」。浏览器「问一件事」走一元 RPC（一问一答），宿主「推一件事」走 WebSocket 上的逻辑流（如会话 follow 流），两条通道各司其职（来源：packages/client/connection/README.zh.md）。",
     },
     {
       question: "UI 插件（比如一个自定义界面区域）是怎么注册进页面的？",
       options: [
         "直接修改 ui-conversation 的源码，把组件硬编码进它的渲染逻辑",
-        "通过 ui-slots 的 register 调用，向已声明的 slot 贡献组件，并声明子 slot、store seat 与业务表层",
+        "通过 ui-slots 把组件注册进父级已声明的 slot，或声明组件将要渲染的子 slot",
         "只要在 package.json 里列一个 entry，框架就自动挂载它",
         "前端没有插件机制，所有界面都是框架自带的",
       ],
       answer: 1,
       explanation:
-        "ui-slots 定义了 UI 功能注册和组合扩展 slot 的方式：「一次 register({ name, children?, store?, inject?, ...kind }, Component) 调用会向已声明 slot 贡献一个组件，同时声明子 slot（声明 = 渲染授权 = 运行时规范，三者共用一张表）、store seat 以及注册方的业务表层」。UI 插件与后端插件一样经 cordis.yml 组合装配（来源：packages/client/ui-slots/README.zh.md）。",
+        "ui-slots 的说明：「编写客户端插件时都通过本包组合 UI：把组件注册进父级已声明的 slot，或声明组件将要渲染的子 slot」，而且「声明 = 渲染授权 = 运行时规范」。UI 插件与后端插件一样经 cordis.yml 组合装配（来源：packages/client/ui-slots/README.zh.md）。",
     },
     {
       question: "「Chat 节点（ConversationNodeDefinition）」是什么？",
       options: [
         "一个内置的、只能在仓库源码里修改的组件联合",
-        "插件在 ctx.conversationEvents 上注册的定义：把事件映射为稳定的节点，再向 conversation.chat.node 注册匹配的 keyed renderer 来渲染，无须修改 Session fold 或中央 renderer switch",
+        "插件在 ctx.uiConversation.events 上注册的定义：把事件映射为稳定的节点，再向 conversation.chat.node 注册匹配的 keyed renderer 来渲染，无须修改对话外壳或中央 renderer",
         "一种保存聊天记录的数据库表结构",
         "浏览器里的一个 DOM 选择器工具",
       ],
       answer: 1,
       explanation:
-        "架构文档的扩展表写明「Web Client Chat 节点 | 注册 ConversationNodeDefinition + keyed renderer」；ui-conversation 说明更具体：「Client 插件通过 declaration merging 增加类型化 ChatNodeDataMap key，在 ctx.conversationEvents 上注册 ConversationNodeDefinition，再向 conversation.chat.node 注册匹配的 keyed renderer；它无须修改 Session fold 或中央 renderer switch」。实操手册（docs/cookbook/adding-a-conversation-node.md）给出了注册代码形态（来源：docs/architecture.zh.md、packages/client/ui-conversation/README.zh.md）。",
+        "架构文档的扩展表写明「添加 Web Client Chat 节点 | 注册 ConversationNodeDefinition + keyed renderer」；ui-conversation 说明 target package「调用 ctx.uiConversation.events.register(...) 和 ctx.uiConversation.views.register(...)」，每个 Session 的 ConversationNodeAssembler 应用所有已注册 Definition。完整注册代码见 docs/subsystems/conversation.zh.md（来源：docs/architecture.zh.md、packages/client/ui-conversation/README.zh.md、docs/subsystems/conversation.zh.md）。",
     },
     {
       question: "前端界面渲染的数据最终来自哪里？",
       options: [
         "浏览器自己调用模型 API 实时生成",
         "每个 UI 插件各自维护一份独立的聊天数据库",
-        "宿主侧的会话日志（session/event 事件流）：UI 与回放、恢复、fork 同源，都由同一份事件流投影渲染",
+        "宿主侧的会话日志：UI 与回放、恢复、fork 同源，都由同一份事件流投影渲染",
         "宿主定期把渲染好的 HTML 快照发给浏览器",
       ],
       answer: 2,
       explanation:
-        "架构文档：「会话日志是权威依据。deriveMessages() 投影出模型历史；原始 assistant/chunk 事件保证回放和 UI 保真。fork、恢复、transcript 渲染、遥测和持久化均派生自该事件流。」UI 插件甚至不持有领域 store——ui-goal 的目标面板「活值经 useProjection('goal') 到达」，不设刷新链、不挂事件监听（来源：docs/architecture.zh.md、packages/client/ui-goal/README.zh.md）。这正是第 3 课「运行可重建」在前端的落地。",
+        "架构文档：「会话日志是模型所见上下文的来源。deriveMessages() 从中投影出模型历史」，fork、恢复、transcript、遥测与持久化都从持久 settlement 派生。UI 插件甚至不持有领域 store——ui-goal 的目标条带「持久 goal 经 useProjection('goal') 到达」，「条带不持有领域存储或跨插件缓存」（来源：docs/architecture.zh.md、packages/client/ui-goal/README.zh.md）。这正是第 3 课「运行可重建」在前端的落地。",
     },
   ]}
 />

@@ -30,7 +30,7 @@ import { Quiz } from "@/components/quiz";
 这是官方教程 `docs/user/develop/basic/tool.zh.md` 里的完整示例，把 `scratch-plugin/src/my-plugin.ts` 替换成这样：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -54,7 +54,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-（来源：`docs/user/develop/basic/tool.zh.md`，第 11-33 行）
+（来源：`docs/user/develop/basic/tool.zh.md`，第 11-34 行）
 
 逐块拆开看：
 
@@ -74,7 +74,7 @@ export function apply(ctx: Context) {
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'my-tool'
@@ -95,6 +95,7 @@ export function apply(ctx: Context) {
     async execute(args, exec) {
       // args is TYPED from the schema: { path: string; limit?: number }
       // exec carries immutable identity + token; signal is the operational field
+      // A production tool converts errno failures such as ENOENT into FsError codes
       return readFile(args.path, { encoding: 'utf8', signal: exec.signal })
     },
   }))
@@ -106,7 +107,7 @@ export function apply(ctx: Context) {
 注意两点新东西：
 
 1. **没写 `required` 的参数就是可选**——`limit: { type: 'number' }` 没有 `required: true`，所以模型可以不填它；
-2. **`execute(args, exec)` 的第二个参数 `exec`**——携带这次调用的身份、token 和**取消信号 `exec.signal`**。如果工具跑得久，信号触发时应当取消正在做的工作（长任务、网络请求都要转发这个信号）。`signal` 被「取消采用协作方式」——工具要自己配合，别傻等。
+2. **`execute(args, exec)` 的第二个参数 `exec`**——携带这次调用的身份、token 和**取消信号 `exec.signal`**。如果工具跑得久，信号触发时应当取消正在做的工作（长任务、网络请求都要转发这个信号）。注册表文档说「取消采用协作式」——每个工具主体都必须观测 `exec.signal`，工具要自己配合，别傻等。
 
 到这里，你已经知道「一个工具长什么样」了。但光写出定义还不够——**得让它被智能体看见**。下一步就是注册。
 
@@ -127,7 +128,9 @@ ctx.tools.register(defineTool({ ... })) // 把「说明书 + 实现」交给注�
 
 注册表文档（`packages/core/tools/README.zh.md`）的原话：
 
-> 「注册表通过 `ctx.systemPrompt.tools()` 自动将工具 schema 送入系统提示词组装。」
+> 「工具插件调用 `ctx.tools.register()`，其 schema 经由选中的根注册表流入提示词组装。」
+
+（实现上，注册表在 `packages/core/tools/src/index.ts` 里通过 `ctx.systemPrompt.tools(...)` 把 schema 交给系统提示词组装。）
 
 cookbook（`adding-a-tool.zh.md`）也强调了两件事：
 
@@ -174,7 +177,7 @@ cookbook（`adding-a-tool.zh.md`）也强调了两件事：
 
 模型发出调用声明后，**不会直接执行你的 execute**——调用会先走一整条流水线。注册表文档（`packages/core/tools/README.zh.md`）的原话：
 
-> 「工具插件注册各自的 schema 和执行器；agent loop（智能体循环）依次让每次调用经过 `tools/pre-execute`（可扩展的允许／拒绝门禁）→ 已注册的单调守卫 → `tools/execute`（供超时／重试／指标插件使用的环绕分发包装层）→ `tools/post-execute`（检查／替换结果、附加上下文）→ 由定义拥有的 `finalizeContent` 边界 → 仅观测的 `tools/result` 通知。」
+> 「内置注册表复用共享流水线：`tools/pre-execute`（可扩展的允许／拒绝／询问）→ 已注册单调守卫 → `tools/execute`（环绕分发包装层）→ `tools/post-execute`（检查／替换、附加上下文）→ 由定义持有的 `finalizeContent` → 仅观测的 `tools/result` 事件。」
 
 用表格翻译一下：
 
@@ -194,7 +197,7 @@ cookbook（`adding-a-tool.zh.md`）也强调了两件事：
 写完之后怎么验证？官方教程（`tool.zh.md`）的步骤是：重新启动开发命令，让插件生效：
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
 然后打开 `http://127.0.0.1:3080`，在会话里直接输入一句自然语言：
@@ -248,7 +251,7 @@ Use the greet tool to greet Ada.
       ],
       answer: 0,
       explanation:
-        "通过 inject: ['tools'] 等待工具注册表就绪，再调用 ctx.tools.register(defineTool({ ... })) 完成注册。README.zh.md 原文：「注册表通过 ctx.systemPrompt.tools() 自动将工具 schema 送入系统提示词组装」。注册基于副作用：插件 fiber 被 dispose 时工具随之注销，不会残留幽灵工具。",
+        "通过 inject: ['tools'] 等待工具注册表就绪，再调用 ctx.tools.register(defineTool({ ... })) 完成注册。packages/core/tools/README.zh.md 原文：「工具插件调用 ctx.tools.register()，其 schema 经由选中的根注册表流入提示词组装」（实现上经 ctx.systemPrompt.tools() 注入）。注册基于副作用：插件 fiber 被 dispose 时工具随之注销，不会残留幽灵工具。",
     },
     {
       question: "关于工具的 parameters schema，下列说法正确的是？",
@@ -272,7 +275,7 @@ Use the greet tool to greet Ada.
       ],
       answer: 1,
       explanation:
-        "见 packages/core/tools/README.zh.md：agent loop 依次让每次调用经过 tools/pre-execute（可扩展的允许/拒绝门禁）→ 已注册的单调守卫 → tools/execute（供超时/重试/指标插件使用的环绕分发包装层）→ tools/post-execute（检查/替换结果、附加上下文）→ 由定义拥有的 finalizeContent 边界 → 仅观测的 tools/result 通知。权限、审批、超时、重试都挂在这些事件上，工具本身的 execute 不用改。",
+        "见 packages/core/tools/README.zh.md：内置注册表复用共享流水线 tools/pre-execute（可扩展的允许/拒绝/询问）→ 已注册单调守卫 → tools/execute（环绕分发包装层）→ tools/post-execute（检查/替换、附加上下文）→ 由定义持有的 finalizeContent → 仅观测的 tools/result 事件。权限、审批、超时、重试都挂在这些事件上，工具本身的 execute 不用改。",
     },
   ]}
 />

@@ -9,7 +9,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 1. ユーザーストーリー：なぜ「設定を変える」だけで済むのか？
 
-小 D は昨日、`dsh --profile headless "このリポジトリを要約して"` でタスクを実行し、agent は `deepseek-v4-flash` モデルを使っていました。今日、彼がやりたいことは 3 つあります：
+小 D は昨日、`dsh --profile headless "このリポジトリを要約して"` でタスクを実行し、agent は `deepseek-flash` モデルを使っていました。今日、彼がやりたいことは 3 つあります：
 
 1. agent を別のモデルに切り替える；
 2. agent に「Web を検索する」ツールを追加する；
@@ -33,41 +33,41 @@ DSH では答えがまったく異なります：**モデル、ツール、ポ�
 
 DSH は `cordis.yml` を使って、エージェントがどのプラグインをロードし、各プラグインがどんなパラメータを持つかを記述します。公式ドキュメントは明言しています：「**設定ファイルは能力の合成を担う**」（出典：`docs/user/develop/basic/config.zh.md`）。
 
-最小限の設定とは、プラグインエントリの集合です（出典：`docs/user/develop/basic/config.zh.md`）：
+設定とは、プラグインエントリの集合です。以下の数行は DSH 同梱の `dsh-base` バンドルからの抜粋です（出典：`packages/bundle/base/cordis.patch.yml`、一部省略）：
 
 ```yaml
 - id: llm-deepseek
   name: '@deepseek-ai/dsh-llm-deepseek'
 
-- id: bash
+- id: bash-local
   name: '@deepseek-ai/dsh-bash-local'
+
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
 
 - id: agent-loop
   name: '@deepseek-ai/dsh-agent-loop'
-  config:
-    agents:
-      - id: main
-        provider: deepseek-official
-        model: deepseek-v4-flash
 ```
 
 このファイルを読み解けば、DSH の半分を理解したも同然です：
 
 - `name`：どの npm パッケージ（または `cordis.yml` からの相対パスのローカルモジュール）をロードするかを指定します；
 - `id`：このプラグインインスタンスに**安定した識別子**を与え、他の設定レイヤーが id でこの行を見つけてパッチできるようにします；
-- `config`：プラグイン自身に渡すパラメータ——たとえば `agent-loop` の `config.agents` は「`main` という名前の agent を起動し、`deepseek-official` プロバイダーと `deepseek-v4-flash` モデルを使う」と宣言しています。
+- `config`：プラグイン自身に渡すパラメータ——たとえば `agent-default-model` の `config` は「新しい agent はデフォルトで `deepseek-official` プロバイダーと `deepseek-flash` モデルを使う」と宣言しています。
 
-つまり：**モデルの交換** = `model:` の行の値を変える（または別のプロバイダープラグインに切り替える）；**ツールの追加** = ツールプラグインのエントリを追加する；**ある能力を切り捨てる** = エントリを削除するか、`disabled: true` を付けて一時的にスキップする。
+`agent-loop` の行には**`config` が一切ない**ことに注意してください：これは agent を「駆動」する（モデルを呼び、ツールを実行し、それを繰り返す）だけで、agent を「起動」はしません。agent はエントリープラグイン（Web UI、headless runner、IM ゲートウェイ……）が必要なときに `ctx.agents.create()` で作成し、作成時にモデルが指定されていなければ `agent-default-model` に問い合わせます（出典：`packages/core/agent-loop/README.zh.md`、`docs/user/develop/practice/llm-adapter.zh.md`）。
 
-現実の世界はこの最小例よりはるかに豊かです：DSH は「すべての profile で共通する」能力を `dsh-base` バンドルとしてパッケージ化しており、その `cordis.patch.yml` は長大なプラグインリストです——モデルアダプター、セッション永続化、サンドボックス、ファイルツール、サブエージェント、ワークフロー、テレメトリ……（出典：`packages/bundle/base/cordis.patch.yml`）。たとえば、そこで定義されているデフォルトのモデルルーティングは次の通りです：
+> ⚠️ **DSH 0.3 での変更**：以前のバージョンでは `agent-loop` の下に `config.agents` リストを書いて、「`main` という agent を起動し、あるモデルを使う」と宣言できました。この宣言的な書き方は削除されました——0.3 の agent-loop はこれを無視し、ロードのたびに警告を出すだけで、これによって agent が作成されることは**ありません**。古い profile にまだ `agents:` が残っている場合は削除し、デフォルトモデルは `agent-default-model` の行の設定に移してください。
 
-```yaml
-- id: agent-default-model
-  name: '@deepseek-ai/dsh-agent-default-model'
-  config:
-    provider: deepseek-official
-    model: deepseek-v4-flash
-```
+つまり：**モデルの交換** = `agent-default-model` 内の `model:` の行の値を変える（または別のプロバイダープラグインに切り替える）；**ツールの追加** = ツールプラグインのエントリを追加する；**ある能力を切り捨てる** = エントリを削除するか、`disabled: true` を付けて一時的にスキップする。日常的な使い方では、Web UI の「設定 → モデル」で切り替えて保存しても同じ効果が得られます——保存した選択は現在の profile のパッチレイヤーに書き戻されます（出典：`packages/core/agent-default-model/README.zh.md`）。
+
+現実の世界はこの抜粋よりはるかに豊かです：`dsh-base` の `cordis.patch.yml` は長大なプラグインリストです——モデルアダプター、セッション永続化、サンドボックス、ファイルツール、サブエージェント、ワークフロー、テレメトリ……すべての profile がこれを土台に組み合わされています。
 
 > 🎁 たとえ話：`cordis.yml` はエージェントの「組立指示書」のようなものです——同じ生産ラインでも、組立指示書を差し替えれば、出来上がるのは異なる能力を持つ機械です。モデル、ツール、ループは、すべて組立指示書に記載された部品なのです。
 
@@ -140,7 +140,7 @@ CLI ドキュメントは `dsh` コマンドを「profiles（設定プロファ�
       ],
       answer: 1,
       explanation:
-        "モデルアダプターはプラグインであり、agent-loop の config.agents にも provider と model が宣言されています。モデルの交換 = 設定内のプラグインパラメータを変更し、システムが再組立すればよいだけです。fork やソースのコンパイルは不要です。",
+        "モデルアダプターはプラグインであり、デフォルトモデルは agent-default-model の行の provider と model の設定で決まります。モデルの交換 = 設定内のプラグインパラメータを変更する（または設定画面で切り替える）だけで、システムが再組立します。fork やソースのコンパイルは不要です。",
     },
     {
       question: "cordis.yml のプラグインエントリにある id、name、config はそれぞれ何ですか？（docs/user/develop/basic/config.zh.md に基づく）",
@@ -152,7 +152,7 @@ CLI ドキュメントは `dsh` コマンドを「profiles（設定プロファ�
       ],
       answer: 3,
       explanation:
-        "name は npm パッケージ、または cordis.yml からの相対パスのローカルモジュールを指定します；id はプラグインインスタンスに安定した識別子を与え、他の設定レイヤーが id でこの行をパッチできるようにします；config はそのプラグイン自身のパラメータ、たとえば agent-loop の agents リストを渡します。",
+        "name は npm パッケージ、または cordis.yml からの相対パスのローカルモジュールを指定します；id はプラグインインスタンスに安定した識別子を与え、他の設定レイヤーが id でこの行をパッチできるようにします；config はそのプラグイン自身のパラメータ、たとえば agent-default-model の provider と model を渡します。",
     },
     {
       question: "profile のレイヤーの「後のレイヤーが前のレイヤーを上書きする」について、正しい記述はどれですか？",

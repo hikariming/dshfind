@@ -16,7 +16,7 @@ The traditional answer is "rely on trust": check the author's reputation, read t
 | ① Dependency declaration | Which services and dependencies a plugin can obtain | Loader + context Proxy |
 | ② Process sandbox | Which parts of the host filesystem commands can read and write | `ctx.sandbox` |
 | ③ File policy events | Writes and edits must read first; versions must match | fs policy event gate |
-| ④ Guards and approval | Whether out-of-bounds operations are allowed, and how wide | Approval guard / guard plugin |
+| ④ Guards and approval | Whether out-of-bounds operations are allowed, and how wide | Approval service `ctx.approval` / tool guards and guard plugins |
 
 The next four sections unpack each one in turn. Let's start with the first defense, which sits closest to the "trust problem."
 
@@ -40,7 +40,9 @@ Language-level checks can't restrain malicious code — as long as code can reac
 
 The core of the process sandbox is an action called "wrapping argv"; the description in the repo is very precise:
 
-> `ctx.sandbox.confine(argv, policy)` returns the argv to use for spawn, which should replace the caller's original argv. The return value is wrapped so that the process and all processes it spawns run under the restrictions… When no backend is available, it throws an exception and will never pass argv through unchanged to run unrestricted.
+> With `dsh-sandbox`, a child process and all processes it spawns can run under a per-call file access policy. … When the requested mode cannot be enforced, the call fails with `SANDBOX_UNAVAILABLE` and never runs unrestricted.
+>
+> **Fail closed.** `confine()` asynchronously returns the argv that enforces the restrictions, or rejects with `SandboxUnavailableError`; silent unrestricted pass-through is never allowed…
 >
 > — Source: packages/sandbox/sandbox/README.zh.md
 
@@ -50,7 +52,7 @@ In plain words:
 - Not just this command — **all child processes it spawns** are in the same cage; even if the command pulls up subcommands, it can't escape;
 - If no usable sandbox backend exists on this machine, DSH **refuses to execute** — it never runs bare.
 
-Backends are platform-native: bubblewrap (bwrap) or Landlock on Linux, Seatbelt (sandbox-exec) on macOS. They share the filesystem and kernel with the host, but file effects are strictly constrained by policy.
+Backends are platform-native: bubblewrap (bwrap) or Landlock on Linux, Seatbelt (sandbox-exec) on macOS, and an ACL restricted-token runner on Windows. They share the filesystem and kernel with the host, but file effects are strictly constrained by policy; each call also reports whether enforcement is `full` or `partial` (the Windows ACL tier and older Landlock ABIs count as partial enforcement) (source: packages/sandbox/sandbox-local/README.zh.md).
 
 ### 3.2 Per-Call Policy: the Same Sandbox, Different Cages
 
@@ -58,14 +60,14 @@ How does the sandbox know "where this command can touch"? The answer lies in the
 
 | Mode | What it can do | Typical use |
 |---|---|---|
-| read-only | Read-only; all writes are rejected (only essential outlets such as /dev/null are kept) | Default mode, fail-safe |
+| read-only | Read-only; all writes are rejected (only essential outlets such as /dev/null are kept) | The policy package's own fail-safe default |
 | workspace-write | Writable session workspace root + platform temp areas (e.g. /tmp) | Normal work |
 | danger-full-access | No restrictions | Explicitly trusted calls |
 
 Two key points:
 
-- **read-only by default, fail-safe**: to write a file, you must first prove that this call qualifies for workspace-write;
-- **The policy travels with the call, not attached to the provider**: bash can execute under read-only while a restricted subagent keeps its state directory writable; an approved escalation retry is just a new call made with a wider policy.
+- **The fail-safe default is read-only**: when `dsh-sandbox-policy` is unconfigured it starts from read-only, and writing files requires explicitly choosing a wider mode. However, the `dsh-base` bundle shipped with the distribution sets the deployment default to `workspace-write` (overridable with the `DSH_PERMISSION_MODE` environment variable) — so out of the box you can write inside the workspace, while writes outside the workspace are still denied (source: packages/sandbox/sandbox-policy/README.zh.md, packages/bundle/base/cordis.patch.yml);
+- **The policy travels with the call, not attached to the provider**: `SandboxPolicy` is carried per call, so two consumers can be confined under different policies at the same time; an approved escalation retry is just a new call made with a wider policy (source: packages/sandbox/sandbox/README.zh.md).
 
 Note that these three modes only constrain **file operations** — network and process visibility are not in this vocabulary (Section 5 covers who governs them).
 
@@ -81,9 +83,11 @@ First look at the "sandboxed filesystem" backend (fs-sandbox). It only puts a **
 
 (Source: packages/fs/fs-sandbox/README.zh.md)
 
-One level up is the policy layer of the filesystem stack (fs-observation-policy plugin). It provides no service methods; it only participates through `fs/*` event gates, and is dedicated to "edit hygiene":
+One level up is the policy layer of the filesystem stack (fs-observation-policy plugin). It needs no configuration and injects no services; it only listens to the `fs/*` events dispatched by tools, and is dedicated to "edit hygiene":
 
-- **Must read before editing**: trying to edit a file without having read it is rejected outright — "edit requires reading the file first";
+> ⚠️ **Changed in DSH 0.3**: In the `dsh-base` bundle shipped with the distribution, the `fs-observation-policy` entry says `disabled: true`, i.e. it is **not enabled by default**; deployments that want the "read before edit" protection just change it to `disabled: false` (source: packages/fs/fs-observation-policy/README.zh.md).
+
+- **Must read before editing**: trying to edit a file without having read it is rejected outright — error code `FS_NOT_OBSERVED`, with the policy reason `edit requires reading "<path>" first`;
 - **Version protection**: writes and edits do CAS (compare-and-swap) based on the observed version; if the file has been changed by someone else, a stale-version error (`FS_STALE_VERSION`) is reported, prompting a re-read and retry;
 - Benefit: the model won't blindly edit files based on a stale view, and concurrent writers won't be silently overwritten.
 
@@ -91,7 +95,9 @@ One level up is the policy layer of the filesystem stack (fs-observation-policy 
 
 ### 3.4 Guards and Approval: An Out-of-Bounds Write Stopped Once
 
-The last gate sits on the "escalation" path. After hitting a denial, the model can launch **exactly one** retry with wider permissions — but this retry must pass guards and approval. Guard plugins monitor the agent loop's loop hygiene (advisory reminders about repeated tool calls, time budgets for a single call), while the wider mode switch itself is an explicit event: a session switching modes appends a `sandbox/mode` event; an approved escalation retry is just a new call made with a wider policy.
+The last gate sits on the "escalation" path. After hitting a denial, the model can request a **strictly wider** mode, to be approved by a human **once** — the escalation ladder is closed: read-only can escalate to workspace-write or danger-full-access, and workspace-write can only escalate to danger-full-access (source: packages/sandbox/sandbox/README.zh.md). Approval is handled by `ctx.approval` (`dsh-user-approval`): the `ask` policy (the default) hands the request to the composed responders, `never` denies directly without prompting, and with no responder it fails closed as `unavailable` (source: packages/interaction/user-approval/README.zh.md). Separately, plugins in the `guard/` group monitor the agent loop's loop hygiene (`repeat-tool-reminder` flags repeated tool calls, `timeout-policy` caps timed calls). The wider mode switch itself is an explicit event: a session switching modes appends a `sandbox/mode` event; an approved escalation retry is just a new call made with a wider policy.
+
+On the user-facing side, 0.3 also provides `dsh-permission-presets`: it bundles "sandbox mode + approval policy" into named presets, switched with the `/permission` command. `dsh-base` configures three tiers: `read-only` (read-only + ask), `workspace-write` (workspace-write + ask), and `danger-full-access` (danger-full-access + never) (source: packages/interaction/permission-presets/README.zh.md, packages/bundle/base/cordis.patch.yml).
 
 Walking the whole chain gives a complete real example (the policy design comes from the repo's fs-sandbox and sandbox-policy):
 
@@ -100,7 +106,7 @@ Model wants to write app/config.json
   ↓ current policy: read-only
   ↓ write denied: FS_SANDBOX_DENIED, rendered as [sandbox: file access denied under read-only mode]
   ↓ the tool layer offers the single escalation-retry hint
-  ↓ guards and approval: does this call qualify?
+  ↓ approval (ask policy): does this call qualify?
   ↓ approved → new call initiated with workspace-write, target inside the workspace → write succeeds
 ```
 
@@ -114,19 +120,19 @@ The first two defenses govern "what code can touch." The third governs "what's i
 
 ### 4.1 Settings: Namespaced Per Plugin
 
-DSH's user settings are resolved through **registered namespaces**: each plugin registers its own namespace in settings, and they never interfere with each other. The settings family consists of services that "define namespace registration, layered resolution, and submission" and providers that "store settings in local files and watch external edits" — one plugin's settings items can never impersonate another plugin's.
+DSH 0.3 settings no longer have a separate "settings namespace registration": each plugin's editable settings are simply the fields declared with `.volatile()` in its own Config schema. `dsh-settings` derives forms from these schemas, identifies plugins by **profile entry id**, preserves secret values, rejects stale writes, and persists changes through the current profile's Cordis patch — each plugin edits only its own config entry, so one plugin's settings items can never impersonate another plugin's.
 
-(Source: packages/settings/README.zh.md)
+(Source: packages/settings/README.zh.md, packages/settings/settings/README.zh.md)
 
 ### 4.2 Credentials: Named Secret References, Never Inlined
 
-The most dangerous thing in settings is secrets. DSH's rule is a single sentence, written at the top of the credentials service's README:
+The most dangerous thing in settings is secrets. DSH's rule is a single sentence, written in the design principles of the credentials service's README:
 
-> Configuration carries only references to secrets, never the secrets themselves. A settings section or cordis.yml entry writes `apiKeyEnv: DEEPSEEK_API_KEY`; the value behind the reference belongs to the credentials provider.
+> Configuration carries only references, never secrets. A settings section or `cordis.yml` entry names a credential; the value behind the reference is stored with the provider.
 >
 > — Source: packages/credentials/credentials/README.zh.md
 
-In other words: plaintext like sk-xxx never appears in the configuration. You write a **named reference** (e.g. `apiKeyEnv: DEEPSEEK_API_KEY`); the actual value is stored with the credentials provider (locally at `$DSH_HOME/.credentials.yaml`, stored with 0600 permissions inside a 0700 directory). References are resolved at the start of every operation and never cached across operations — a changed credential applies to the next request without restarting any plugin.
+In other words: plaintext like sk-xxx never appears in the configuration. You write a **named reference** (e.g. the `apiKeyEnv: DEEPSEEK_API_KEY` that LLM adapters accept); the actual value is stored with the credentials provider (locally at `$DSH_HOME/.credentials.yaml`, stored with 0600 permissions inside a 0700 directory). References are resolved at the start of every operation and never cached across operations — a changed credential applies to the next request without restarting any plugin.
 
 This brings three plain benefits:
 
@@ -140,7 +146,9 @@ The first three defenses all assume one thing: code shares the filesystem and ke
 
 DSH's corresponding design is just as decisive. The sandbox service's README states plainly:
 
-> Only restrictions that share the host's filesystem and kernel are supported. Containers, microVMs, and remote executors are not backends of this seam: they replace the Service provider of the entire capability seam (ctx.shell, ctx.fs) as an environment-consistent group.
+> **Only restrictions that share the host's filesystem and kernel are supported** — containers, microVMs, and remote execution require replacing the capability implementation, not adding a provider here.
+>
+> When a process must run in an isolated environment, choose another approach — a container, microVM, or remote executor replaces the entire `ctx.shell`/`ctx.fs` capability rather than adding a backend here.
 >
 > — Source: packages/sandbox/sandbox/README.zh.md
 
@@ -153,9 +161,9 @@ So when you look at a security topology diagram, first ask: **is the code a "res
 1. **Distrust by default**: capability comes from declarations and references, not from "being in the environment."
 2. **Declaration is a capability request**: a plugin can only access declared dependencies; undeclared access is rejected by the Proxy, so review and approval can happen at load time.
 3. **The sandbox wraps argv**: the process and its descendants all run under restrictions; with no backend available it refuses to execute — never runs bare.
-4. **Per-call policy**: read-only (default, fail-safe) / workspace-write / danger-full-access; the policy travels with the call.
+4. **Per-call policy**: read-only (fail-safe default; the `dsh-base` deployment default is workspace-write) / workspace-write / danger-full-access; the policy travels with the call.
 5. **File policy events**: must read before writing; version CAS prevents overwrites; denials are structured errors, not silent failures.
-6. **Secrets are never inlined**: settings are namespaced per plugin; credentials are named references, resolved per operation, with values owned by the provider.
+6. **Secrets are never inlined**: settings are edited per plugin (profile entry), each editing its own config; credentials are named references, resolved per operation, with values owned by the provider.
 7. **The sandbox is not a silver bullet**: untrusted code needs a different execution world (containers / microVMs / remote execution), not just added policy.
 
 > 🚀 Next lesson we move into "perception and context": how the model "sees" the codebase, web pages, and the running environment — and how these perception channels are likewise constrained by policy and approval.
@@ -185,19 +193,19 @@ So when you look at a security topology diagram, first ask: **is the code a "res
       ],
       answer: 1,
       explanation:
-        "From packages/sandbox/sandbox/README.zh.md: confine returns a wrapped argv that replaces the original argv; the process and all processes it spawns run under the restrictions; when no backend is available it throws an exception and never passes argv through unchanged to run unrestricted. \"Read-only\" is just one of the three policy modes, not an effect of the wrapping itself.",
+        "From packages/sandbox/sandbox/README.zh.md: confine() returns the argv that enforces the restrictions, and the child process and all processes it spawns run under the per-call policy; when the requested mode cannot be enforced it rejects with SANDBOX_UNAVAILABLE (SandboxUnavailableError) and never runs unrestricted. \"Read-only\" is just one of the three policy modes, not an effect of the wrapping itself.",
     },
     {
       question: "Under read-only mode, what happens when the model wants to write a file?",
       options: [
         "The write succeeds, because reads and writes are always allowed",
-        "It receives a structured denial (e.g. FS_SANDBOX_DENIED, rendered as [sandbox: file access denied under read-only mode]) and is given a single escalation-retry hint for wider permissions, with guards and approval deciding whether to let it through",
+        "It receives a structured denial (e.g. FS_SANDBOX_DENIED, rendered as [sandbox: file access denied under read-only mode]) and is given a single escalation-retry hint for wider permissions, with approval deciding whether to let it through",
         "The system automatically switches to danger-full-access and retries",
         "The file is silently written to a temporary directory",
       ],
       answer: 1,
       explanation:
-        "The filesystem backend fences writes by mode: under read-only, all mutations are structurally denied, and the denial carries the current mode; reads are always allowed. The tool layer then offers the single escalation-retry hint, but it isn't automatic — it must pass guards and approval, and only after approval is a new call made with a wider policy (e.g. workspace-write).",
+        "The filesystem backend fences writes by mode: under read-only, all mutations are structurally denied, and the denial carries the current mode; reads are always allowed. The tool layer then offers the single escalation-retry hint, but it isn't automatic — it must go through approval (the ask policy hands it to a responder; the never policy denies directly), and only after approval is a new call made with a wider policy (e.g. workspace-write).",
     },
     {
       question: "Which statement about credentials is correct?",

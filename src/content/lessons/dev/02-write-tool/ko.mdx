@@ -30,7 +30,7 @@ DSH에서 도구는 **두 반쪽**으로 구성됩니다:
 이것은 공식 튜토리얼 `docs/user/develop/basic/tool.zh.md`의 전체 예제입니다. `scratch-plugin/src/my-plugin.ts`를 다음과 같이 교체하세요:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -54,7 +54,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-(출처: `docs/user/develop/basic/tool.zh.md`, 11-33행)
+(출처: `docs/user/develop/basic/tool.zh.md`, 11-34행)
 
 블록별로 하나씩 살펴 봅시다:
 
@@ -74,7 +74,7 @@ export function apply(ctx: Context) {
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'my-tool'
@@ -95,6 +95,7 @@ export function apply(ctx: Context) {
     async execute(args, exec) {
       // args is TYPED from the schema: { path: string; limit?: number }
       // exec carries immutable identity + token; signal is the operational field
+      // A production tool converts errno failures such as ENOENT into FsError codes
       return readFile(args.path, { encoding: 'utf8', signal: exec.signal })
     },
   }))
@@ -106,7 +107,7 @@ export function apply(ctx: Context) {
 새로운 점 두 가지에 주목하세요:
 
 1. **`required`가 없는 파라미터는 선택 사항** — `limit: { type: 'number' }`에는 `required: true`가 없으므로 모델이 생략할 수 있습니다;
-2. **`execute(args, exec)`의 두 번째 파라미터 `exec`** — 이번 호출의 식별자, 토큰, 그리고 **취소 시그널 `exec.signal`**을 전달합니다. 도구가 오래 실행되는 경우, 시그널이 발생하면 진행 중인 작업을 취소해야 합니다(장시간 작업과 네트워크 요청은 모두 이 시그널을 전달해야 합니다). `signal`의 취소는 '협력 방식'입니다 — 도구가 스스로 협조해야 하며, 멍하니 기다리기만 해서는 안 됩니다.
+2. **`execute(args, exec)`의 두 번째 파라미터 `exec`** — 이번 호출의 식별자, 토큰, 그리고 **취소 시그널 `exec.signal`**을 전달합니다. 도구가 오래 실행되는 경우, 시그널이 발생하면 진행 중인 작업을 취소해야 합니다(장시간 작업과 네트워크 요청은 모두 이 시그널을 전달해야 합니다). 레지스트리 문서에 따르면 '취소는 협력 방식'입니다 — 모든 도구 본체는 `exec.signal`을 관측해야 하며, 도구가 스스로 협조해야 하고, 멍하니 기다리기만 해서는 안 됩니다.
 
 여기까지 오면 '도구가 어떻게 생겼는지' 알게 된 것입니다. 하지만 정의만 작성해서는 부족합니다 — **에이전트가 볼 수 있게 만들어야 합니다**. 다음 단계는 등록입니다.
 
@@ -127,7 +128,9 @@ ctx.tools.register(defineTool({ ... })) // '명세서 + 구현'을 레지스트�
 
 레지스트리 문서(`packages/core/tools/README.zh.md`)의 원문:
 
-> "레지스트리는 `ctx.systemPrompt.tools()`를 통해 도구 스키마를 시스템 프롬프트 조립에 자동으로 본낸다."
+> "도구 플러그인은 `ctx.tools.register()`를 호출하고, 그 스키마는 선택된 루트 레지스트리를 거쳐 프롬프트 조립으로 흘러 들어간다."
+
+(구현상으로는 레지스트리가 `packages/core/tools/src/index.ts`에서 `ctx.systemPrompt.tools(...)`를 통해 스키마를 시스템 프롬프트 조립에 넘깁니다.)
 
 cookbook(`adding-a-tool.zh.md`)도 두 가지를 강조합니다:
 
@@ -174,7 +177,7 @@ cookbook(`adding-a-tool.zh.md`)도 두 가지를 강조합니다:
 
 모델이 호출 선언을 낸 후, **당신의 execute가 바로 실행되지는 않습니다** — 호출은 먼저 전체 파이프라인을 거칩니다. 레지스트리 문서(`packages/core/tools/README.zh.md`)의 원문:
 
-> "도구 플러그인은 각자의 스키마와 실행자를 등록하고, 에이전트 루프는 매 호출을 순서대로 `tools/pre-execute`(확장 가능한 허용/거부 게이트) → 등록된 단조 가드 → `tools/execute`(타임아웃/재시도/지표 플러그인을 위한 래핑 디스패치 계층) → `tools/post-execute`(결과 검사/교체, 컨텍스트 첨부) → 정의가 소유하는 `finalizeContent` 경계 → 관측 전용 `tools/result` 알림을 거치게 한다."
+> "내장 레지스트리는 공유 파이프라인을 재사용한다: `tools/pre-execute`(확장 가능한 허용/거부/질문) → 등록된 단조 가드 → `tools/execute`(래핑 디스패치 계층) → `tools/post-execute`(검사/교체, 컨텍스트 첨부) → 정의가 보유하는 `finalizeContent` → 관측 전용 `tools/result` 이벤트."
 
 표로 번역하면:
 
@@ -194,7 +197,7 @@ cookbook(`adding-a-tool.zh.md`)도 두 가지를 강조합니다:
 작성 후 어떻게 검증할까요? 공식 튜토리얼(`tool.zh.md`)의 단계는: 개발 명령을 다시 시작해 플러그인을 적용합니다:
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
 그런 다음 `http://127.0.0.1:3080`을 열고, 세션에 자연어 문장을 직접 입력합니다:
@@ -248,7 +251,7 @@ Use the greet tool to greet Ada.
       ],
       answer: 0,
       explanation:
-        "inject: ['tools']로 도구 레지스트리가 준비되기를 기다린 다음, ctx.tools.register(defineTool({ ... }))를 호출해 등록을 완료합니다. README.zh.md 원문: '레지스트리는 ctx.systemPrompt.tools()를 통해 도구 스키마를 시스템 프롬프트 조립에 자동으로 본낸다'. 등록은 부수 효과 기반: 플러그인 fiber가 dispose되면 도구도 함께 등록 해제되어 유령 도구가 남지 않습니다.",
+        "inject: ['tools']로 도구 레지스트리가 준비되기를 기다린 다음, ctx.tools.register(defineTool({ ... }))를 호출해 등록을 완료합니다. packages/core/tools/README.zh.md 원문: '도구 플러그인은 ctx.tools.register()를 호출하고, 그 스키마는 선택된 루트 레지스트리를 거쳐 프롬프트 조립으로 흘러 들어간다'(구현상으로는 ctx.systemPrompt.tools()를 통해 주입). 등록은 부수 효과 기반: 플러그인 fiber가 dispose되면 도구도 함께 등록 해제되어 유령 도구가 남지 않습니다.",
     },
     {
       question: "도구의 parameters 스키마에 대한 설명으로 옳은 것은?",
@@ -272,7 +275,7 @@ Use the greet tool to greet Ada.
       ],
       answer: 1,
       explanation:
-        "packages/core/tools/README.zh.md 참조: 에이전트 루프는 매 호출을 순서대로 tools/pre-execute(확장 가능한 허용/거부 게이트) → 등록된 단조 가드 → tools/execute(타임아웃/재시도/지표 플러그인을 위한 래핑 디스패치 계층) → tools/post-execute(결과 검사/교체, 컨텍스트 첨부) → 정의가 소유하는 finalizeContent 경계 → 관측 전용 tools/result 알림을 거치게 합니다. 권한, 승인, 타임아웃, 재시도는 모두 이 이벤트에 걸고, 도구 자체의 execute는 바꾸지 않습니다.",
+        "packages/core/tools/README.zh.md 참조: 내장 레지스트리는 공유 파이프라인 tools/pre-execute(확장 가능한 허용/거부/질문) → 등록된 단조 가드 → tools/execute(래핑 디스패치 계층) → tools/post-execute(검사/교체, 컨텍스트 첨부) → 정의가 보유하는 finalizeContent → 관측 전용 tools/result 이벤트를 재사용합니다. 권한, 승인, 타임아웃, 재시도는 모두 이 이벤트에 걸고, 도구 자체의 execute는 바꾸지 않습니다.",
     },
   ]}
 />

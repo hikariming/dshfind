@@ -23,10 +23,11 @@ DSH 的答案是：**什么都不用 fork**。智能体主循环的每一步（�
 export const name = 'team-hooks'
 
 export function apply(ctx: Context) {
-  // 需求 1：模型请求前，把默认配置换成便宜模型
-  ctx.on('agent/request', async (_payload, next) => {
-    const config = await next() // 拿到下游（机器默认）的调用配置
-    return { ...config, model: 'cheap-model' } // 换掉模型再交回去
+  // 需求 1：新会话一创建，就在步骤准备前选好便宜模型（示意）
+  ctx.on('agent/created', ({ agent, source }) => {
+    if (source === 'startup') {
+      agent.model.select({ provider: 'deepseek', model: 'cheap-model' }) // 从下一个步骤起生效
+    }
   })
 
   // 需求 3：工具调用后，记一条日志
@@ -36,7 +37,9 @@ export function apply(ctx: Context) {
 }
 ```
 
-这段代码来自真实文档里的示例插件（来源：`docs/user/develop/framework/events.zh.md`），它没有碰任何框架源码，只是「挂」在运行时上：**事件监听器本身就是一种效果**——插件卸载时，监听器会被自动移除，不会留下任何残留。
+需求 3 的写法来自真实文档里的示例日志插件（来源：`docs/user/develop/framework/events.zh.md`）；需求 1 用的是 Agent 句柄上的模型选择接口 `agent.model.select()`（来源：`packages/core/agent/README.zh.md`）。这段代码没有碰任何框架源码，只是「挂」在运行时上：**事件监听器本身就是一种效果**——插件卸载时，监听器会被自动移除，不会留下任何残留。
+
+> ⚠️ **DSH 0.3 的变化**：旧版教程常在 `agent/request` 瀑布里返回改了 `model` 的配置来「换模型」。现在 `agent/request` 已弃用，仅为现有监听器保留；提供方、模型和推理强度在步骤准备时就固定了，监听器若改动它们，该步骤会被拒绝。换模型请在步骤准备前调用 `agent.model.select()`，输出上限用 `AgentOptions.maxTokens`（来源：`packages/core/agent/README.zh.md`、`docs/upgrade-guide/v0.2.1-alpha.4/session-model-selection/guide.zh.md`）。
 
 > 💡 记住这个句式：**要加行为，就监听事件；要改行为，就监听 waterfall 事件并接管。** 这就是「一切皆事件」的第一层含义。
 
@@ -44,36 +47,37 @@ export function apply(ctx: Context) {
 
 ## 2. 事件就是服务的扩展 API：三类事件域
 
-架构文档开门见山：
+架构文档的「事件」一节开门见山：
 
-> 事件就是服务的扩展 API。（来源：`docs/architecture.zh.md`）
+> 事件在三个域内提供扩展点。（来源：`docs/architecture.zh.md`）
 
 也就是说，事件不是「顺便通知一下」的辅助机制，而是 DSH 故意留给插件作者的**扩展接口**。DSH 把事件分成三个域：
 
-> - **会话事件**是通过 `session/event` 发出的持久日志事实。
-> - **Agent 事件**携带活跃 `Agent`，用于 inbox、步骤、状态、请求、验证和续跑。
-> - **能力事件**无需导入循环即可附加策略和适配器。（来源：`docs/architecture.zh.md`）
+> - **会话事件**是追加到日志并通过 `session/event` 广播的持久事实。当某个事实必须在重新加载后仍然存在时，使用它。
+> - **Agent 事件**（`agent/*`）携带活跃 `Agent`：inbox、步骤、状态、请求、验证、续跑。要观察或拦截进行中的工作时，使用它。
+> - **能力事件**无需导入循环即可向某个 seam（`fs/*`、`tools/*`、`telemetry/*`）附加策略和适配器。（来源：`docs/architecture.zh.md`）
 
 | 事件域 | 长什么样 | 负责什么 | 真实例子 |
 |---|---|---|---|
 | **会话事件** | `session/event`（一个事件，携带多种日志事实） | 记录「发生了什么」：追加进会话日志，是单一事实来源 | `turn/start`、`step/end`、`tool/call`、`tool/result` |
-| **Agent 事件** | `agent/*` | 携带活跃的 Agent，管步骤、请求、状态、停止 | `agent/pre-step`、`agent/request`、`agent/status`、`agent/turn-stopping` |
-| **能力事件** | `tools/*`、`fs/*`、`llm/*` | 不碰主循环，直接给某个能力挂策略和适配器 | `tools/pre-execute`、`fs/write-intent`、`llm/stream` |
+| **Agent 事件** | `agent/*` | 携带活跃的 Agent，管步骤、请求、状态、停止 | `agent/pre-step`、`agent/request-error`、`agent/status`、`agent/turn-stopping` |
+| **能力事件** | `tools/*`、`fs/*`、`telemetry/*`、`llm/*` 等 | 不碰主循环，直接给某个能力挂策略和适配器 | `tools/pre-execute`、`fs/write-intent`、`llm/stream` |
 
-有一个新手必踩的坑要提前说清：`tool/call`、`turn/start` 这些是**持久化的会话事件类型**，它们不是同名运行时事件；想观察它们，要监听 `session/event` 再检查 `event.type`。而运行时广播的 Cordis 事件是 `tools/*`、`agent/*` 这一族（来源：`docs/user/develop/framework/events.zh.md`）。
+有一个新手必踩的坑要提前说清：`tool/call`、`turn/start` 这些是**持久化的会话事件类型**，它们不是同名运行时事件；想观察它们，要监听 `session/event` 再检查 `event.type`。而运行时广播的 Cordis 事件是 `tools/*`、`agent/*` 这一族（来源：`docs/user/develop/framework/events.zh.md`）。0.3 的架构文档把持久会话事件列为 `turn/*`、`step/*`、`system/message`、`user/message`、`assistant/message`、`assistant/attempt` 和 `tool/*`，其余都是分属三个事件域的实时扩展点（来源：`docs/architecture.zh.md`）。
 
 ---
 
 ## 3. waterfall：用 next() 委托，不调用即接管（重点）
 
-Cordis 的事件有四种**分发模式**，前两课我们见过的 `ctx.on()` 监听只是其中一种：
+Cordis 的事件有五种**分发模式**（来源：`docs/cordis-primer.zh.md`），每个事件只属于其中一种；不管哪种模式，插件这一侧都用 `ctx.on()` 注册监听：
 
 | 模式 | 一句话 | 有返回值吗 |
 |---|---|---|
 | `emit` | 广播通知：所有监听器按注册顺序「看」一眼 | 无 |
 | `waterfall` | 环绕中间件：每个监听器都能包装结果，也能短路 | 有 |
 | `parallel` | 所有监听器并行执行 | 无 |
-| `serial` | 按注册顺序执行，第一个非空结果终止后续 | 有 |
+| `serial` | 按注册顺序执行并等待异步结果，第一个非空结果终止后续 | 有 |
+| `bail` | 按注册顺序执行，第一个不是 `null`、`false` 或 `undefined` 的返回值成为最终结果 | 有 |
 
 其中 **waterfall** 是扩展能力最强、也最需要理解的一种。文档里这样定义它：
 
@@ -95,16 +99,13 @@ Cordis 的事件有四种**分发模式**，前两课我们见过的 `ctx.on()` 
 
 > waterfall 监听器**必须调用 `next()`**。不调用 `next` 会短路整个流水线，这是故意为之的设计——用于实现拦截/网关逻辑。（来源：`docs/user/develop/framework/events.zh.md`）
 
-看一个真实的拦截场景——给文件写入挂安全策略（示意）：
+看一个真实的拦截场景——归档会话的准入闸门：已归档的会话在恢复之前不许再跑模型步骤（来源：`packages/api/session-controller/src/archived-session-gate.ts`，略有简化）：
 
 ```ts
-ctx.on('fs/write-intent', async (payload, next) => {
-  // 自己是「策略」：拥有决策权
-  if (危险写入判定(payload)) {
-    return { allowed: false } // 不调用 next()，直接接管：拒绝这次写入
-  }
-  return next() // 放行：把决定权委托给下游
-})
+ctx.on('agent/pre-step', (payload, next) =>
+  underArchivedSession(ctx, payload.agent)
+    ? Promise.resolve({ kind: 'reject' as const }) // 自己是「策略」：不调用 next()，直接接管——拒绝这一步
+    : next())                                       // 放行：把决定权委托给下游
 ```
 
 记住这个判断口诀：**「我要决定」就不调用 `next()`；「我只是看看」就一定要调用 `next()`。**
@@ -115,31 +116,31 @@ ctx.on('fs/write-intent', async (payload, next) => {
 
 ### 4.1 真实事件：在哪一步能插什么
 
-以下事件全部来自仓库的「事件生产方与消费方矩阵」（来源：`docs/event-producer-consumer.md`）与子系统文档（来源：`docs/subsystems/core.md`）：
+以下事件的模式与签名可以在子系统页面里生成的 Cordis API 区块中查到（来源：`docs/subsystems/core.zh.md`、`docs/subsystems/tools.zh.md`、`docs/subsystems/filesystem.zh.md`、`docs/subsystems/session.zh.md`），轮次中的先后位置见架构文档的「轮次流程」（来源：`docs/architecture.zh.md`）。旧版课程引用的 `docs/event-producer-consumer.md` 矩阵在 0.3 中已不再作为文档提交，改为按需生成：`pnpm gen-doc-graphs --print=event-producer-consumer`。
 
 | 事件 | 模式 | 发生在哪一步 | 你能在这插什么 |
 |---|---|---|---|
 | `agent/pre-step` | waterfall | 每个步骤开始前，带着本步要进入的消息批次 | 拒绝整步（reject），或替换/注入消息——plan-mode（计划模式）、agent-instructions（工作区上下文）就在这里干活 |
-| `agent/request` | waterfall | 模型请求发出前，携带冻结的调用配置 | 换 provider、model、maxTokens 等配置；注意这个瀑布不能改消息内容 |
+| `agent/request`（已弃用） | waterfall | `step/start` 之后、模型请求发出前，携带冻结的调用配置 | 仅为现有监听器保留，不要新加；只能调采样等控制参数，不能改 provider、model 或推理强度——换模型用 `agent.model.select()`，输出上限用 `AgentOptions.maxTokens` |
 | `agent/request-error` | waterfall | 模型请求失败后、重试或关闭步骤前 | 返回 retry 接管重试，或委托下游——llm-retry（重试）插件就在这里 |
-| `tools/pre-execute` | waterfall | 工具执行前 | 前置检查、参数改写 |
+| `tools/pre-execute` | waterfall | 工具执行前 | 前置检查：允许 / 拒绝 / 取消 / 询问 |
 | `agent/turn-stopping` | serial | 轮次即将关闭前（模型不再欠响应） | 阻止停止：`agent.steer()` 塞一条新输入，机器就会再跑一步——这是文档钦定的「停止边界」 |
-| `fs/write-intent` | waterfall | 产生写文件意图时 | 安全策略：允许、拒绝或改写——fs-observation-policy（文件策略）插件就在这里 |
+| `fs/write-intent` | waterfall | 产生写文件意图时 | 单槽决策：给下一次写入加防护条件（仅在不存在时创建 / 仅在版本未变时替换）——fs-observation-policy（编辑前先读取策略）插件就在这里 |
 | `session/event` | emit | 每次持久日志事实写入时 | 观察日志流：UI 渲染、遥测上报、token 统计、持久化备份都在听它 |
 
-其中 `agent/pre-step` 是**请求派生前唯一串行边界**，`agent/turn-stopping` 是**停止边界**——这两句话分别来自 `docs/subsystems/core.md` 和 `docs/architecture.zh.md`，是官方对「插槽位置」的明确定义。
+其中 `agent/pre-step` 是**请求推导前唯一的 waterfall 监听器链**（来源：`docs/subsystems/core.zh.md`），`agent/turn-stopping` 是轮次的**停止边界**——它的声明里写的就是「the agent whose turn is at its stop boundary」（来源：`packages/core/agent/src/runtime-types.ts`），架构文档也把它列为「会停止轮次」的事件（来源：`docs/architecture.zh.md`）。这是官方对「插槽位置」的明确定义。
 
 ### 4.2 事件与可重建性：会话事件就是日志
 
 还记得第 3 课《智能体循环与会话：一切有据可查》讲过的「运行可重建」吗？这一课把它的载体说透了：
 
-> 会话日志是权威依据。`deriveMessages()` 投影出模型历史；原始 `assistant/chunk` 事件保证回放和 UI 保真。fork、恢复、transcript（文本记录）渲染、遥测和持久化均派生自该事件流。（来源：`docs/architecture.zh.md`）
+> 会话日志是模型所见上下文的来源。`deriveMessages()` 从中投影出模型历史。……fork、恢复、transcript（文本记录）、遥测与持久化都从这些持久 settlement 派生，实时 UI 增量则来自 `agent/assistant-stream`。（来源：`docs/architecture.zh.md`）
 
 拆开看：
 
-- 一个会话就是一份**只追加（append-only）的事件日志**，里面有十二种持久事件：`turn/start`、`turn/end`、`step/start`、`step/end`、`user/message`、`assistant/chunk`、`assistant/message`、`tool/call`、`tool/result`、`steering/message`、`todo/write`、`request/header`（来源：`docs/subsystems/core.md`）。
+- 一个会话就是一份**只追加（append-only）的事件日志**，核心事件变体有十三种：`turn/start`、`turn/end`、`step/start`、`step/end`、`user/message`、`system/message`、`assistant/message`、`assistant/attempt`、`tool/call`、`tool/result`、`request/header`、`request/context`、`session/end-seed`；插件还能通过声明合并追加自己的事件类型（来源：`docs/subsystems/core.zh.md`）。
 - **模型看到的对话历史不是另外存的一份**，而是每次用 `deriveMessages()` 从日志现算出来的投影。
-- 回放、UI、遥测、fork、恢复——**全部从同一份事件流派生**，没有第二个真相。
+- 回放、遥测、fork、恢复——**全部从同一份事件流派生**，没有第二个真相；实时 UI 看到的流式增量（`agent/assistant-stream`）只是呈现数据，loop 会把完整的流写进持久的 `assistant/message` 或 `assistant/attempt`，回放靠的是后者（来源：`packages/core/agent/README.zh.md`）。
 
 所以「一切皆事件」的第二层含义是：**事件既是扩展 API，也是数据真相**。运行时的事件让你能插手（前三节），日志里的事件让你能重建（这一节）。两件事，用的是同一套「事件」语言。
 
@@ -147,10 +148,10 @@ ctx.on('fs/write-intent', async (payload, next) => {
 
 ## 5. 关键点回顾
 
-1. **事件就是服务的扩展 API**：不 fork 源码，监听事件即可插入自定义逻辑（来源：`docs/architecture.zh.md`）
-2. **三类事件域**：会话事件（`session/event`，持久日志事实）、Agent 事件（`agent/*`，携带活跃 Agent）、能力事件（`tools/*`、`fs/*`、`llm/*`，附加策略和适配器）
+1. **事件就是服务的扩展 API**：事件在三个域内提供扩展点，不 fork 源码，监听事件即可插入自定义逻辑（来源：`docs/architecture.zh.md`）
+2. **三类事件域**：会话事件（`session/event`，持久日志事实）、Agent 事件（`agent/*`，携带活跃 Agent）、能力事件（`tools/*`、`fs/*`、`telemetry/*` 等，附加策略和适配器）
 3. **waterfall 是环绕中间件**：调用 `next()` 委托给下游并包装返回值；不调用直接返回 = 短路接管——策略监听器拥有决策权时用它，观察类监听器必须委托
-4. **真实插槽**：`agent/pre-step` 拦截/注入步骤消息、`agent/request` 换模型配置、`agent/request-error` 决定重试、`agent/turn-stopping` 阻止轮次关闭、`fs/write-intent` 挂写入策略
+4. **真实插槽**：`agent/pre-step` 拦截/注入步骤消息、`agent/request-error` 决定重试、`agent/turn-stopping` 阻止轮次关闭、`tools/pre-execute` 把关工具调用、`fs/write-intent` 挂写入策略；换模型不再走事件，而是在步骤准备前调用 `agent.model.select()`（`agent/request` 已弃用）
 5. **会话事件就是日志**：只追加、可投影、可回放——回放、UI、遥测、fork、恢复全部派生自它，呼应第 3 课的「运行可重建」
 
 > 🚀 下一课，我们打开 DSH 的代码地图：事件声明、服务定义、插件入口各自住在源码的哪些目录——读完你就能自己动手写第一个插件了。
@@ -168,7 +169,7 @@ ctx.on('fs/write-intent', async (payload, next) => {
       ],
       answer: 0,
       explanation:
-        "架构文档把事件分为三类：会话事件（通过 session/event 发出的持久日志事实）、Agent 事件（agent/*，携带活跃 Agent，用于 inbox、步骤、状态、请求、验证和续跑）、能力事件（tools/*、fs/*、llm/*，无需导入循环即可附加策略和适配器）。",
+        "架构文档把事件分为三类：会话事件（追加到日志并通过 session/event 广播的持久事实）、Agent 事件（agent/*，携带活跃 Agent：inbox、步骤、状态、请求、验证、续跑）、能力事件（如 fs/*、tools/*、telemetry/*，无需导入循环即可向某个 seam 附加策略和适配器）。",
     },
     {
       question: "关于 waterfall（瀑布式）事件，下面哪个说法正确？",
@@ -183,16 +184,16 @@ ctx.on('fs/write-intent', async (payload, next) => {
         "waterfall 是环绕中间件：调用 next() 会执行下游监听器，下游返回值通过 next() 原路返回供当前层包装；不调用 next() 直接返回则短路——后面的监听器和消费方都看不到这个事件。短路是故意为之的设计，用于拦截/网关逻辑：策略监听器拥有决策权时不调用，仅做观察的监听器必须委托。",
     },
     {
-      question: "你想在模型请求发出前，把默认模型换成更便宜的模型，应该监听哪个事件？",
+      question: "在 DSH 0.3 里，你想让智能体后续的模型请求改用更便宜的模型，推荐怎么做？",
       options: [
-        "agent/turn-stopping",
-        "agent/request",
-        "agent/pre-step",
-        "session/event",
+        "监听 agent/turn-stopping，在轮次关闭前 steer 一条消息",
+        "在步骤准备前调用 agent.model.select({ provider, model })",
+        "监听 agent/request，返回改了 model 字段的配置",
+        "监听 session/event，改写日志里的 request/header",
       ],
       answer: 1,
       explanation:
-        "agent/request 是 waterfall 事件，发生在模型请求发出前，携带冻结的调用配置：await next() 拿到机器默认配置，返回替换后的配置即可切换 provider、model、maxTokens 等。注意它不能改消息内容（模型可见内容必须走日志通道）。agent/pre-step 管的是进入步骤的消息批次；agent/turn-stopping 是轮次即将关闭前的停止边界；session/event 是持久日志通知。",
+        "0.3 起提供方、模型和推理强度在步骤准备时就固定了：换模型要在步骤准备前调用 agent.model.select()，从下一个尚未开始准备的步骤生效；输出上限用 AgentOptions.maxTokens。agent/request 已弃用，仅为现有监听器保留，监听器改动 provider、model 或推理强度会导致该步骤被拒绝。agent/turn-stopping 是轮次即将关闭前的停止边界；session/event 是持久日志通知，不能用来改写请求。",
     },
     {
       question: "关于会话事件与日志的关系，哪个说法正确？",
@@ -204,7 +205,7 @@ ctx.on('fs/write-intent', async (payload, next) => {
       ],
       answer: 0,
       explanation:
-        "会话是 append-only 的 SessionEvent 日志（十二种持久事件，如 turn/start、step/end、tool/call、tool/result），是单一事实来源：模型历史由 deriveMessages() 投影，原始 assistant/chunk 保证回放和 UI 保真，fork、恢复、遥测、持久化全部派生自该事件流。注意 tool/call 是持久化的会话事件类型，不是同名运行时事件；想观察它要监听 session/event 并检查 event.type。",
+        "会话是 append-only 的 SessionEvent 日志（十三种核心事件变体，如 turn/start、step/end、tool/call、tool/result），是单一事实来源：模型历史由 deriveMessages() 投影，assistant/message 与 assistant/attempt 保存完整的流用于回放，fork、恢复、遥测、持久化全部派生自该事件流。注意 tool/call 是持久化的会话事件类型，不是同名运行时事件；想观察它要监听 session/event 并检查 event.type。",
     },
   ]}
 />

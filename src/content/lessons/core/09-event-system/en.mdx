@@ -23,10 +23,11 @@ DSH's answer is: **no forking needed at all**. Every step of the agent's main lo
 export const name = 'team-hooks'
 
 export function apply(ctx: Context) {
-  // Requirement 1: before a model request, swap the default config for a cheap model
-  ctx.on('agent/request', async (_payload, next) => {
-    const config = await next() // get the downstream (machine default) call config
-    return { ...config, model: 'cheap-model' } // swap the model and hand it back
+  // Requirement 1: as soon as a new session is created, pick the cheap model before step preparation (illustrative)
+  ctx.on('agent/created', ({ agent, source }) => {
+    if (source === 'startup') {
+      agent.model.select({ provider: 'deepseek', model: 'cheap-model' }) // takes effect from the next step
+    }
   })
 
   // Requirement 3: after a tool call, log one entry
@@ -36,7 +37,9 @@ export function apply(ctx: Context) {
 }
 ```
 
-This code comes from the example plugin in the real docs (source: `docs/user/develop/framework/events.zh.md`); it never touches any framework source, it just "hangs" on the runtime: **an event listener is itself an effect** — when the plugin is unloaded, its listeners are automatically removed, leaving no residue behind.
+The way Requirement 3 is written comes from the example logging plugin in the real docs (source: `docs/user/develop/framework/events.zh.md`); Requirement 1 uses the model-selection interface on the Agent handle, `agent.model.select()` (source: `packages/core/agent/README.zh.md`). This code never touches any framework source, it just "hangs" on the runtime: **an event listener is itself an effect** — when the plugin is unloaded, its listeners are automatically removed, leaving no residue behind.
+
+> ⚠️ **Changed in DSH 0.3**: older tutorials often "swapped the model" by returning a config with a modified `model` from the `agent/request` waterfall. `agent/request` is now deprecated and kept only for existing listeners; provider, model, and reasoning effort are fixed at step preparation, and if a listener changes them, that step is rejected. To switch models, call `agent.model.select()` before step preparation; for the output limit, use `AgentOptions.maxTokens` (source: `packages/core/agent/README.zh.md`, `docs/upgrade-guide/v0.2.1-alpha.4/session-model-selection/guide.zh.md`).
 
 > 💡 Remember this pattern: **to add behavior, listen to an event; to change behavior, listen to a waterfall event and take over.** This is the first layer of meaning of "everything is an event".
 
@@ -44,36 +47,37 @@ This code comes from the example plugin in the real docs (source: `docs/user/dev
 
 ## 2. Events Are the Service's Extension API: Three Event Domains
 
-The architecture docs get straight to the point:
+The "Events" section of the architecture docs gets straight to the point:
 
-> Events are the service's extension API. (source: `docs/architecture.zh.md`)
+> Events provide extension points within three domains. (source: `docs/architecture.zh.md`)
 
 In other words, events are not a "just-inform-you" auxiliary mechanism; they are the **extension interface** that DSH deliberately leaves for plugin authors. DSH splits events into three domains:
 
-> - **Session events** are persisted log facts emitted through `session/event`.
-> - **Agent events** carry an active `Agent` and are used for inbox, steps, status, requests, validation, and resume.
-> - **Capability events** attach policies and adapters without import cycles. (source: `docs/architecture.zh.md`)
+> - **Session events** are persisted facts appended to the log and broadcast through `session/event`. Use them when a fact must survive a reload.
+> - **Agent events** (`agent/*`) carry an active `Agent`: inbox, steps, status, requests, validation, resume. Use them to observe or intercept in-progress work.
+> - **Capability events** attach policies and adapters to a seam (`fs/*`, `tools/*`, `telemetry/*`) without import cycles. (source: `docs/architecture.zh.md`)
 
 | Event domain | What it looks like | What it does | Real examples |
 |---|---|---|---|
 | **Session events** | `session/event` (one event carrying many log facts) | Records "what happened": appended to the session log, it is the single source of truth | `turn/start`, `step/end`, `tool/call`, `tool/result` |
-| **Agent events** | `agent/*` | Carry the active Agent, manage steps, requests, status, stopping | `agent/pre-step`, `agent/request`, `agent/status`, `agent/turn-stopping` |
-| **Capability events** | `tools/*`, `fs/*`, `llm/*` | Attach policies and adapters to a single capability without touching the main loop | `tools/pre-execute`, `fs/write-intent`, `llm/stream` |
+| **Agent events** | `agent/*` | Carry the active Agent, manage steps, requests, status, stopping | `agent/pre-step`, `agent/request-error`, `agent/status`, `agent/turn-stopping` |
+| **Capability events** | `tools/*`, `fs/*`, `telemetry/*`, `llm/*`, etc. | Attach policies and adapters to a single capability without touching the main loop | `tools/pre-execute`, `fs/write-intent`, `llm/stream` |
 
-There is a pitfall every newcomer steps into, so let's be clear upfront: `tool/call`, `turn/start` and the like are **persisted session event types**; they are not runtime events with the same name. To observe them, listen to `session/event` and then check `event.type`. The Cordis events broadcast at runtime are the `tools/*`, `agent/*` family (source: `docs/user/develop/framework/events.zh.md`).
+There is a pitfall every newcomer steps into, so let's be clear upfront: `tool/call`, `turn/start` and the like are **persisted session event types**; they are not runtime events with the same name. To observe them, listen to `session/event` and then check `event.type`. The Cordis events broadcast at runtime are the `tools/*`, `agent/*` family (source: `docs/user/develop/framework/events.zh.md`). The 0.3 architecture docs list the persisted session events as `turn/*`, `step/*`, `system/message`, `user/message`, `assistant/message`, `assistant/attempt`, and `tool/*`; everything else is a live extension point belonging to one of the three event domains (source: `docs/architecture.zh.md`).
 
 ---
 
 ## 3. Waterfall: Delegate with next(), Take Over by Not Calling It (Key Section)
 
-Cordis events have four **dispatch modes**; the `ctx.on()` listener we saw in the previous two lessons is only one of them:
+Cordis events have five **dispatch modes** (source: `docs/cordis-primer.zh.md`), and each event belongs to exactly one of them; whichever mode it is, on the plugin side you register listeners with `ctx.on()`:
 
 | Mode | One-liner | Returns a value? |
 |---|---|---|
 | `emit` | Broadcast notification: all listeners "take a look" in registration order | No |
 | `waterfall` | Wrapping middleware: each listener can wrap the result, and can also short-circuit | Yes |
 | `parallel` | All listeners run in parallel | No |
-| `serial` | Run in registration order; the first non-empty result terminates the rest | Yes |
+| `serial` | Run in registration order and await async results; the first non-empty result terminates the rest | Yes |
+| `bail` | Run in registration order; the first return value that is not `null`, `false`, or `undefined` becomes the final result | Yes |
 
 Among them, **waterfall** has the strongest extension power and also needs the most understanding. The docs define it like this:
 
@@ -95,16 +99,13 @@ The developer docs even spell this out as a warning:
 
 > Waterfall listeners **must call `next()`**. Not calling `next` short-circuits the whole pipeline, which is deliberate design — used to implement interception/gateway logic. (source: `docs/user/develop/framework/events.zh.md`)
 
-Look at a real interception scenario — attaching a security policy to file writes (illustrative):
+Look at a real interception scenario — the admission gate for archived sessions: an archived session may not run any more model steps until it is restored (source: `packages/api/session-controller/src/archived-session-gate.ts`, slightly simplified):
 
 ```ts
-ctx.on('fs/write-intent', async (payload, next) => {
-  // I am the "policy": I hold decision authority
-  if (isDangerousWrite(payload)) {
-    return { allowed: false } // don't call next(), take over directly: reject this write
-  }
-  return next() // allow: delegate the decision to downstream
-})
+ctx.on('agent/pre-step', (payload, next) =>
+  underArchivedSession(ctx, payload.agent)
+    ? Promise.resolve({ kind: 'reject' as const }) // I am the "policy": don't call next(), take over directly — reject this step
+    : next())                                       // allow: delegate the decision to downstream
 ```
 
 Remember this rule of thumb: **"I get to decide" means don't call `next()`; "I'm just looking" means you must call `next()`.**
@@ -115,31 +116,31 @@ Remember this rule of thumb: **"I get to decide" means don't call `next()`; "I'm
 
 ### 4.1 Real Events: What You Can Plug in at Each Step
 
-The following events all come from the repo's "event producer and consumer matrix" (source: `docs/event-producer-consumer.md`) and the subsystem docs (source: `docs/subsystems/core.md`):
+The modes and signatures of the following events can be found in the generated Cordis API blocks on the subsystem pages (source: `docs/subsystems/core.zh.md`, `docs/subsystems/tools.zh.md`, `docs/subsystems/filesystem.zh.md`, `docs/subsystems/session.zh.md`), and their order within a turn is shown in the architecture docs' "Turn flow" (source: `docs/architecture.zh.md`). The `docs/event-producer-consumer.md` matrix cited by the old lessons is no longer committed as a doc in 0.3; it is now generated on demand: `pnpm gen-doc-graphs --print=event-producer-consumer`.
 
 | Event | Mode | When it happens | What you can plug in here |
 |---|---|---|---|
 | `agent/pre-step` | waterfall | Before each step starts, carrying the batch of messages entering this step | Reject the whole step, or replace/inject messages — plan-mode and agent-instructions do their work right here |
-| `agent/request` | waterfall | Before the model request is sent, carrying the frozen call config | Swap config such as provider, model, maxTokens; note that this waterfall cannot change message content |
+| `agent/request` (deprecated) | waterfall | After `step/start`, before the model request is sent, carrying the frozen call config | Kept only for existing listeners — don't add new ones; it can only adjust control parameters such as sampling, not provider, model, or reasoning effort — switch models with `agent.model.select()`, and set the output limit with `AgentOptions.maxTokens` |
 | `agent/request-error` | waterfall | After a model request fails, before retry or closing the step | Return retry to take over the retry, or delegate downstream — the llm-retry plugin works here |
-| `tools/pre-execute` | waterfall | Before tool execution | Pre-checks, argument rewriting |
+| `tools/pre-execute` | waterfall | Before tool execution | Pre-checks: allow / deny / cancel / ask |
 | `agent/turn-stopping` | serial | Right before the turn closes (the model no longer owes a response) | Prevent stopping: `agent.steer()` to push in a new input and the machine will run another step — this is the doc-sanctioned "stopping boundary" |
-| `fs/write-intent` | waterfall | When a file-write intent is produced | Security policy: allow, reject, or rewrite — the fs-observation-policy plugin works here |
+| `fs/write-intent` | waterfall | When a file-write intent is produced | Single-slot decision: add a guard condition to the next write (create only if absent / replace only if the version is unchanged) — the fs-observation-policy (read-before-edit policy) plugin works here |
 | `session/event` | emit | Every time a persisted log fact is written | Observe the log stream: UI rendering, telemetry reporting, token accounting, persistence backups all listen to it |
 
-Among them, `agent/pre-step` is the **only serial boundary before request dispatch**, and `agent/turn-stopping` is the **stopping boundary** — these two sentences come respectively from `docs/subsystems/core.md` and `docs/architecture.zh.md`, and are the official definitions of "slot positions".
+Among them, `agent/pre-step` is the **only waterfall listener chain before request derivation** (source: `docs/subsystems/core.zh.md`), and `agent/turn-stopping` is the turn's **stopping boundary** — its declaration literally says "the agent whose turn is at its stop boundary" (source: `packages/core/agent/src/runtime-types.ts`), and the architecture docs also list it as an event that "stops the turn" (source: `docs/architecture.zh.md`). These are the official definitions of "slot positions".
 
 ### 4.2 Events and Rebuildability: Session Events Are the Log
 
 Remember "runs are rebuildable" from Lesson 3, *The Agent Loop and Sessions: Everything Is Documented*? This lesson explains its carrier thoroughly:
 
-> The session log is the authoritative record. `deriveMessages()` projects the model history; the raw `assistant/chunk` events guarantee replay and UI fidelity. Fork, resume, transcript rendering, telemetry, and persistence are all derived from this event stream. (source: `docs/architecture.zh.md`)
+> The session log is the source of the context the model sees. `deriveMessages()` projects the model history from it. … Fork, resume, transcripts, telemetry, and persistence are all derived from these persisted settlements, while live UI deltas come from `agent/assistant-stream`. (source: `docs/architecture.zh.md`)
 
 Breaking it down:
 
-- A session is an **append-only event log** with twelve kinds of persisted events: `turn/start`, `turn/end`, `step/start`, `step/end`, `user/message`, `assistant/chunk`, `assistant/message`, `tool/call`, `tool/result`, `steering/message`, `todo/write`, `request/header` (source: `docs/subsystems/core.md`).
+- A session is an **append-only event log** with thirteen core event variants: `turn/start`, `turn/end`, `step/start`, `step/end`, `user/message`, `system/message`, `assistant/message`, `assistant/attempt`, `tool/call`, `tool/result`, `request/header`, `request/context`, `session/end-seed`; plugins can also add their own event types through declaration merging (source: `docs/subsystems/core.zh.md`).
 - **The conversation history the model sees is not a separately stored copy**; it is a projection computed on the fly from the log with `deriveMessages()` each time.
-- Replay, UI, telemetry, fork, resume — **everything derives from the same event stream**; there is no second source of truth.
+- Replay, telemetry, fork, resume — **everything derives from the same event stream**; there is no second source of truth. The streaming deltas the live UI sees (`agent/assistant-stream`) are only presentation data; the loop writes the complete stream into the persisted `assistant/message` or `assistant/attempt`, and replay relies on the latter (source: `packages/core/agent/README.zh.md`).
 
 So the second layer of meaning of "everything is an event" is: **events are both the extension API and the data truth**. Runtime events let you intervene (the first three sections); log events let you rebuild (this section). Both use the same "event" language.
 
@@ -147,10 +148,10 @@ So the second layer of meaning of "everything is an event" is: **events are both
 
 ## 5. Key Points Recap
 
-1. **Events are the service's extension API**: no forking of the source; listen to events to insert custom logic (source: `docs/architecture.zh.md`)
-2. **Three event domains**: session events (`session/event`, persisted log facts), Agent events (`agent/*`, carrying the active Agent), capability events (`tools/*`, `fs/*`, `llm/*`, attaching policies and adapters)
+1. **Events are the service's extension API**: events provide extension points within three domains; no forking of the source; listen to events to insert custom logic (source: `docs/architecture.zh.md`)
+2. **Three event domains**: session events (`session/event`, persisted log facts), Agent events (`agent/*`, carrying the active Agent), capability events (`tools/*`, `fs/*`, `telemetry/*`, etc., attaching policies and adapters)
 3. **Waterfall is wrapping middleware**: call `next()` to delegate downstream and wrap the return value; return directly without calling it = short-circuit and take over — policy listeners use it when they hold decision authority, observer listeners must delegate
-4. **Real slots**: `agent/pre-step` intercepts/injects step messages, `agent/request` swaps model config, `agent/request-error` decides on retries, `agent/turn-stopping` prevents the turn from closing, `fs/write-intent` attaches write policies
+4. **Real slots**: `agent/pre-step` intercepts/injects step messages, `agent/request-error` decides on retries, `agent/turn-stopping` prevents the turn from closing, `tools/pre-execute` gates tool calls, `fs/write-intent` attaches write policies; switching models no longer goes through an event — instead call `agent.model.select()` before step preparation (`agent/request` is deprecated)
 5. **Session events are the log**: append-only, projectable, replayable — replay, UI, telemetry, fork, resume all derive from it, echoing Lesson 3's "runs are rebuildable"
 
 > 🚀 In the next lesson, we open DSH's code map: which directories in the source hold event declarations, service definitions, and plugin entry points — after reading it, you'll be able to write your first plugin yourself.
@@ -168,7 +169,7 @@ So the second layer of meaning of "everything is an event" is: **events are both
       ],
       answer: 0,
       explanation:
-        "The architecture docs divide events into three domains: session events (persisted log facts emitted through session/event), Agent events (agent/*, carrying the active Agent, used for inbox, steps, status, requests, validation, and resume), and capability events (tools/*, fs/*, llm/*, attaching policies and adapters without import cycles).",
+        "The architecture docs divide events into three domains: session events (persisted facts appended to the log and broadcast through session/event), Agent events (agent/*, carrying the active Agent: inbox, steps, status, requests, validation, resume), and capability events (such as fs/*, tools/*, telemetry/*, attaching policies and adapters to a seam without import cycles).",
     },
     {
       question: "Which of the following statements about waterfall events is correct?",
@@ -183,16 +184,16 @@ So the second layer of meaning of "everything is an event" is: **events are both
         "Waterfall is wrapping middleware: calling next() executes the downstream listeners, and the downstream return value flows back through next() for the current layer to wrap; returning directly without calling next() short-circuits — the downstream listeners and the consumer never see the event. Short-circuiting is deliberate design, used for interception/gateway logic: policy listeners that hold decision authority do not call it, while listeners that only observe must delegate.",
     },
     {
-      question: "You want to swap the default model for a cheaper one before the model request is sent. Which event should you listen to?",
+      question: "In DSH 0.3, you want the agent's subsequent model requests to use a cheaper model. What is the recommended approach?",
       options: [
-        "agent/turn-stopping",
-        "agent/request",
-        "agent/pre-step",
-        "session/event",
+        "Listen to agent/turn-stopping and steer in a message before the turn closes",
+        "Call agent.model.select({ provider, model }) before step preparation",
+        "Listen to agent/request and return a config with a modified model field",
+        "Listen to session/event and rewrite request/header in the log",
       ],
       answer: 1,
       explanation:
-        "agent/request is a waterfall event that fires before the model request is sent and carries the frozen call config: await next() gets the machine's default config, and returning a replaced config lets you switch provider, model, maxTokens, and more. Note that it cannot change message content (model-visible content must go through the log channel). agent/pre-step manages the message batch entering a step; agent/turn-stopping is the stopping boundary right before the turn closes; session/event is the persisted-log notification.",
+        "Since 0.3, provider, model, and reasoning effort are fixed at step preparation: to switch models, call agent.model.select() before step preparation, and it takes effect from the next step that has not yet started preparing; for the output limit, use AgentOptions.maxTokens. agent/request is deprecated and kept only for existing listeners; a listener that changes provider, model, or reasoning effort causes that step to be rejected. agent/turn-stopping is the stopping boundary right before the turn closes; session/event is the persisted-log notification and cannot be used to rewrite requests.",
     },
     {
       question: "Which of the following statements about the relationship between session events and the log is correct?",
@@ -204,7 +205,7 @@ So the second layer of meaning of "everything is an event" is: **events are both
       ],
       answer: 0,
       explanation:
-        "A session is an append-only SessionEvent log (twelve persisted event types, such as turn/start, step/end, tool/call, tool/result) and is the single source of truth: the model history is projected by deriveMessages(), the raw assistant/chunk events guarantee replay and UI fidelity, and fork, resume, telemetry, and persistence all derive from this event stream. Note that tool/call is a persisted session event type, not a runtime event with the same name; to observe it, listen to session/event and check event.type.",
+        "A session is an append-only SessionEvent log (thirteen core event variants, such as turn/start, step/end, tool/call, tool/result) and is the single source of truth: the model history is projected by deriveMessages(), assistant/message and assistant/attempt store the complete stream for replay, and fork, resume, telemetry, and persistence all derive from this event stream. Note that tool/call is a persisted session event type, not a runtime event with the same name; to observe it, listen to session/event and check event.type.",
     },
   ]}
 />

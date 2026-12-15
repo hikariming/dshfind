@@ -126,16 +126,20 @@ if (intent.action === "query_weather") {
 
 ```ts
 // 疑似コード：フレームワークがある世界
-ctx.set('weather', weatherApi);      // ツールを登録（副作用の供給）
+ctx.provide('weather', weatherApi);  // 天気サービスを提供（ctx にぶら下げる）
 
-// 「天気プラグイン」をコンポーネントとして登録
-ctx.use({
-  inject: ['weather'],               // 天気サービスが必要だと宣言
+// 「天気プラグイン」をコンポーネントとしてマウント
+ctx.plugin({
+  inject: ['weather', 'tools'],      // 天気サービスとツールレジストリが必要だと宣言
   apply(ctx) {
-    ctx.commands.register('天气 <city>', async (city) => {
-      const data = await ctx.weather.query(city);   // そのまま使う
-      return `☀️ ${city} 今天 ${data.condition}`;
-    });
+    ctx.tools.register(defineTool({  // モデルにツールを1つ登録
+      name: 'get_weather',
+      // ...説明書（description、parameters、output）は省略
+      async execute({ city }) {
+        const data = await ctx.weather.query(city);   // そのまま使う
+        return `☀️ ${city} 今天 ${data.condition}`;
+      },
+    }));
   },
 });
 ```

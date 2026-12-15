@@ -32,22 +32,22 @@ Below, we get to know these six capability families one by one — they all come
 
 The source repository `packages/goal/README.zh.md` defines it in only one paragraph, but it is crucial:
 
-> The persistent goal state of an agent session, independent of the model-facing tools and continuation policies that consume it. Goal state is part of the owning session's log; consumers depend on `dsh-goal`, never on a specific agent loop.
+> The goal group lets an agent session keep pursuing a persistent completion goal across restarts, resumes, and forks. …Each session has only one current goal, and that goal records completion state without scheduling work; automatic continuation must therefore be enabled separately.
 
 Breaking it down, there are three key points:
 
-- **Persistence**: a goal is "the session's persistent goal state", not a sentence the model temporarily remembers in its head. It is part of the **session log** — remember the "run is reproducible" idea from Lesson 1? The log is the truth, and since the goal is part of the log, it can also be restored and replayed.
-- **Independent of consumers**: goal state and "how it is used" are separate. Its consumers can be a model-facing tool (`tool-goal`, letting the model read and update the goal), a user-facing command (`command-goal`, letting you view the goal on the command line or in the UI), and continuation policies (`goal-round-driver`, responsible for "same-session goal continuation").
-- **No dependency on a specific loop**: consumers depend only on the `dsh-goal` capability interface and are never bound to a particular agent loop implementation — this is the "seam" from Lesson 2: capability definition, provider, and consumer are separated, and any end can be replaced independently.
+- **Persistence**: a goal is "the session's persistent goal state", not a sentence the model temporarily remembers in its head. Every accepted change is recorded to the **session log** as a `goal/change` event — the log is the only storage for goal state (source: `packages/goal/goal/README.zh.md`) — remember the "run is reproducible" idea from Lesson 1? The log is the truth, and since the goal is part of the log, it can also be restored and replayed.
+- **State is separate from scheduling**: `dsh-goal` only stores goal state (create, edit, pause, resume, complete, block, clear) and **does not schedule work**. Its consumers can be a model-facing tool (`tool-goal`: `get_goal`, `create_goal`, `update_goal`), a user-facing command (`command-goal`: `/goal`, which consumes no model turn), and a continuation policy (`goal-round-driver`, which turns an in-progress goal into consecutive Rounds).
+- **Continuation must be enabled separately**: automatic continuation is a separate package, bounded by a configurable Round limit (default 256); and continuation permission is process-local — after a session is resumed, an `active` goal has continuation disabled until someone explicitly resumes it; the agent will not carry on by itself (source: `packages/goal/goal/README.zh.md`).
 
 The goal family consists of four packages:
 
 | Package | Responsibility | ctx key |
 |---|---|---|
-| `goal/` | Goal state and lifecycle | `ctx.goals` |
-| `goal-round-driver/` | Same-session goal continuation | none |
-| `tool-goal/` | Model-facing goal tool | none |
-| `command-goal/` | User-facing goal command | none |
+| `goal/` | One persistent goal per session: create, edit, pause, resume, complete, block, and clear | `ctx.goals` |
+| `goal-round-driver/` | Automatic continuation: turns an in-progress goal into consecutive Rounds | no service key |
+| `tool-goal/` | Model tools `get_goal`, `create_goal`, `update_goal` | registered on `ctx.tools` |
+| `command-goal/` | User `/goal` command | registered on `ctx.commands` |
 
 **The relationship between goals and "resuming"**: why must goals be persisted? Because when an agent runs a long task, the session may be interrupted, restored, or forked. As long as "what needs to be achieved" persists as part of the log, then no matter which checkpoint the session is rebuilt from, the agent knows why it is here and where to go next — that is the foundation of "resuming".
 
@@ -55,11 +55,12 @@ The goal family consists of four packages:
 
 `packages/plan/README.zh.md` also cuts to the essence in one sentence:
 
-> Plan mode is per-agent collaboration state, not a general mode registry or capability seam.
+> The `plan/` group provides plan mode: while it is active, the agent explores and designs before executing, follows the instructions written by the deployment, and submits the finished plan for your approval before execution. …Plan mode is guidance, not restriction: every tool remains available, and restrictions such as sandbox mode and approval prompts are configured separately.
 
-- **Recorded per agent**: plan state hangs on a specific agent and records "what this agent is currently planning and which step it has reached" — it follows the agent, rather than being a global mode switch.
-- **Not a general mode registry**: it is not a registry for switching global modes, nor a replaceable capability seam; it is simply **collaboration state**: the orchestrator (or the user) and the agent use it to align on "what to do next and where the boundaries are".
-- **Lands in the log**: every step of the plan (including step boundaries) is flushed into the session log, so the evolution of the plan is also auditable — it can be reviewed, restored, and forked.
+- **Per-session collaboration state**: plan state follows this agent's session (`ctx.planMode` folds plan/mode state from the session log and refreshes the user's choice at turn boundaries), rather than being a global mode switch.
+- **Where human and agent align**: you enter with `/plan` and leave with `/plan off`; when the agent finishes planning, it uses `exit_plan_mode` to present the plan to you for review — approve it and execution continues, give feedback and it goes back to planning.
+- **Guidance, not restriction**: plan mode takes no tools away; if you really need enforced restrictions, rely on the sandbox modes and approvals from the previous lesson.
+- **Lands in the log**: the active state survives session resumes and forks, so the evolution of the plan is also auditable — it can be reviewed, restored, and forked (source: `packages/plan/plan-mode/README.zh.md`).
 
 Remember the division of labor in one sentence: **the goal answers "why we are doing this", and the plan answers "how to do it and how far we've gotten".**
 
@@ -71,24 +72,24 @@ Remember the division of labor in one sentence: **the goal answers "why we are d
 
 `packages/jobs/README.zh.md` describes this family like this:
 
-> This family provides an owner-isolated background task protocol for long-running tools, for observation, cancellation, waiting, and completion notification.
+> The jobs group is the background-work capability family: tools that run long work register it as a job, and the agent that owns it can read, wait on, list, or cancel the job without blocking its own turn. A job belongs to the agent session that started it, so one agent never sees another agent's work; when a job completes, it is delivered to the owning agent as an in-session notification, with no polling needed.
 
 - **Long-running tools**: full-codebase scans, batch compilation, remote requests… these time-consuming tool calls must not block the agent's main loop, so they are moved to the background.
-- **Owner-isolated**: each task belongs to the agent that created it; other agents cannot casually interfere — this is the discipline that guarantees "each one minds its own business".
-- **Four capabilities**: **observe** (check progress and snapshots), **cancel** (stop it when you no longer want it), **wait** (block until the task finishes, then continue), and **completion notification** (it proactively tells you when it is done).
+- **Owner-isolated**: each task belongs to the agent session that started it; other agents cannot even see it — this is the discipline that guarantees "each one minds its own business".
+- **Four capabilities**: **observe** (read output, list tasks), **cancel** (stop it when you no longer want it), **wait** (wait for the task to finish, then continue), and **completion notification** (it proactively tells you when it is done via an in-session notification, no polling needed).
 
 Family composition: `jobs/` defines the task registry and lifecycle conventions (`ctx.jobs`), `jobs-local/` provides the process-local registry implementation, and `tool-jobs/` exposes task control and completion notification to the model (registered on `ctx.tools`).
 
-Note that `tool-jobs` is a **kind-agnostic background-job controller**: background bash commands, terminal `terminal_send` calls, and background subagents are all read, listed, and killed through the same three tools — `job_output` / `job_list` / `job_kill`. Producers each extend `JobKindMap` to declare their own opaque id namespace, while the model always sees one interface (source: `docs/tool-catalog.zh.md`).
+Note that `tool-jobs` is a **kind-agnostic background-job controller**: background bash commands and terminal `terminal_send` (PTY send) calls are all read, listed, and killed through the same three tools — `job_output` / `job_list` / `job_kill` (source: `docs/tool-catalog.zh.md`). Producers each extend the mergeable `JobKindMap` to declare their own job kinds, while the model always sees one interface (source: `packages/jobs/jobs/README.zh.md`). Background sub-agents take a different path: delegation returns the child's name immediately, and once the child settles, the subagent runtime sends the parent a completion notification (see Section 4.2).
 
 ### 3.2 todo: The Session's Own To-Do List
 
 `packages/todo/README.zh.md` positions it like this:
 
-> A model-facing todo capability. It is a single product package because one agent session owns the list; there is no replaceable provider convention.
+> The todo group gives the agent a session-level task list it can use for planning. …The group contains only one product package (`tool-todo`), providing whole-list `todo_write` operations, persistent events, and stale-list update reminders that are off by default; the list belongs to the agent session that created it.
 
-- **One session owns one list**: todo is not globally shared; it is simply the checklist of the current agent session.
-- **Model-facing**: the model can read, add, check off, and clear these items.
+- **One session owns one list**: todo is not globally shared; it is simply the checklist of the current agent session, and it can be restored across turns and across reopened sessions.
+- **Model-facing**: the model maintains it through the single `todo_write` tool — every update **replaces the whole list** (add tasks, mark one in progress, complete them one by one), and only the session that owns the list can modify it.
 - **Division of labor with plan**: plan is the "roadmap" (how to get there), todo is the "checklist" (what is being done now and what remains). You can watch the plan to know the overall rhythm while checking off todos to confirm each step is done.
 
 ---
@@ -99,7 +100,9 @@ Note that `tool-jobs` is a **kind-agnostic background-job controller**: backgrou
 
 `packages/subagent/README.zh.md` states its purpose up front:
 
-> This family allows one agent to delegate work to sub-agents. Multiple named providers may coexist in the same context.
+> The subagent package family lets an agent delegate tasks to sub-agents, continue their work, and discover every child it has created.
+
+All providers register on the same `ctx.subagents` delegation service (a provider registry) and coexist in the same context.
 
 The key packages in this family are as follows:
 
@@ -108,7 +111,7 @@ The key packages in this family are as follows:
 | `subagent-spawn-in-process/` | Starts a **brand-new** in-process sub-agent | A new colleague starting from scratch |
 | `subagent-fork-in-process/` | Starts an in-process sub-agent from the parent agent's **completed history** | A colleague picking up the baton with the "backstory" |
 | `subagent-acp/` | Starts an out-of-process sub-agent via ACP (Agent Client Protocol) | Calling agents living in another process |
-| `subagent-codex/` | Starts a real Codex app-server sub-agent | Outsourcing the work to Codex |
+| `subagent-codex/` | Starts a real Codex sub-agent via the official app-server protocol | Outsourcing the work to Codex |
 | `subagent-claude-code/` | Starts a real Claude Code sub-agent via the official Claude Agent SDK | Outsourcing the work to Claude Code |
 | `subagent-dsh-sdk/` | Starts an out-of-process Harness sub-agent via the TypeScript SDK | Plugging into DSH's own agents from outside |
 
@@ -122,11 +125,12 @@ A mnemonic for the three styles:
 
 Delegation is not "wash your hands of it"; it comes with a full set of control tools:
 
-- `tool-subagent/`: exposes **delegation operations** to the model (initiate a delegation);
-- `tool-subagent-control/`: exposes **child message-sending and enumeration operations** to the model (assign new work to children, view which children currently exist);
-- `tool-subagent-report/`: provides the **report channel from child to parent** (how a child hands its results back after finishing).
+- `tool-subagent/`: exposes **delegation operations** to the model (`subagent` initiates a delegation, `list_subagent_models` lists the available model routes);
+- `tool-subagent-control/`: exposes **control operations** to the model — `send_message` (message a neighboring agent, assign new work), `interrupt_agent` (interrupt work), `list_agents` (list child status), and `wait_agent` (wait).
 
-In addition, sub-agents support **background running**: you can let a sub-agent work slowly in the background while you keep doing your own thing, then append more work to it later through the message channel — this is what the source docs call the "continuable background sub-agent".
+How does a child hand its results back after finishing? In 0.3 there is no longer a separate "report tool" package: the delegation tool **returns the child's name immediately**, the child runs in the background, and once it settles the subagent runtime sends the result back to the parent as a **completion notification** (source: `packages/subagent/subagent/README.zh.md`). You can let a sub-agent work slowly in the background while you keep doing your own thing, then use `send_message` to append more work to this "continuable child".
+
+> ⚠️ **Changed in DSH 0.3**: a new **Team** package family (`packages/team/`) — `agent-team` provides `ctx.agentTeams`, letting agents in the same sub-agent tree share a task board (task ownership and dependencies); `tool-agent-team` provides the `team_task_create` / `team_task_get` / `team_task_list` / `team_task_update` tools when Team mode is on. Creating, discovering, messaging, and interrupting sub-agents still belong to the subagent family (source: `packages/team/README.zh.md`). There is also **Schedule** (`packages/schedule/`): `ctx.schedule` stores RFC 5545 recurring tasks and, when they come due, delivers them into the target session as ordinary follow-up messages; `tool-schedule` provides `schedule_create` / `schedule_list` / `schedule_view` / `schedule_edit` (source: `packages/schedule/README.zh.md`).
 
 ---
 
@@ -136,17 +140,17 @@ In addition, sub-agents support **background running**: you can let a sub-agent 
 
 `packages/workflow/README.zh.md` summarizes it in one sentence:
 
-> This family runs model-written orchestration workflows via subagents, and exposes general-purpose tools and fixed-policy tools to the model.
+> The workflow group lets an agent run orchestration scripts that delegate work to subagents and return a final value. The `workflow` tool supports scripted fan-out.
 
 Breaking it down, there are three keywords:
 
 - **Written by the model**: the orchestration script is not a flow hard-coded by a human, but a piece of orchestration logic written by the model (or by you) — telling the system "what to do first, what to do next, and what can run in parallel".
-- **Runs via subagents**: the "workers" in the script are all sub-agents. The script can define phases (such as "research", "coding", "review"), and within the same phase multiple sub-agents advance **in parallel** without blocking each other — this is exactly the "legion" shape.
-- **General-purpose tools and fixed-policy tools**: the script can use both general orchestration capabilities (like starting an agent, running a batch of tasks through a pipeline, or collecting the results of many parallel tasks together) and fixed-policy tools — for example `tool-ralph/`: it runs the Ralph workflow with a **fresh agent** every time, suited to iterative tasks that "carry no old memory each round and rely only on the shared workspace".
+- **Runs via subagents**: the "workers" in the script are all sub-agents. The script is plain JavaScript: it can use `agent()` to start sub-agents, `parallel()` / `pipeline()` to compose independent work, and `phase()` / `log()` to narrate progress — for example defining phases such as "research", "coding", and "review", where within the same phase multiple sub-agents advance **in parallel** without blocking each other — this is exactly the "legion" shape (source: `packages/workflow/workflow/README.zh.md`).
+- **General-purpose tools and fixed-policy tools**: the model usually writes scripts through the general-purpose `workflow` tool (`tool-workflow`); there is also the fixed-policy `ralph` tool (`tool-ralph`, which in 0.3 lives at `packages/experimental/tool-ralph`, is disabled in the default bundle, and must be enabled explicitly): it runs a fixed Ralph loop with a **fresh agent** every round, suited to iterative tasks that "carry no old memory each round and rely only on the shared workspace".
 
-Technical details: workflow scripts run in a separate **worker thread**, isolated from the host event loop; but the repo docs explicitly emphasize that this is **not a security boundary** — it is only isolation in terms of how it runs; the security boundary is still the responsibility of the sandbox and approvals (see Lesson 4).
+Technical details: since 0.3, workflow scripts are run by the `workflow-ptc` engine in a **brand-new Node process** (sharing the same Node process runtime as PTC), and they obey the calling session's file sandbox policy. The repo docs explicitly emphasize that the VM the script runs in is **not a security boundary** — what actually constrains code that reaches Node is the OS file policy of the chosen runtime (see the sandbox in Lesson 5); the file policy does not restrict network access either (source: `packages/workflow/workflow-ptc/README.zh.md`).
 
-Family composition: `workflow/` defines workflow execution and lifecycle events (`ctx.workflowEngine`), `workflow-worker-thread/` runs scripts in a thread, `tool-workflow/` exposes general workflow execution to the model, and `tool-ralph/` exposes the fixed Ralph workflow.
+Family composition: `workflow/` defines workflow execution and lifecycle events (`ctx.workflowEngine`), `workflow-ptc/` runs scripts through the shared sandboxed PTC Node process runtime, and `tool-workflow/` exposes the general-purpose `workflow` tool to the model; the fixed Ralph workflow is provided by the experimental `tool-ralph`.
 
 ### 5.2 Division of Labor Between subagent and workflow
 
@@ -166,9 +170,10 @@ Family composition: `workflow/` defines workflow execution and lifecycle events 
 | Goal | Long tasks know where they are headed | `goal`, `goal-round-driver`, `tool-goal`, `command-goal` | `ctx.goals` |
 | Plan | Steps are auditable | `plan-mode` | `ctx.planMode` |
 | Background tasks | Long-running operations don't block | `jobs`, `jobs-local`, `tool-jobs` | `ctx.jobs` |
-| Todo | Progress can be checked off | `tool-todo` | `ctx.tools` |
+| Todo | Progress can be checked off | `tool-todo` | registered on `ctx.tools` and `ctx.sessionProjections` |
 | Subagents | Tasks split among multiple agents | `subagent` and providers such as spawn / fork / acp / codex | `ctx.subagents` |
-| Workflow | Multi-agent orchestration | `workflow`, `workflow-worker-thread`, `tool-workflow`, `tool-ralph` | `ctx.workflowEngine` |
+| Team task board (new in 0.3) | Sub-agent tree shares tasks | `agent-team`, `tool-agent-team` | `ctx.agentTeams` |
+| Workflow | Multi-agent orchestration | `workflow`, `workflow-ptc`, `tool-workflow`, `tool-ralph` (experimental) | `ctx.workflowEngine` |
 
 ---
 
@@ -176,10 +181,10 @@ Family composition: `workflow/` defines workflow execution and lifecycle events 
 
 This lesson carries a lot of information; these five sentences are enough to remember:
 
-1. **Goal**: a persisted same-session goal that is part of the session log — with it, "resuming" is possible, and consumers don't depend on a specific agent loop.
-2. **Plan**: per-agent collaboration state, not a global mode switch; every step lands in the log, so it can be reconciled and restored.
-3. **Background tasks + todo**: tasks provide an owner-isolated protocol for long-running tools (observe, cancel, wait, completion notification); todo is a checkable list owned by the session itself.
-4. **Subagent delegation**: spawn a fresh instance, fork inherits the parent session's history, external providers (ACP, Codex, Claude Code, dsh-sdk) outsource work to out-of-process agents; after delegating, there are also control tools and a report channel.
+1. **Goal**: a persisted same-session goal that is part of the session log — with it, "resuming" is possible; it only stores state and does not schedule work, and automatic continuation must be enabled separately.
+2. **Plan**: plan mode is session-level collaboration state, not a global mode switch; plan first, then present it for review with `exit_plan_mode`; the state lands in the log, so it can be reconciled and restored.
+3. **Background tasks + todo**: tasks provide an owner-isolated protocol for long-running tools (observe, cancel, wait, completion notification); todo is a checkable list owned by the session itself and updated as a whole by `todo_write`.
+4. **Subagent delegation**: spawn a fresh instance, fork inherits the parent session's history, external providers (ACP, Codex, Claude Code, dsh-sdk) outsource work to out-of-process agents; after delegating, there are also control tools, and results come back to the parent as completion notifications.
 5. **Workflow**: orchestration scripts written by the model, running in parallel across phases via subagents, plus fixed-policy tools (Ralph) — all of them are replaceable components registered on ctx.
 
 > 🚀 In the next lesson (Lesson 8) we cover "self-evolution: the agent modifying itself". You'll find that it is precisely this lesson's "seam-style components + replaceable providers" that let an agent inspect, mount, and unmount its own capabilities at runtime — from commanding a legion to upgrading its own gear.
@@ -191,13 +196,13 @@ This lesson carries a lot of information; these five sentences are enough to rem
       question: "What is the essential difference between the goal and the plan?",
       options: [
         "The goal exists only in the model's memory, and the plan is written into a config file",
-        "goal is a persisted same-session goal state (part of the session log), while plan is per-agent collaboration state",
+        "goal is a persisted same-session goal state (part of the session log), while plan is per-session collaboration state under plan mode",
         "The goal is created by the user, and the plan is auto-generated by the model; the two are unrelated",
         "They are completely the same, just with different names",
       ],
       answer: 1,
       explanation:
-        "goal is a \"persisted goal state\" that is part of the session log and supports resuming from checkpoints; plan is \"per-agent collaboration state\" used to align on \"which step we've reached\". The former answers \"why we are doing this\", and the latter answers \"how to do it and how far we've gotten\".",
+        "goal is a \"persisted goal state\" whose every change is recorded in the session log, supporting resuming from checkpoints; plan is the collaboration state under plan mode (it also lands in the log and survives session resumes and forks), used to plan first, then review, and align on \"which step we've reached\". The former answers \"why we are doing this\", and the latter answers \"how to do it and how far we've gotten\".",
     },
     {
       question: "The background tasks family provides an owner-isolated protocol for long-running tools. Which four capabilities does it include?",
@@ -209,7 +214,7 @@ This lesson carries a lot of information; these five sentences are enough to rem
       ],
       answer: 0,
       explanation:
-        "Source quote: \"This family provides an owner-isolated background task protocol for long-running tools, for observation, cancellation, waiting, and completion notification.\" \"Owner-isolated\" means each task belongs to the agent that created it, and other agents cannot casually interfere.",
+        "Source quote: the agent that owns a job \"can read, wait on, list, or cancel the job without blocking its own turn\", and \"when a job completes, it is delivered to the owning agent as an in-session notification, with no polling needed\" (source: packages/jobs/README.zh.md). \"Owner-isolated\" means a job belongs to the agent session that started it, and one agent never sees another agent's work.",
     },
     {
       question: "Regarding the two in-process delegation styles of subagent, spawn and fork, which statement is correct?",
@@ -221,19 +226,19 @@ This lesson carries a lot of information; these five sentences are enough to rem
       ],
       answer: 1,
       explanation:
-        "From the source: subagent-spawn-in-process \"starts a brand-new in-process sub-agent\" — the sub-agent starts from zero and knows nothing about the parent session; subagent-fork-in-process \"starts an in-process sub-agent from the parent agent's completed history\" — it inherits the parent session's history and suits continuation tasks. Out-of-process delegation (ACP, Codex, Claude Code, dsh-sdk) is a separate set of named providers.",
+        "From the source: subagent-spawn-in-process \"runs a brand-new in-process sub-agent\" — the sub-agent starts from zero and knows nothing about the parent session; subagent-fork-in-process \"runs an in-process sub-agent derived from the parent's completed history\" — it inherits the parent session's history and suits continuation tasks. Out-of-process delegation (ACP, Codex, Claude Code, dsh-sdk) is a separate set of named providers.",
     },
     {
       question: "Which statement about workflow is the most accurate?",
       options: [
         "A fixed sequence of operations that the user executes manually by clicking through step by step",
-        "Orchestration scripts written by the model, run via subagents, exposing general-purpose tools and fixed-policy tools to the model, with support for parallel phases",
+        "Orchestration scripts written by the model that delegate work to subagents and return a final value, with support for parallel phases, plus a fixed-policy Ralph tool",
         "Only supports a single agent executing serially, with no parallelism",
         "Unrelated to subagent; it is a log query language",
       ],
       answer: 1,
       explanation:
-        "Source quote: \"This family runs model-written orchestration workflows via subagents, and exposes general-purpose tools and fixed-policy tools to the model.\" The script can define phases (such as research, coding, review) and let multiple sub-agents advance in parallel; an example of a fixed-policy tool is tool-ralph — running a fixed flow with a fresh agent every time.",
+        "Source quote: \"The workflow group lets an agent run orchestration scripts that delegate work to subagents and return a final value.\" The script uses hooks such as agent(), parallel(), pipeline(), and phase() to define phases (such as research, coding, review) and let multiple sub-agents advance in parallel; an example of a fixed-policy tool is the experimental tool-ralph — running a fixed flow with a fresh agent every round.",
     },
   ]}
 />

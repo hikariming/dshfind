@@ -8,7 +8,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 0. Setup: Get DSH Running From Source
 
-This lesson assumes you have cloned the DSH repository and completed the "run from source" steps (see the repo root `README`). Sanity check:
+This lesson assumes you have cloned the DSH repository (`github.com/deepseek-ai/deepseek-harness`) and completed the "run from source" steps (see the repo root `README`; Node `^24.22.3 || >=26.13.1` is required). Sanity check:
 
 ```sh
 pnpm install
@@ -47,13 +47,15 @@ export function apply(ctx: Context) {
 
 ## 2. Step Two: Point at It From Config
 
-Create `scratch-plugin/cordis.yml`:
+First run `pwd` in the repo root to get the absolute path, then create `scratch-plugin/cordis.yml` (replace `/absolute/path/to/deepseek-harness` with your own path):
 
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
+
+> ⚠️ **Changed in DSH 0.3**: local plugin paths in a `--patch` file **must be absolute**. A patch file only contributes config; it does not change the profile directory the loader uses to resolve module paths, so a relative path will fail to find the module.
 
 Breaking down those three lines:
 
@@ -61,7 +63,7 @@ Breaking down those three lines:
 |---|---|
 | `insert` | "Insert a new entry into the existing plugin tree" |
 | `id` | A stable identity for this instance so other config layers can patch it by id |
-| `name` | What to load — an npm package name, or a local path relative to `cordis.yml` |
+| `name` | What to load — an npm package name, or the absolute path of a local plugin file |
 
 ---
 
@@ -173,13 +175,13 @@ Official advice: **the function form is enough most of the time**; reach for the
 
 ## 7. Install It Into the DSH You Use Daily
 
-`--patch` suits rapid iteration during development. For long-term use, install into a profile:
+`--patch` suits rapid iteration during development. For long-term use, first package it as a **bundle**: give the directory a `package.json` that declares `dsh.bundle`, plus a `cordis.patch.yml` that references the plugin by **package name** (see Chapter 4, Lesson 5, "Config and Publishing" for the details; source: `docs/user/develop/basic/publish.zh.md`). Then install it into a profile:
 
 ```sh
-dsh plugin --profile web add ./scratch-plugin
+dsh plugin --profile web add ./hello-plugin
 ```
 
-That adds it to the `web` profile's dependencies, so `dsh web` carries it from then on. To drop it:
+That command forwards to pnpm inside the profile directory, adding it to the `web` profile's dependencies, and because the package declares `dsh.bundle` it is also appended to the profile's bundle list, so `dsh web` carries it from then on. (A package without a `dsh.bundle` declaration can still be installed, but only as a plain dependency: `dsh plugin` prints a warning and activates no config layer.) To drop it:
 
 ```sh
 dsh plugin --profile web remove <package>
@@ -201,14 +203,14 @@ dsh plugin --profile web remove <package>
 
 ## Key Takeaways
 
-1. **Three steps**: write a file exporting `apply` → add one `insert` row to `cordis.yml` → start with `pnpm dsh web --patch <config path>`.
+1. **Three steps**: write a file exporting `apply` → add one `insert` row to `cordis.yml` (use an absolute path for local files) → start with `pnpm dsh web --patch <config path>`.
 2. **`--patch` does not modify source**; it is a sticky note on the assembly sheet, and dropping the flag reverts everything.
 3. **Add tools with `defineTool`**: `parameters` validates automatically, `schema` and `render` are separate, `execute` does the work.
 4. **`inject` declares dependencies**, and the framework guarantees they are ready before loading you.
 5. **Resources you opened yourself get cleaned up via `ctx.effect()`**; anything on `ctx` is handled for you.
 6. **Three forms**: function (default), object, and class (when providing a service to others).
 
-> 🚀 Want to go deeper? Chapter 4, "Plugin Development in Practice", walks the full path in six lessons: advanced tool authoring, splitting a service into three roles, listening to events, config and publishing, LLM adapters, and the self-referential toolset.
+> 🚀 Want to go deeper? Chapter 4, "Plugin Development in Practice", walks the full path in six lessons: advanced tool authoring, splitting a service into three roles, listening to events, config and publishing, LLM adapters, and self-modification.
 
 <Quiz
   title="Quiz · How to Build a Plugin"

@@ -32,22 +32,22 @@ import { Quiz } from "@/components/quiz";
 
 源码仓库 `packages/goal/README.zh.md` 对它的定义只有一段话，却非常关键：
 
-> agent 会话的持久目标状态，独立于消费它的面向模型工具与续行策略。goal 状态是所属会话日志的一部分；消费方依赖 `dsh-goal`，绝不依赖具体的 agent loop（智能体循环）。
+> goal 组让一个 agent（智能体）会话在重启、恢复和 fork 后继续追求一个持久的完成目标。……每个会话只有一个当前目标，该目标记录完成状态而不调度工作；因此，自动续行必须单独启用。
 
 拆开看有三个要点：
 
-- **持久化**：goal 是「会话的持久目标状态」，不是模型脑子里临时记住的一句话。它属于**会话日志**的一部分——还记得第一章的「运行可重建」吗？日志即真相，目标作为日志的一部分，同样可以恢复、可以回放。
-- **独立于消费方**：goal 状态和「怎么用它」是分开的。消费它的可以是面向模型的工具（`tool-goal`，让模型读取和更新目标）、面向用户的命令（`command-goal`，让你在命令行或界面里查看目标），以及续行策略（`goal-round-driver`，负责「同会话目标续行」）。
-- **不依赖具体循环**：消费方只依赖 `dsh-goal` 这个能力接口，绝不绑定某一种具体的智能体循环实现——这正是第二章讲过的「接缝」：能力定义、提供方、消费者三者分离，任何一端都能单独替换。
+- **持久化**：goal 是「会话的持久目标状态」，不是模型脑子里临时记住的一句话。每项被接受的变更都以 `goal/change` 事件记录到**会话日志**——日志是 goal 状态的唯一存储（来源：`packages/goal/goal/README.zh.md`）——还记得第一章的「运行可重建」吗？日志即真相，目标作为日志的一部分，同样可以恢复、可以回放。
+- **状态与调度分开**：`dsh-goal` 只存储目标状态（create、edit、pause、resume、complete、block、clear），**不调度工作**。消费它的可以是面向模型的工具（`tool-goal`：`get_goal`、`create_goal`、`update_goal`）、面向用户的命令（`command-goal`：`/goal`，不消耗模型轮次），以及续行策略（`goal-round-driver`，把进行中的目标变成连续的 Round）。
+- **续行要单独启用**：自动续行是独立的包，受可配置的 Round 上限约束（默认 256）；而且续行权限是进程本地的——会话恢复后，`active` 的目标会被停用续行，直到有人显式 resume，agent 不会自行继续（来源：`packages/goal/goal/README.zh.md`）。
 
 goal 家族由四个包组成：
 
 | 包 | 职责 | ctx 键 |
 |---|---|---|
-| `goal/` | 目标状态与生命周期 | `ctx.goals` |
-| `goal-round-driver/` | 同会话目标续行 | 无 |
-| `tool-goal/` | 面向模型的目标工具 | 无 |
-| `command-goal/` | 面向用户的目标命令 | 无 |
+| `goal/` | 每个会话一个持久目标：创建、编辑、暂停、恢复、完成、阻塞和清除 | `ctx.goals` |
+| `goal-round-driver/` | 自动续行：把进行中的目标变成连续的 Round | 无服务键 |
+| `tool-goal/` | 模型工具 `get_goal`、`create_goal`、`update_goal` | 注册到 `ctx.tools` |
+| `command-goal/` | 用户 `/goal` 命令 | 注册到 `ctx.commands` |
 
 **goal 和「续跑」的关系**：为什么目标要持久化？因为智能体跑长任务时，会话可能会中断、被恢复、被 fork。只要「要达成什么」作为日志的一部分持久存在，那么无论从哪个检查点重建会话，智能体都知道自己为什么在这里、下一步该往哪走——这就是「续跑」的根基。
 
@@ -55,11 +55,12 @@ goal 家族由四个包组成：
 
 `packages/plan/README.zh.md` 同样一句话点破本质：
 
-> Plan mode 是按 agent（智能体）记录的协作状态，而不是通用模式注册表或能力 seam。
+> `plan/` 组提供计划模式：激活期间，agent 先探索和设计再执行，遵循部署写入的指令，并在执行前提交完成的计划供你批准。……计划模式是引导而非限制：每个工具仍然可用，沙箱模式与审批提示等限制需另行配置。
 
-- **按 agent 记录**：plan 状态挂在某个智能体身上，记录「这个智能体当前在计划什么、计划到哪一步」——它跟着智能体走，而不是一个全局的模式开关。
-- **不是通用模式注册表**：它不是用来切换全局模式的注册表，也不是一个可替换的能力接缝，它就是一份**协作状态**：编排器（或用户）和智能体之间靠它对齐「接下来要做什么、边界在哪里」。
-- **落日志**：plan 的每一步（包括步骤边界）都会刷写进会话日志，所以计划的演化同样有据可查，可以被审查、被恢复、被 fork。
+- **按会话记录的协作状态**：plan 状态跟着这个智能体的会话走（`ctx.planMode` 从会话日志折叠计划／模式状态，在轮次边界刷新用户选择），而不是一个全局的模式开关。
+- **人和智能体对齐的地方**：你用 `/plan` 进入、`/plan off` 离开；智能体规划完用 `exit_plan_mode` 把计划呈交你评审——批准就继续执行，反馈意见就回去接着规划。
+- **引导而非限制**：计划模式不收走任何工具；真要强制限制，靠的是上一课的沙箱模式与审批。
+- **落日志**：激活状态会在会话恢复和 fork 后保留，所以计划的演化同样有据可查，可以被审查、被恢复、被 fork（来源：`packages/plan/plan-mode/README.zh.md`）。
 
 一句话记住分工：**goal 回答「为什么干」，plan 回答「怎么干、干到哪」。**
 
@@ -71,24 +72,24 @@ goal 家族由四个包组成：
 
 `packages/jobs/README.zh.md` 这样描述这个家族：
 
-> 本家族为长时间运行的工具提供一套按所有者隔离的后台任务协议，用于观察、取消、等待和完成通知。
+> jobs 组是后台工作能力家族：运行长时间工作的工具把工作注册为任务，拥有它的 agent（智能体）可以在不阻塞自身轮次的情况下读取、等待、列出或取消任务。任务属于启动它的 agent 会话，因此一个 agent 永远不会看到另一个 agent 的工作；任务完成时以会话内通知送达给拥有它的 agent，无需轮询。
 
 - **长时间运行的工具**：全库扫描、批量编译、远程请求……这些耗时的工具调用不能堵住智能体的主循环，于是被放进后台。
-- **按所有者隔离**：每个任务都属于创建它的那个智能体，别的智能体不能随便干预——这是「各自负责」的纪律保证。
-- **四项能力**：**观察**（看进度与快照）、**取消**（不想要了就停掉）、**等待**（阻塞到任务结束再继续）、**完成通知**（干完了主动告诉你）。
+- **按所有者隔离**：每个任务都属于启动它的那个智能体会话，别的智能体连看都看不到——这是「各自负责」的纪律保证。
+- **四项能力**：**观察**（读取输出、列出任务）、**取消**（不想要了就停掉）、**等待**（等任务结束再继续）、**完成通知**（干完了以会话内通知主动告诉你，无需轮询）。
 
 家族构成：`jobs/` 定义任务注册表和生命周期约定（`ctx.jobs`），`jobs-local/` 提供进程本地的注册表实现，`tool-jobs/` 把任务控制和完成通知公开给模型（注册到 `ctx.tools`）。
 
-值得注意的是，`tool-jobs` 是一个**与任务种类无关（kind-agnostic）的后台作业控制器**：后台 bash 命令、终端 `terminal_send`、后台子智能体，全都通过同一组 `job_output` / `job_list` / `job_kill` 三个工具来读取、列举和终止。生产方各自扩展 `JobKindMap` 声明自己的 id 命名空间，模型侧看到的却始终是同一套接口（来源：`docs/tool-catalog.zh.md`）。
+值得注意的是，`tool-jobs` 是一个**与任务种类无关（kind-agnostic）的后台任务控制器**：后台 bash 命令与终端 `terminal_send`（PTY 发送）都通过同一组 `job_output` / `job_list` / `job_kill` 三个工具来读取、列举和终止（来源：`docs/tool-catalog.zh.md`）。生产方各自扩展可合并的 `JobKindMap` 声明自己的任务种类，模型侧看到的却始终是同一套接口（来源：`packages/jobs/jobs/README.zh.md`）。后台子智能体则走另一条路：委派后立即返回子级名称，结算后由 subagent 运行时给父级发完成通知（见 4.2 节）。
 
 ### 3.2 todo：会话自己的待办清单
 
 `packages/todo/README.zh.md` 是这样定位它的：
 
-> 面向模型的 todo 能力。它是单一**产品**包，因为一个 agent（智能体）会话拥有该列表；不存在可替换的提供方约定。
+> todo 组为 agent（智能体）提供可用于规划的会话级任务列表……组内只包含一个产品包（`tool-todo`），提供 `todo_write` 整表操作、持久事件以及默认关闭的过时列表更新提醒；列表属于创建它的 agent 会话。
 
-- **一个会话拥有一份列表**：todo 不是全局共享的，它就是当前这个智能体会话的清单。
-- **面向模型**：模型可以读取、新增、勾选、清理这些条目。
+- **一个会话拥有一份列表**：todo 不是全局共享的，它就是当前这个智能体会话的清单，跨轮次、跨重新打开的会话都能恢复。
+- **面向模型**：模型通过唯一的 `todo_write` 工具维护它——每次更新**整体替换**列表（添加任务、标记进行中、逐项完成），只有拥有该列表的会话才能修改。
 - **与 plan 的分工**：plan 是「路线图」（怎么走），todo 是「清单」（当前做到哪、还剩什么）。你可以一边看着 plan 知道整体节奏，一边勾选 todo 确认每一步都完成了。
 
 ---
@@ -99,7 +100,9 @@ goal 家族由四个包组成：
 
 `packages/subagent/README.zh.md` 开宗明义：
 
-> 本家族允许一个 agent（智能体）将工作委派给子 agent。多个具名提供方可在同一上下文中共存。
+> subagent 包家族让 agent（智能体）将任务委派给子 agent、继续其工作，并发现自己创建的每个子级。
+
+所有提供方都注册到同一个 `ctx.subagents` 委派服务（提供方注册表）上，在同一上下文中共存。
 
 这个家族里的关键包如下：
 
@@ -108,7 +111,7 @@ goal 家族由四个包组成：
 | `subagent-spawn-in-process/` | 启动**全新**的进程内子 agent | 从零开始的新同事 |
 | `subagent-fork-in-process/` | 从父 agent **已完成的历史记录**启动进程内子 agent | 带着「前情提要」接手的同事 |
 | `subagent-acp/` | 通过 ACP（Agent Client Protocol）启动进程外子 agent | 调用别的进程里的智能体 |
-| `subagent-codex/` | 启动真实的 Codex app-server 子 agent | 把活外包给 Codex |
+| `subagent-codex/` | 经官方 app-server 协议启动真实的 Codex 子 agent | 把活外包给 Codex |
 | `subagent-claude-code/` | 通过官方 Claude Agent SDK 启动真实的 Claude Code 子 agent | 把活外包给 Claude Code |
 | `subagent-dsh-sdk/` | 通过 TypeScript SDK 启动进程外 Harness 子 agent | 从外部接入 DSH 自己的智能体 |
 
@@ -122,11 +125,12 @@ goal 家族由四个包组成：
 
 委派不是「撒手不管」，配套还有一整套控制工具：
 
-- `tool-subagent/`：向模型公开**委派操作**（发起委派）；
-- `tool-subagent-control/`：向模型公开**子级消息发送和列举操作**（给子级派新活、查看当前有哪些子级）；
-- `tool-subagent-report/`：提供**从子级到父级的报告通道**（子级干完活怎么把结果交回来）。
+- `tool-subagent/`：向模型公开**委派操作**（`subagent` 发起委派，`list_subagent_models` 查可选的模型路由）；
+- `tool-subagent-control/`：向模型公开**控制操作**——`send_message`（给相邻 agent 发消息、派新活）、`interrupt_agent`（中断工作）、`list_agents`（列出子级状态）、`wait_agent`（等待）。
 
-另外子 agent 支持**后台运行**：你可以让一个子 agent 在后台慢慢干，期间继续做自己的事，之后再通过消息通道给它追加工作——这就是源码文档里说的「可续跑的后台子 agent」。
+子级干完活怎么把结果交回来？0.3 里不再有单独的「报告工具」包：委派工具**立即返回子级名称**，子级在后台跑，结算后由 subagent 运行时把结果作为**完成通知**送回父级（来源：`packages/subagent/subagent/README.zh.md`）。你可以让一个子 agent 在后台慢慢干，期间继续做自己的事，之后再用 `send_message` 给这个「可继续的子级」追加工作。
+
+> ⚠️ **DSH 0.3 的变化**：新增 **Team** 包族（`packages/team/`）——`agent-team` 提供 `ctx.agentTeams`，让同一子代理树里的智能体共享任务板（任务归属与依赖）；`tool-agent-team` 在 Team 模式开启时提供 `team_task_create` / `team_task_get` / `team_task_list` / `team_task_update` 工具。子代理的创建、发现、消息和中断仍归 subagent 家族（来源：`packages/team/README.zh.md`）。另有 **Schedule**（`packages/schedule/`）：`ctx.schedule` 保存 RFC 5545 重复任务，到期时作为普通 follow-up 消息投进目标会话，`tool-schedule` 提供 `schedule_create` / `schedule_list` / `schedule_view` / `schedule_edit`（来源：`packages/schedule/README.zh.md`）。
 
 ---
 
@@ -136,17 +140,17 @@ goal 家族由四个包组成：
 
 `packages/workflow/README.zh.md` 一句话概括：
 
-> 本家族通过 subagent 运行由模型编写的编排工作流，并将通用工具与固定策略工具公开给模型。
+> workflow 组让 agent（智能体）可以运行编排脚本，将工作委派给 subagent 并返回最终值。`workflow` 工具支持脚本化扇出。
 
 拆开看有三个关键词：
 
 - **由模型编写**：编排脚本不是人写死的流程，而是模型（或你）写下的一段编排逻辑——告诉系统「先做什么、再做什么、哪些可以并行」。
-- **通过 subagent 运行**：脚本里的「干活的人」都是子智能体。脚本可以定义阶段（比如「调研」「编码」「审查」），同一阶段里多个子智能体**并行**推进，互不阻塞，这正是「军团」的形态。
-- **通用工具与固定策略工具**：脚本既可以使用通用编排能力（如启动一个 agent、把一批任务走完流水线、把多个并行任务的结果汇齐），也可以使用固定策略的工具——例如 `tool-ralph/`：每次都用**全新 agent** 跑固定流程的 Ralph 工作流，适合「每轮都不带旧记忆、只靠共享工作区」的迭代式任务。
+- **通过 subagent 运行**：脚本里的「干活的人」都是子智能体。脚本是纯 JavaScript，可以用 `agent()` 启动子智能体、`parallel()` / `pipeline()` 组合独立工作、`phase()` / `log()` 叙述进度——比如定义「调研」「编码」「审查」几个阶段，同一阶段里多个子智能体**并行**推进，互不阻塞，这正是「军团」的形态（来源：`packages/workflow/workflow/README.zh.md`）。
+- **通用工具与固定策略工具**：模型通常通过通用的 `workflow` 工具（`tool-workflow`）写脚本；另有固定策略的 `ralph` 工具（`tool-ralph`，0.3 中位于 `packages/experimental/tool-ralph`，默认组合里禁用、需显式启用）：每轮都用**全新 agent** 跑固定流程的 Ralph 循环，适合「每轮都不带旧记忆、只靠共享工作区」的迭代式任务。
 
-技术细节：工作流脚本运行在独立的 **worker thread** 里，与宿主事件循环隔离；但仓库文档明确强调，这**不构成安全边界**——它只是运行方式上的隔离，安全边界仍由沙箱与审批负责（见第 4 课）。
+技术细节：0.3 起，工作流脚本由 `workflow-ptc` 引擎在**全新的 Node 进程**里运行（与 PTC 共用同一个 Node 进程运行时），并遵守调用会话的文件沙箱策略。仓库文档明确强调，脚本所在的 VM **不是安全边界**——真正约束触达 Node 的代码的，是所选运行时的 OS 文件策略（见第 5 课的沙箱）；文件策略也不限制网络访问（来源：`packages/workflow/workflow-ptc/README.zh.md`）。
 
-家族构成：`workflow/` 定义工作流执行和生命周期事件（`ctx.workflowEngine`），`workflow-worker-thread/` 在线程中运行脚本，`tool-workflow/` 向模型公开通用工作流执行，`tool-ralph/` 公开固定的 Ralph 工作流。
+家族构成：`workflow/` 定义工作流执行和生命周期事件（`ctx.workflowEngine`），`workflow-ptc/` 通过共享的沙箱化 PTC Node 进程运行时执行脚本，`tool-workflow/` 向模型公开通用的 `workflow` 工具；固定的 Ralph 工作流则由实验性的 `tool-ralph` 提供。
 
 ### 5.2 subagent 与 workflow 的分工
 
@@ -166,9 +170,10 @@ goal 家族由四个包组成：
 | 目标 | 长任务知道往哪去 | `goal`、`goal-round-driver`、`tool-goal`、`command-goal` | `ctx.goals` |
 | 计划 | 步骤有据可查 | `plan-mode` | `ctx.planMode` |
 | 后台任务 | 长时操作不阻塞 | `jobs`、`jobs-local`、`tool-jobs` | `ctx.jobs` |
-| 待办 | 进度可勾选 | `tool-todo` | `ctx.tools` |
+| 待办 | 进度可勾选 | `tool-todo` | 注册到 `ctx.tools` 与 `ctx.sessionProjections` |
 | 子智能体 | 任务拆给多个 agent | `subagent` 及 spawn / fork / acp / codex 等提供方 | `ctx.subagents` |
-| 工作流 | 多 agent 编排 | `workflow`、`workflow-worker-thread`、`tool-workflow`、`tool-ralph` | `ctx.workflowEngine` |
+| 团队任务板（0.3 新增） | 子代理树共享任务 | `agent-team`、`tool-agent-team` | `ctx.agentTeams` |
+| 工作流 | 多 agent 编排 | `workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`（实验性） | `ctx.workflowEngine` |
 
 ---
 
@@ -176,13 +181,13 @@ goal 家族由四个包组成：
 
 这一课信息量不小，记住这五句话就够了：
 
-1. **目标 goal**：持久化的同会话目标，是会话日志的一部分——有它才有「续跑」，且消费方不依赖具体 agent loop。
-2. **计划 plan**：按 agent 记录的协作状态，不是全局模式开关；每一步落日志，可对账、可恢复。
-3. **后台任务 tasks + 待办 todo**：tasks 为长时间运行的工具提供按所有者隔离的协议（观察、取消、等待、完成通知）；todo 是会话自己拥有的可勾选清单。
-4. **委派 subagent**：spawn 全新实例、fork 继承父会话历史、外部提供方（ACP、Codex、Claude Code、dsh-sdk）把活外包给进程外智能体；委派后还有控制工具与报告通道。
+1. **目标 goal**：持久化的同会话目标，是会话日志的一部分——有它才有「续跑」；它只存状态不调度工作，自动续行需单独启用。
+2. **计划 plan**：计划模式是会话级的协作状态，不是全局模式开关；先规划、再用 `exit_plan_mode` 呈交评审，状态落日志，可对账、可恢复。
+3. **后台任务 tasks + 待办 todo**：tasks 为长时间运行的工具提供按所有者隔离的协议（观察、取消、等待、完成通知）；todo 是会话自己拥有、由 `todo_write` 整表更新的可勾选清单。
+4. **委派 subagent**：spawn 全新实例、fork 继承父会话历史、外部提供方（ACP、Codex、Claude Code、dsh-sdk）把活外包给进程外智能体；委派后还有控制工具，结果以完成通知回到父级。
 5. **工作流 workflow**：模型编写的编排脚本，通过 subagent 分阶段并行运行，另配固定策略工具（Ralph）——它们全部是注册在 ctx 上的可替换组件。
 
-> 🚀 下一课（第 7 课）我们讲「自我演化：智能体改造自己」。你会发现，正是本课的「接缝式组件 + 可替换提供方」让智能体能在运行中检查、挂载和卸载自己的能力——从指挥一支军团，到改造自己的装备。
+> 🚀 下一课（第 8 课）我们讲「自我演化：智能体改造自己」。你会发现，正是本课的「接缝式组件 + 可替换提供方」让智能体能在运行中检查、挂载和卸载自己的能力——从指挥一支军团，到改造自己的装备。
 
 <Quiz
   title="自测题 · 目标计划与协作"
@@ -191,13 +196,13 @@ goal 家族由四个包组成：
       question: "「目标（goal）」与「计划（plan）」的本质区别是什么？",
       options: [
         "目标只存在于模型记忆里，计划写进配置文件",
-        "goal 是持久化的同会话目标状态（会话日志的一部分），plan 是按 agent 记录的协作状态",
+        "goal 是持久化的同会话目标状态（会话日志的一部分），plan 是计划模式下按会话记录的协作状态",
         "目标是用户创建的，计划是模型自动生成的，两者没有关系",
         "两者完全相同，只是名称不同",
       ],
       answer: 1,
       explanation:
-        "goal 是「持久化的目标状态」，属于会话日志的一部分，支撑断点续跑；plan 是「按 agent 记录的协作状态」，用来对齐「进行到哪一步」。前者回答「为什么干」，后者回答「怎么干、干到哪」。",
+        "goal 是「持久化的目标状态」，每次变更都记入会话日志，支撑断点续跑；plan 是计划模式下的协作状态（同样落日志、可随会话恢复和 fork 保留），用来先规划、再评审、对齐「进行到哪一步」。前者回答「为什么干」，后者回答「怎么干、干到哪」。",
     },
     {
       question: "后台任务（tasks）家族为长时间运行的工具提供了按所有者隔离的协议，包含哪四项能力？",
@@ -209,7 +214,7 @@ goal 家族由四个包组成：
       ],
       answer: 0,
       explanation:
-        "源码原文：「本家族为长时间运行的工具提供一套按所有者隔离的后台任务协议，用于观察、取消、等待和完成通知。」「按所有者隔离」意味着每个任务归创建它的智能体所有，别的智能体不能随意干预。",
+        "源码原文：拥有任务的 agent「可以在不阻塞自身轮次的情况下读取、等待、列出或取消任务」，「任务完成时以会话内通知送达给拥有它的 agent，无需轮询」（来源：packages/jobs/README.zh.md）。「按所有者隔离」意味着任务属于启动它的 agent 会话，一个 agent 永远不会看到另一个 agent 的工作。",
     },
     {
       question: "关于 subagent 的两种进程内委派方式 spawn 与 fork，下列说法正确的是？",
@@ -221,19 +226,19 @@ goal 家族由四个包组成：
       ],
       answer: 1,
       explanation:
-        "从源码看：subagent-spawn-in-process 是「启动全新的进程内子 agent」——子 agent 从零开始、不知道父会话；subagent-fork-in-process 是「从父 agent 已完成的历史记录启动进程内子 agent」——继承父会话历史，适合延续性任务。至于进程外委派（ACP、Codex、Claude Code、dsh-sdk），则是另一组具名提供方。",
+        "从源码看：subagent-spawn-in-process「运行全新的进程内子 agent」——子 agent 从零开始、不知道父会话；subagent-fork-in-process「运行从父级已完成历史派生的进程内子 agent」——继承父会话历史，适合延续性任务。至于进程外委派（ACP、Codex、Claude Code、dsh-sdk），则是另一组具名提供方。",
     },
     {
       question: "关于 workflow（工作流），最准确的说法是？",
       options: [
         "用户手动一步步点击执行的固定操作序列",
-        "由模型编写的编排脚本，通过 subagent 运行，将通用工具与固定策略工具公开给模型，支持分阶段并行",
+        "由模型编写的编排脚本，把工作委派给 subagent 并返回最终值，支持分阶段并行，另有固定策略的 Ralph 工具",
         "只支持单个智能体串行执行，无法并行",
         "与 subagent 无关，是一种日志查询语言",
       ],
       answer: 1,
       explanation:
-        "源码原文：「本家族通过 subagent 运行由模型编写的编排工作流，并将通用工具与固定策略工具公开给模型。」脚本可以定义阶段（如调研、编码、审查）并让多个子智能体并行推进；固定策略工具的例子是 tool-ralph——每次用全新 agent 跑固定流程。",
+        "源码原文：「workflow 组让 agent（智能体）可以运行编排脚本，将工作委派给 subagent 并返回最终值。」脚本用 agent()、parallel()、pipeline()、phase() 等钩子定义阶段（如调研、编码、审查）并让多个子智能体并行推进；固定策略工具的例子是实验性的 tool-ralph——每轮用全新 agent 跑固定流程。",
     },
   ]}
 />

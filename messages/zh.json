@@ -309,7 +309,7 @@
       "03-write-service": "写一个服务：Service 三角色",
       "04-listen-events": "监听事件：在正确的时机插入逻辑",
       "05-config-publish": "配置与发布：可配置、可分发",
-      "06-advanced": "实战进阶：LLM 适配器与自指工具"
+      "06-advanced": "实战进阶：LLM 适配器与自我改装"
     }
   },
   "Cordis": {

@@ -27,8 +27,8 @@ import { Quiz } from "@/components/quiz";
 | 顶层目录 | 角色 | 里面有什么 |
 |---|---|---|
 | `apps/` | **入口（可以启动的东西）** | `cli`（`dsh` 命令本身）、`web`（Web UI 浏览器侧）；自动化入口 ACP 位于 `packages/acp`，可用 `pnpm run demo:acp` 启动（来源：根 `README.zh.md`） |
-| `packages/` | **全部能力（插件积木）** | 200 多个包，分装在 49 个「能力组」里，例如 `core/`、`shell/`、`sandbox/`、`skill/`、`web/`、`llm/` |
-| `docs/` | **说明书（架构、教程、图谱）** | `architecture.zh.md`、`module-graph.md`、`graph-atlas.md`、`tool-catalog.md` 等 |
+| `packages/` | **全部能力（插件积木）** | 400 多个包，分装在 50 多个「能力组」里，例如 `core/`、`shell/`、`sandbox/`、`skill/`、`web/`、`llm/` |
+| `docs/` | **说明书（架构、教程、图谱）** | `architecture.zh.md`、`capability-seams.md`、`agent-lifecycle.md`、`tool-catalog.md` 等（依赖图改为 `pnpm run gen-module-graph` 按需生成） |
 
 <CodeMap />
 
@@ -48,19 +48,24 @@ import { Quiz } from "@/components/quiz";
 
 ### 3.1 第一条线：packages/core 是默认流程
 
-进 `packages/` 之后，第一个要认的目录是 `core/`。包索引文档把它称作「**产品 API 主干**」：会话日志、系统提示词组装、工具注册表、agent 词汇、默认模型选择、具体循环——「构成 harness 默认控制主干」（来源：`packages/core/README.zh.md`）。它下面只有 7 个包：
+进 `packages/` 之后，第一个要认的目录是 `core/`。包索引文档把它称作「**产品 API 主干**」：会话日志、系统提示词组装、工具注册表、agent 词汇、默认模型选择、具体循环（来源：`packages/core/README.zh.md`）。DSH 0.3 把会话和工具两块拆得更细，现在一共 12 个包：
 
 | core 里的包 | 职责（括号内为 ctx 键） |
 |---|---|
 | `scope/` | 作用域上下文注册原语（库，不使用 ctx 键） |
-| `session/` | 事件溯源会话日志和内存存储（`ctx.sessions`） |
+| `session/` | 会话定义：事件与 header 类型、`Session` / `SessionStore` 接口、校验器（库，不使用 ctx 键） |
+| `session-data/` | 会话数据层：只读与可写会话视图、增量状态映射（`ctx.sessionData`） |
+| `session-store/` | 会话存储：创建、fork、刷新实时会话（`ctx.sessions`） |
 | `system-prompt/` | 提示词和工具 schema 组装注册表（`ctx.systemPrompt`） |
-| `tools/` | 作用域工具注册表和执行流水线（`ctx.tools`） |
-| `agent/` | Agent 接口、注册表和事件词汇（`ctx.agents`） |
-| `agent-default-model/` | 各 Agent 入口共享的默认模型选择（`ctx.agentDefaultModel`） |
-| `agent-loop/` | 默认具体 agent 驱动器（`ctx.agentLoop`） |
+| `tools/` | 工具注册表与带防护的执行流水线（`ctx.tools`） |
+| `tool-registry-native/` | 原生工具注册表：模型直接逐个调用工具（注册到 `ctx.tools`） |
+| `tool-registry-ptc/` | PTC 工具注册表：模型写程序调用工具，经 `run_code` 执行（注册到 `ctx.tools`） |
+| `agent-tool-presentation/` | 按 agent 选择工具呈现方式（已弃用：新配置直接挂上面两种注册表之一，无 ctx 键） |
+| `agent/` | 供插件编程使用的 `Agent` 句柄，以及实时注册表与事件（`ctx.agents`） |
+| `agent-default-model/` | 新 agent 没指定模型时用的部署默认模型（`ctx.agentDefaultModel`） |
+| `agent-loop/` | 默认 agent 驱动器：创建 agent，运行轮次与步骤（`ctx.agentLoop`） |
 
-一句话记忆：**core 就是一个智能体跑起来的最小骨架**——会话、提示词、工具、agent、模型、循环，全在这里。前面课程讲过的概念，在代码里就落在这 7 个包上。
+一句话记忆：**core 就是一个智能体跑起来的最小骨架**——会话、提示词、工具、agent、模型、循环，全在这里。包变多了，骨架没变：多出来的几个只是把「会话」拆成定义 / 数据 / 存储三层，把「工具」拆成注册表 + 两种调用方式。
 
 ### 3.2 第二条线：其余 packages 全是「可替换能力家族」（接缝）
 
@@ -71,11 +76,12 @@ core 之外还有几十个包，它们**不是核心流程，而是核心流程�
 | `llm/` | LLM 能力系列：抽象服务 + 提供方适配器 |
 | `shell/` | Bash 能力系列：执行器 seam、本地／沙箱／PowerShell 实现、面向模型的工具 |
 | `terminal/` | 持久 PTY 能力系列：按所有者隔离的会话、本地实现和 `terminal_*` 工具 |
-| `code-runtime/` | 代码执行能力系列：Service Definition + worker 线程提供方 + Code Mode Consumer |
+| `ptc-runtime/` | PTC 执行能力系列：Service Definition + 沙箱 Node 提供方 + PTC mode Consumer |
 | `sandbox/` | 进程限制 seam：bwrap / Landlock / Seatbelt 后端 |
 | `fs/` | 文件系统：seam、本地实现、面向模型的文件工具、打包 ripgrep 的发现工具 |
 | `lsp/` | LSP 语义导航：seam、通用 stdio 提供方和 `lsp` 工具 |
 | `skill/` | skill（技能）：提供方注册表、文件系统提供方、目录与加载器 |
+| `connector/` | 连接器：借助现有能力（MCP、CLI 等）接入第三方服务的插件 |
 | `web/` | Web 能力：搜索与抓取提供方实现、面向模型的 Web 工具 |
 | `subagent/`、`workflow/`、`jobs/`、`goal/`、`schedule/` | 协作与任务管理（委托、多 agent 编排、后台作业、持久化目标、会话内定时） |
 | `session/`、`session-query/` | 持久化会话数据平面、会话检索 |
@@ -93,7 +99,7 @@ core 之外还有几十个包，它们**不是核心流程，而是核心流程�
 
 | 包 | 拥有什么 | `ctx` 键 |
 |---|---|---|
-| `core/session` | 只追加的 `SessionEvent` 日志与内存存储 | `ctx.sessions` |
+| `core/session`、`core/session-store`、`core/session-data` | `SessionEvent` 定义；只追加的日志与内存存储；会话数据接缝 | `ctx.sessions`、`ctx.sessionData` |
 | `core/system-prompt` | 提示词片段与工具 schema 的组装 | `ctx.systemPrompt` |
 | `core/tools` | 作用域工具注册表与受保护的执行流水线 | `ctx.tools` |
 | `core/agent` | `Agent` 接口、活跃注册表、`agent/*` 事件 | `ctx.agents` |
@@ -115,11 +121,11 @@ core 之外还有几十个包，它们**不是核心流程，而是核心流程�
 | `ctx.subagents` | `subagent/` | 具名委托提供方 |
 | `ctx.workflowEngine` | `workflow/` | 脚本驱动的多 agent 编排 |
 | `ctx.compaction` | `compaction/` | 何时压缩历史、如何摘要 |
-| `ctx.codeRuntime` | `code-runtime/` | 运行模型写的程序（Code Mode 的后端） |
+| `ctx.ptcRuntime` | `ptc-runtime/` | 运行模型写的程序（PTC 的后端） |
 | `ctx.sessionQuery` | `session-query/` | 会话语料的有界读取与检索 |
 | `ctx.storage` / `ctx.spillStore` | `storage/` / `spill/` | 非会话存储中枢 / 超长输出溢出 |
 
-**第三层：`docs/subsystems/` 的子系统页。** 现在有 40 多篇，一个能力一页（`shell.md`、`terminal.md`、`jobs.md`、`code-runtime.md`、`session-query.md`、`spill.md`、`typert.md`……），里面带生成的 Cordis API 区块——想读某个能力的完整类型与事件，直接去这里。
+**第三层：`docs/subsystems/` 的子系统页。** 现在有 70 多篇，一个能力一页（`shell.md`、`terminal.md`、`jobs.md`、`ptc-runtime.md`、`session-query.md`、`spill.md`、`typert.md`……），里面带生成的 Cordis API 区块——想读某个能力的完整类型与事件，直接去这里。
 
 > 💡 **一条能省很多事的命名约定**：仓库现在有一份明确的命名契约——**单数 ctx 键表示一个引擎／运行时／策略／控制器，复数 ctx 键表示一个注册表**，类的角色名和键的单复数必须一致。所以看到 `ctx.workflowEngine` 你就知道它是一个引擎（不是注册表），看到 `ctx.terminals`、`ctx.agents`、`ctx.jobs` 就知道它们管着一堆具名成员。同理，`local` 只在「同主机执行本身就是契约的一部分」时才用——所以抓取实现叫 `web-fetch-http`（区分协议）而不是 `web-fetch-local`，LSP 提供方叫 `lsp-stdio`（区分传输）而不是 `lsp-local`。
 
@@ -132,23 +138,31 @@ core 之外还有几十个包，它们**不是核心流程，而是核心流程�
 
 ## 4. 看图识依赖：module-graph 与 graph-atlas
 
-最后一件利器是**图**。文档说得很直接：`docs/` 下的这些图「构成生成目录之上的关系层」——想搞清包与包之间的依赖，不用人肉翻代码，直接看图（来源：`docs/graph-atlas.zh.md`）。
+最后一件利器是**图**。想搞清包与包之间、服务与服务之间的关系，不用人肉翻代码，直接看图。
 
-**`docs/module-graph.md`（模块依赖图）**：由工具根据各包的 `peerDependencies`（规范的运行时依赖信号）自动生成，按 `packages/<group>/<pkg>` 分层分组；每条边 `a --> b` 表示「包 a 依赖包 b」（来源：`docs/module-graph.zh.md`）。注意它的打开方式：图中包名已去掉 `@deepseek-ai/dsh-` 前缀。想重新生成，运行 `pnpm run gen-module-graph`——而且 CI 有「新鲜度门禁」，图过期了提交会被拦（来源：`packages/README.zh.md` 依赖节）。
+> ⚠️ **DSH 0.3 的变化**：旧版仓库里提交的 `docs/module-graph.md` 和图索引 `docs/graph-atlas.md` 都已移除。依赖图改成**按需生成**，其余关系图则以几份由脚本生成、并受门禁校验的独立文档存在。下面按 0.3 的实际情况讲。
 
-**`docs/graph-atlas.md`（文档图索引）**：一份图清单，把散落的图组织成「图谱」：模块依赖图、工具 schema 目录与包映射（`tool-catalog.md`）、能力 seam 与核心服务（`capability-seams.md`）、应用组合图、事件生产方／消费方矩阵、agent 轮次与步骤生命周期、工具执行流水线（来源：`docs/graph-atlas.zh.md`）。
+**module-graph（模块依赖图，按需生成）**：运行 `pnpm run gen-module-graph` 即可生成 peer 依赖关系图，默认打印到终端，传入 `--out <path>` 可写入文件（来源：`packages/README.zh.md` 依赖节）。它根据各包的 peer 依赖生成——peer 表示消费端需要提供共享实例，不包括普通运行时 dependency 或仅开发期关系；图按 `packages/<group>/<pkg>` 层级分组，每条边 `a --> b` 表示「包 a peer 依赖包 b」，图中包名已去掉 `@deepseek-ai/dsh-` 前缀（来源：`scripts/gen-module-graph.ts`）。因为不再提交进仓库，也就没有「图过期被拦」这回事了——要看最新依赖，现生成一份就是。
 
-> 💡 实战用法：改 `packages/fs` 之前，先在 module-graph 里看谁依赖它——如果 `bash`、`sandbox` 都指向它，你就知道改动的影响面；想知道「agent 一轮到底走哪些步骤」，去看 agent 生命周期图。图谱是「找图」的目录，module-graph 是「找依赖」的那张图。
+**仓库里现成的关系图（替代原来的 graph-atlas 图谱）**：`pnpm run gen-doc-graphs` 生成三份带 Mermaid 图的文档，CI 门禁会用 `verify-doc-graphs` 检查它们是否最新（来源：`scripts/gen-doc-graphs.ts`、`scripts/run-gates.ts`）：
+
+- `docs/capability-seams.zh.md`：能力 seam 与核心服务——拥有服务声明的包、已知实现包、直接消费该服务的包；
+- `docs/agent-lifecycle.zh.md`：agent 轮次与步骤生命周期的时序图；
+- `docs/tool-execution-pipeline.zh.md`：工具执行流水线——策略、钩子、沙箱、文件系统守卫、结果改写在哪一步执行。
+
+另外 `docs/tool-catalog.zh.md` 是由 `gen-tool-catalog` 生成的工具 schema 目录（来源：`docs/tool-catalog.zh.md` 文件头注释）。
+
+> 💡 实战用法：改 `packages/fs` 之前，先 `pnpm run gen-module-graph` 看谁 peer 依赖它——如果 `shell`、`sandbox` 一类的包都指向它，你就知道改动的影响面；想知道某个 `ctx.*` 服务有哪些实现和消费方，去看 `capability-seams`；想知道「agent 一轮到底走哪些步骤」，去看 `agent-lifecycle` 时序图。module-graph 是「找依赖」的那张图，其余几份是「找关系」的图。
 
 ---
 
 ## 关键点回顾
 
 1. **三个顶层目录**：`apps/` 是入口（cli、web、acp），`packages/` 是全部能力，`docs/` 是说明书。
-2. **`packages/core` 是默认流程**：scope、session、system-prompt、tools、agent、agent-default-model、agent-loop 七件套，是一个智能体跑起来的最小骨架。
+2. **`packages/core` 是默认流程**：scope、会话（session / session-data / session-store）、system-prompt、工具（tools + 原生 / PTC 两种注册表）、agent、agent-default-model、agent-loop，是一个智能体跑起来的最小骨架。
 3. **其余 packages 全是可替换能力家族（接缝）**：导航法 = 想找什么能力 → 去 `packages/xxx` 找对应名字的包，名字即索引。
 4. **查表导航（三层）**：`docs/architecture.zh.md` 的「核心包」表给主干 7 行；**组 README 才是包／ctx 键映射的权威**；`docs/subsystems/<能力>.md` 给单个能力的完整类型与事件。
-5. **看图识依赖**：`module-graph.md` 看包依赖（工具生成、CI 保鲜），`graph-atlas.md` 是这些图的索引。
+5. **看图识依赖**：包依赖图用 `pnpm run gen-module-graph` 按需生成（0.3 起不再提交 `module-graph.md`，`graph-atlas.md` 索引也已移除）；服务关系、agent 生命周期、工具流水线看 `capability-seams`、`agent-lifecycle`、`tool-execution-pipeline` 三份生成文档（CI 校验保鲜）。
 
 > 🚀 下一课开始，我们带着这张地图正式深入代码：从 `packages/core/agent-loop` 讲起——默认循环到底是怎么「转」起来的。
 
@@ -165,26 +179,26 @@ core 之外还有几十个包，它们**不是核心流程，而是核心流程�
       ],
       answer: 1,
       explanation:
-        "仓库根目录下：apps/ 是可启动的入口（apps/cli 是 dsh 命令、apps/web 是浏览器侧，自动化入口 ACP 在 packages/acp）；packages/ 下 40 多个包是全部能力；docs/ 存放 architecture.zh.md、module-graph.md、graph-atlas.md 等说明书。",
+        "仓库根目录下：apps/ 是可启动的入口（apps/cli 是 dsh 命令、apps/web 是浏览器侧，自动化入口 ACP 在 packages/acp）；packages/ 下数百个包是全部能力；docs/ 存放 architecture.zh.md、capability-seams.md、tool-catalog.md 等说明书（包依赖图用 pnpm run gen-module-graph 按需生成）。",
     },
     {
       question: "关于 packages/core，下列说法正确的是？",
       options: [
         "它是 DSH 唯一的包，其他包都是空的",
-        "它是「默认流程」：scope、session、system-prompt、tools、agent、agent-default-model、agent-loop 构成一个智能体跑起来的最小骨架",
+        "它是「默认流程」：scope、会话、system-prompt、工具、agent、agent-default-model、agent-loop 构成一个智能体跑起来的最小骨架",
         "它只存放测试用例",
-        "它包含全部 40 多个能力包",
+        "它包含全部 60 多个能力包",
       ],
       answer: 1,
       explanation:
-        "packages/core/README.zh.md 称 core 为「产品 API 主干」，汇集默认流程：会话日志（session）、提示词组装（system-prompt）、工具注册表（tools）、agent 词汇与具体循环（agent、agent-loop）等。架构文档也写明「packages/core 汇集默认流程；各项能力仍以插件形式存在」。",
+        "packages/core/README.zh.md 称 core 为「产品 API 主干」，汇集默认流程：会话日志（session、session-data、session-store）、提示词组装（system-prompt）、工具注册表（tools 及原生 / PTC 两种根注册表）、agent 词汇与具体循环（agent、agent-loop）等。架构文档也写明「packages/core 汇集默认流程；各项能力仍以插件形式存在」。",
     },
     {
       question: "你想给 agent 换一种新的沙箱实现，按 DSH 的导航法应该去哪里找？",
       options: [
         "去 packages/sandbox（沙箱能力家族）",
         "去 apps/web（浏览器界面）",
-        "去 docs/module-graph.md 改图",
+        "运行 pnpm run gen-module-graph 生成依赖图后手改图",
         "去根目录改 pnpm-lock.yaml",
       ],
       answer: 0,
@@ -201,7 +215,7 @@ core 之外还有几十个包，它们**不是核心流程，而是核心流程�
       ],
       answer: 1,
       explanation:
-        "architecture.zh.md 的「核心包」表就是 包 → 拥有什么 → ctx 键 的三列对照表，覆盖主干 7 行：ctx.sessions → core/session、ctx.tools → core/tools、ctx.agents → core/agent、ctx.agentLoop → core/agent-loop、ctx.llm → llm/llm 等。能力包不在这张表里——包索引文档明确「组 README 负责包／ctx 键映射」，所以 ctx.shell、ctx.jobs、ctx.terminals 这类要去 packages/<group>/README.zh.md 查，更细的类型与事件再看 docs/subsystems/。",
+        "architecture.zh.md 的「核心包」表就是 包 → 拥有什么 → ctx 键 的三列对照表，覆盖主干 7 行：ctx.sessions → core/session-store、ctx.tools → core/tools、ctx.agents → core/agent、ctx.agentLoop → core/agent-loop、ctx.llm → llm/llm 等。能力包不在这张表里——包索引文档明确「组 README 负责包／ctx 键映射」，所以 ctx.shell、ctx.jobs、ctx.terminals 这类要去 packages/<group>/README.zh.md 查，更细的类型与事件再看 docs/subsystems/。",
     },
   ]}
 />

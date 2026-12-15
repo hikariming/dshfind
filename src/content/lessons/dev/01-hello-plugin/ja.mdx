@@ -29,36 +29,25 @@ import { Quiz } from "@/components/quiz";
 
 ## 2. 環境準備：リポジトリのクローン、ビルド、dsh コマンドの取得
 
-プラグインを書くには、まず DSH 本体が必要です。公式クイックスタートのチェックリストは次のとおりです（出典：`docs/user/guide/index.zh.md`）：
+プラグインを書くには、まず DSH 本体が必要です。準備するもののチェックリストです（出典：リポジトリルートの `package.json` と README）：
 
 | 必要なもの | バージョン |
 |---|---|
-| Node.js | ^22.19 または >= 24 |
+| Node.js | ^24.22.3 または >= 26.13.1（DSH 0.3 以降の要件） |
 | pnpm | 11（Corepack で有効化） |
-| API キー | DeepSeek Platform の `DEEPSEEK_API_KEY` |
+| API キー | [DeepSeek Platform](https://platform.deepseek.com/) の API キー |
 
-順番に実行します：
+ルート README の「ソースから実行する」に従って順番に実行します（出典：`README.zh.md`）：
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness-sdk.git
+git clone https://github.com/deepseek-ai/deepseek-harness.git
 cd deepseek-harness
 pnpm install
 pnpm run build
+pnpm dsh web
 ```
 
-リポジトリのルートに Git で無視される `.env` を作成し、キーを書き込みます：
-
-```sh
-DEEPSEEK_API_KEY=sk-your-key-here
-```
-
-次に、環境の準備ができたことを確認します：
-
-```sh
-pnpm run dsh web
-```
-
-`http://127.0.0.1:3080` を開いてください——ブラウザに Web UI が表示されれば、開発環境で DSH が動く状態です。
+`pnpm run build` がリポジトリの成果物を準備し、`pnpm dsh web` はそれらの成果物をそのまま使って Web UI を起動します。ターミナルに表示されたアドレス（デフォルトは `http://127.0.0.1:3080`）を開き、**設定 → モデル** に進んで DeepSeek API キーを入力して保存します——モデルルーティングはすぐに使えるようになり、再起動は不要です（出典：`docs/user/guide/index.zh.md`）。続いて **ワークスペースを選択** をクリックしてプロジェクトディレクトリを追加すれば、会話を始められます。ブラウザに Web UI が表示されれば、開発環境で DSH が動く状態です。
 
 > 💡 プラグイン開発チュートリアルは、**クイックスタートを完了したリポジトリのチェックアウト**から始めることを前提としています（出典：`docs/user/develop/basic/index.zh.md`）。つまり、まず動かせるようにしてから開発する、ということです。以降のコマンドはすべてリポジトリのルートで実行することを前提とします。
 
@@ -75,7 +64,7 @@ pnpm run dsh web
 最もシンプルなプラグインはこんな形です——これが**すべての**構造です：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -101,7 +90,7 @@ export function apply(ctx: Context) {
 このパターンにならって、挨拶するプラグインを書きます（出典：`docs/user/develop/basic/index.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'hello-plugin'
 
@@ -118,7 +107,7 @@ export function apply(ctx: Context) {
 プラグインが他のプラグインが提供する機能（例えばツールレジストリ `tools`）を**使いたい**場合は、`inject` を 1 行追加します（出典：`docs/user/develop/basic/index.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -145,43 +134,54 @@ packages/<group>/<pkg>/
   README.md        # サービス API、イベント、拡張ポイント、設計メモ
 ```
 
-ここで `<group>` は純粋なコンテナ的なグループ分け（`core`、`llm`、`bash`、`subagent`、`todo`、`util` など）で、`package.json` には厳格な不変条件があります：`private: true`、`type: module`、`main: "lib/index.js"`、`types: "lib/types/index.d.ts"`、そして `cordis` が peerDependencies と devDependencies の両方に登場すること。
+ここで `<group>` は純粋なコンテナ的なグループ分け（`core`、`llm`、`shell`、`subagent`、`todo`、`util` など）で、`package.json` には厳格な不変条件があります：`private: true`、`type: module`、`main: "lib/index.js"`、`types: "lib/types/index.d.ts"`、`@deepseek-ai/cordis` が peerDependencies と devDependencies の両方に（同じ範囲で）登場すること、そして DSH の peer 依存もそれぞれ devDependencies にミラーすること。
 
-### 3.5 実際の本番プラグインの姿：agent-spine-demo
+> ⚠️ **パッケージ名には `@deepseek-ai/` スコープを付ける**：DSH は Cordis フレームワークとその基礎ライブラリをリポジトリに vendored し、`@deepseek-ai` スコープで公開しています——`cordis` → `@deepseek-ai/cordis`、`schemastery` → `@deepseek-ai/schemastery`、`@cordisjs/plugin-xxx` → `@deepseek-ai/cordis-plugin-xxx`（出典：`docs/rescope.zh.md`）。import、`declare module`、`package.json` の依存キーはすべて新しい名前を使う必要があります。旧来のスコープなし `cordis` パッケージに依存するプラグインは、プラグインマーケット（dshfind のワンクリックインストールチェックを含む）で旧カーネルのプラグインと判定されます。
 
-「最小」に怖気づかないでください——実際の DSH プラグインも、本質的には同じ `name` + `apply` で、`apply` の中でやることが多いだけです。リポジトリには実行可能な最小のサンプルパッケージ `agent-spine-demo` があり、これは**エージェントの背骨全体**（十数個のサブプラグイン）を複合パッケージとしてマウントしています（出典：`packages/examples/agent-spine-demo/src/index.ts`、ほとんどの子ノードは省略）：
+### 3.5 実際の本番プラグインの姿：deliverable-file-references
+
+「最小」に怖気づかないでください——実際の DSH プラグインも、本質的には同じ `name` + `inject` + `apply` で、`apply` の中で本当の仕事をしているだけです。リポジトリで実際に使われている小さなプラグインを見てみましょう：デスクトップ風のクライアントにシステムプロンプトを 1 段追加し、ファイルの参照方法をモデルに教えるものです（出典：`packages/deliverables/deliverable-file-references/src/index.ts`、プロンプト本文は省略あり）：
 
 ```ts
-import type { Context } from 'cordis'
-import Timer from '@cordisjs/plugin-timer'
-import LlmService from '@deepseek-ai/dsh-llm'
-// ...さらにサブプラグインの import...
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-system-prompt'
 
-export const name = 'agent-spine-demo'
+export const name = 'deliverable-file-references'
 
-export function apply(ctx: Context, config: Config): void {
-  // ...
-  ctx.plugin(Timer)
-  ctx.plugin(LlmService)
-  ctx.plugin(AgentRegistry)
-  ctx.plugin(AgentLoop, { agents: config.agents ?? [] })
-  // ...
+export const inject = ['systemPrompt']
+
+const FILE_REFERENCE_PROMPT = 'Prefer showing the primary results within your final response...'
+
+export function apply(ctx: Context): void {
+  ctx.systemPrompt.section({
+    name: 'ui:deliverable-file-references',
+    order: ctx.systemPrompt.getSectionOrder('DELIVERABLE_FILE_REFERENCES'),
+    text: FILE_REFERENCE_PROMPT,
+    retirement: 'The instructions for ui:deliverable-file-references no longer apply.',
+  })
 }
 ```
 
-2 つの点に注目してください：1 つは、`apply` が 2 番目の引数 `config` を受け取っていること——プラグインはこれでユーザー設定を受け取れます。もう 1 つは、`ctx.plugin(...)` で**他のプラグインを子ノードとしてマウント**していること——プラグインはプラグインをネストでき、これこそが「すべてがプラグイン」の組み合わせ方です。その `package.json` も 3.4 節の不変条件を裏付けています（出典：`packages/examples/agent-spine-demo/package.json`）：
+3 つの点に注目してください：1 つ目は `inject = ['systemPrompt']`——プロンプトレジストリに依存しており、フレームワークは `ctx.systemPrompt` の準備が整ってから `apply` を呼び出すことを保証します。2 つ目は `import type {} from '@deepseek-ai/dsh-system-prompt'` の行——型だけをインポートし、TypeScript 上で `ctx.systemPrompt` に型が付くようにしています（第 3 課でこの「宣言のマージ」を説明します）。3 つ目は `retirement`——プラグインがアンロードされると、このプロンプトは正式に「退役」し、もう適用されないことがモデルに伝えられます。これこそ「取り付けたものは取り外せ、外せば元に戻る」がプロンプトに現れた姿です。その `package.json` も 3.4 節の不変条件を裏付けています（出典：`packages/deliverables/deliverable-file-references/package.json`、一部省略）：
 
 ```json
 {
-  "name": "@deepseek-ai/dsh-agent-spine-demo",
+  "name": "@deepseek-ai/dsh-deliverable-file-references",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "peerDependencies": {
-    "cordis": "^4.0.0-rc.7"
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-system-prompt": "workspace:*"
   }
 }
 ```
+
+（`workspace:` はリポジトリ内部の書き方です。自分で npm に公開するプラグインでは、peer 依存を具体的なバージョン範囲で書く必要があります。たとえば DSH 0.3 自身が公開しているパッケージでは `"@deepseek-ai/cordis": "~4.2.0"` と書かれています。）
 
 つまり、「プラグインを書く」ことと「hello-plugin を書く」ことは同じことで、規模が違うだけです：**構造は常に `name` + `inject` + `apply`** です。
 
@@ -202,16 +202,16 @@ hello-plugin を `scratch-plugin/src/my-plugin.ts` として保存し、次に `
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-`id` はアセンブリ内での名前、`name` はプラグインモジュールを指します——相対パスでも npm パッケージ名でも構いません。そして、このオーバーレイを付けて Web UI を起動します：
+`id` はアセンブリ内での名前、`name` はプラグインモジュールを指します——npm パッケージ名、またはローカルファイルの**絶対パス**です。上のパスは、リポジトリのルートで `pwd` を実行して表示された結果に置き換えてください：patch ファイルは設定を提供するだけで、loader がモジュールパスを解決する際に使う profile ディレクトリは変わらないため、ここでは相対パスではファイルが見つかりません（出典：`docs/user/develop/basic/index.zh.md`）。そして、このオーバーレイを付けて Web UI を起動します：
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-ローダー（Loader）は `cordis.yml` を読み、`./src/my-plugin.ts` を解決し、サブプラグインとしてマウントしてから、Cordis があなたの `apply(ctx)` を呼び出します（出典：`docs/cordis-tutorial/01-first-plugin.zh.md`）。`http://127.0.0.1:3080` を開いてください——**起動中に、ターミナルに `[hello-plugin] plugin loaded!` と表示されます**——これが、本当に動いた「Hello, DSH!」です。
+ローダー（Loader）は `cordis.yml` を読み、`my-plugin.ts` を解決し、サブプラグインとしてマウントしてから、Cordis があなたの `apply(ctx)` を呼び出します（出典：`docs/cordis-tutorial/01-first-plugin.zh.md`）。`http://127.0.0.1:3080` を開いてください——**起動中に、ターミナルに `[hello-plugin] plugin loaded!` と表示されます**——これが、本当に動いた「Hello, DSH!」です。
 
 > 📝 cordis.yml の各項目は並行して起動するため、リスト内の位置は読み込み順を保証しません。実際の順序はファイル内の位置ではなく、サービスの依存関係（`inject`）によって決まります（出典：`docs/cordis-tutorial/01-first-plugin.zh.md`）。
 
@@ -219,7 +219,7 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 
 | 方法 | 場面 | 使い方 |
 |---|---|---|
-| `cordis.yml` + `--patch` | ローカル開発、自分のプラグインを試す | `pnpm run dsh web --patch ./scratch-plugin/cordis.yml` |
+| `cordis.yml` + `--patch` | ローカル開発、自分のプラグインを試す | `pnpm dsh web --patch ./scratch-plugin/cordis.yml` |
 | profile（設定複合パッケージ） | 日常の起動、複数プラグインの組み合わせ | `dsh --profile <name>` が manifest の順序で各 bundle のパッチレイヤーを合成 |
 | `dsh plugin add` | **正式公開**されたプラグインパッケージのインストール | パッケージを bundle にまとめ、`dsh plugin add your-package` で profile にインストール |
 
@@ -238,17 +238,17 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 
 これが fiber の `dispose` の働きです。`console.log` は挨拶するだけですが、ツールの登録、イベントの監視、タイマーの設定でも同じです——**すべてが帳簿に記録され、アンロード時に一括で精算されます**。手動管理が必要な少数のリソース（ネットワーク接続など）だけが、`ctx.effect()` でフレームワークにクリーンアップ方法を伝えます。
 
-> 🔁 第 2 章と第 3 章への呼応：第 2 章では、Cordis の「時空間コンポーザビリティ」の約束は**取り付けたものは取り外せ、取り外しても痕跡を残さない**と述べ、第 3 章ではこの約束が fiber の `dispose` によって実現されると述べました——そして今、あなたは自分の手でそれを検証しました。DSH がエージェントの「自己言及的な改変」を許し、プラグインのホットアップデートを敢行できる確信は、すべてここにあります。
+> 🔁 第 2 章と第 3 章への呼応：第 2 章では、Cordis の「時空間コンポーザビリティ」の約束は**取り付けたものは取り外せ、取り外しても痕跡を残さない**と述べ、第 3 章ではこの約束が fiber の `dispose` によって実現されると述べました——そして今、あなたは自分の手でそれを検証しました。DSH がエージェントに自分自身へのプラグインの着脱を許し、プラグインのホットアップデートを敢行できる確信は、すべてここにあります。
 
 ---
 
 ## 要点の振り返り
 
 - **プラグイン = `apply` 関数をエクスポートする TypeScript モジュール**：`name`（私は誰か）、`inject`（何が必要か——フレームワークが準備完了を保証してから実行）、`apply`（何を提供するか——`ctx` に機能を登録）。
-- **環境準備**：`deepseek-harness-sdk` リポジトリをクローン → `pnpm install` → `pnpm run build` → `.env` に `DEEPSEEK_API_KEY` を設定 → `pnpm run dsh web` で Web UI を開く。
+- **環境準備**：Node.js ^24.22.3 または >= 26.13.1 → `deepseek-harness` リポジトリをクローン → `pnpm install` → `pnpm run build` → `pnpm dsh web` で Web UI を開く → 「設定 → モデル」で API キーを入力する。
 - **最小の hello-plugin**：`export const name = 'hello-plugin'` + `export function apply(ctx) { console.log('[hello-plugin] plugin loaded!') }`——これですべてです。
-- **実際のパッケージ構造**：`packages/<group>/<pkg>/` 配下の `package.json`、`tsconfig.json`、`src/index.ts`、`README.md`。`package.json` には `main` / `types` / `type: module` / `cordis` の二重依存などの不変条件がある。実例は `agent-spine-demo` を参照（`apply` の中で `ctx.plugin` でサブプラグインを組み合わせている）。
-- **ローカルでの読み込み**：`cordis.yml` に `insert` で 1 項目追加し（`id` + ソースを指す `name`）、`pnpm run dsh web --patch ./scratch-plugin/cordis.yml` で起動する。正式なインストールは bundle + `dsh plugin add` / profile で行う。
+- **実際のパッケージ構造**：`packages/<group>/<pkg>/` 配下の `package.json`、`tsconfig.json`、`src/index.ts`、`README.md`。`package.json` には `main` / `types` / `type: module` / `@deepseek-ai/cordis` の二重依存などの不変条件がある。実例は `deliverable-file-references` を参照（`inject` でプロンプトレジストリを取得し、`apply` の中で退役可能なプロンプトを 1 段登録している）。
+- **ローカルでの読み込み**：`cordis.yml` に `insert` で 1 項目追加し（`id` + ソースの絶対パスを指す `name`）、`pnpm dsh web --patch ./scratch-plugin/cordis.yml` で起動する。正式なインストールは bundle + `dsh plugin add` / profile で行う。
 - **読み込めば有効、アンロードすれば復元**：`ctx` を通じて登録されたすべては、プラグインのアンロード時に自動的にクリーンアップされ、手動の removeListener や clearInterval は不要——これが Cordis の「取り付けたものは取り外せる」という約束の実現です。
 
 > 🚀 おめでとうございます。あなたは DSH で最初のプラグインを自分の手で書きました——挨拶しかできませんが。次はプラグインに本当の仕事をさせましょう：**モデルから呼び出せるツールを書いて**、「Hello」を「お手伝いできます」に変えます。次の課で会いましょう！
@@ -284,13 +284,13 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
       question: "ローカル開発で、実行中の DSH にプラグインを読み込ませるにはどうしますか？",
       options: [
         ".ts ファイルを任意のディレクトリに置けば、DSH が起動時に自動スキャンして読み込む",
-        "cordis.yml で insert を使ってプラグインを登録し（name はソースパスを指す）、pnpm run dsh web --patch ./scratch-plugin/cordis.yml で起動する",
+        "cordis.yml で insert を使ってプラグインを登録し（name はソースの絶対パスを指す）、pnpm dsh web --patch ./scratch-plugin/cordis.yml で起動する",
         "dsh の package.json を編集し、dependencies にエントリを追加する",
         "プラグインのコードを Web UI の設定ページに貼り付ける",
       ],
       answer: 1,
       explanation:
-        "ローカル開発では --patch オーバーレイを使います：cordis.yml に insert で 1 項目追加し（id はアセンブリ内の名前、name はプラグインモジュールを指す。例：'./src/my-plugin.ts'）、オーバーレイ付きで dsh web を起動すれば、プラグインがアセンブリに入ります。DSH は任意のディレクトリを自動スキャンしません。本番インストールは bundle + dsh plugin add / profile で行います。",
+        "ローカル開発では --patch オーバーレイを使います：cordis.yml に insert で 1 項目追加し（id はアセンブリ内の名前、name はプラグインモジュールを指す——npm パッケージ名またはソースの絶対パス）、オーバーレイ付きで dsh web を起動すれば、プラグインがアセンブリに入ります。DSH は任意のディレクトリを自動スキャンしません。本番インストールは bundle + dsh plugin add / profile で行います。",
     },
     {
       question: "「読み込めば有効、アンロードすれば復元」とはどういう意味ですか？",
@@ -302,7 +302,7 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
       ],
       answer: 0,
       explanation:
-        "これは Cordis の「時空間コンポーザビリティ」の約束（第 2 章）と fiber の dispose の仕組み（第 3 章）の実現です。ctx を通じて登録されたものはすべて、プラグインのアンロード時に自動的にクリーンアップされ、手動の removeListener や clearInterval は不要です。DSH がエージェントの「自己言及的な改変」を許し、プラグインをホットアップデートできるのは、まさにこの保証があるからです。",
+        "これは Cordis の「時空間コンポーザビリティ」の約束（第 2 章）と fiber の dispose の仕組み（第 3 章）の実現です。ctx を通じて登録されたものはすべて、プラグインのアンロード時に自動的にクリーンアップされ、手動の removeListener や clearInterval は不要です。DSH がエージェント自身によるプラグインの着脱を許し、プラグインをホットアップデートできるのは、まさにこの保証があるからです。",
     },
   ]}
 />

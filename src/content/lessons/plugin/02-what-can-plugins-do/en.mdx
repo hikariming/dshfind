@@ -103,8 +103,8 @@ Fifteen repositories fall here, which says a lot about how low the barrier is:
 This category best demonstrates "there is no core" — swapping the execution substrate itself:
 
 - Swap the **command execution backend** (local / sandboxed / PowerShell / remote sandbox)
-- Swap **session storage** (JSONL / SQLite / relational database)
-- Swap the **sandbox implementation** (bwrap / Landlock / Seatbelt / microsandbox)
+- Swap **session storage** (JSONL / SQLite)
+- Swap the **sandbox implementation** (bwrap / Landlock on Linux, Seatbelt on macOS, restricted tokens on Windows)
 - Swap the **subagent driver** (in-process / ACP / Codex / Claude Code)
 
 These ship in the official repository; switching is a one-line config change.
@@ -117,11 +117,15 @@ Stating boundaries is more useful than advertising capabilities.
 
 **① Plugins cannot change "the laws of physics."** Protocol constants, external API specs, and security invariants stay fixed — you cannot make a sandbox-denied file operation "slip through". A denial is a policy outcome, not a bug.
 
-**② Some capabilities are opt-in by design.** The clearest case is the self-referential toolset `tool-cordis`, which lets the model mount new plugins into itself at runtime. The official stance is explicit:
+**② Some capabilities require your sign-off.** The clearest case is "letting the model install plugins into itself". In DSH 0.3 the model inspects the runtime with the read-only `cordis_inspect` (`tool-cordis`), while actually installing, enabling, or disabling plugins goes through the `plugin_manager` tool (Plugin Manager). The official rule is explicit:
 
-> This toolset requires explicit enabling, with the same deliberation as granting the bash tool.
+> Every tool operation requires `danger-full-access` or approval of that specific call.
+>
+> — `packages/boot/plugin-manager/README.zh.md`
 
-The reason is blunt: plugin code written by the model really does enter the process you are running. Not shipping it by default is the right call.
+The reason is blunt: installed plugin code really does run inside the host process, and it is **not confined by the workspace sandbox**. Asking you every time is the right call.
+
+> ⚠️ **Changed in DSH 0.3**: the self-referential tools in `tool-cordis` that could directly `cordis_mount` / `cordis_unmount` have been removed, leaving only the read-only `cordis_inspect`; persistent installing, enabling, and disabling is now all handled by `plugin_manager`.
 
 **③ Plugins are not fully isolated from each other.** Two plugins competing for the same slot conflict — for example, both wanting to be the sole session-title generator. DSH's answer is to **fail loudly at load** rather than silently letting the later one win. This is "misconfiguration fails loud", and it is a feature: failing early beats behaving strangely halfway through a run.
 
@@ -143,7 +147,9 @@ The reason is blunt: plugin code written by the model really does enter the proc
 dsh plugin --profile web add <package or local path>
 ```
 
-After installing you will see its entry in `cordis.yml`; to drop it, delete that line — **back to the rule from Lesson 1: if it installs, it uninstalls.**
+In the Web UI, the **Plugins** page in the sidebar also lets you enable, disable, install, or delete bundles directly; turn on the experimental "custom plugin index" and you can also browse an index on the **Discover** tab and install with one click (versions in the index can come from npm or from a Git repository). Starting with DSH 0.3, both installation and startup check the plugin's declared `engines.dsh` version range, and incompatible versions are refused by default.
+
+After installing, `dsh --profile web --dump-config` shows the layer it contributes; to drop it, run `dsh plugin --profile web remove <package>` or switch it off on the Plugins page — **back to the rule from Lesson 1: if it installs, it uninstalls.**
 
 > 💡 A practical suggestion: start with "give the model a tool" plugins (for example the six zero-dependency utilities in `dsh-toolkit`). They do not touch the UI or the substrate, so the blast radius is smallest if something goes wrong.
 
@@ -154,8 +160,8 @@ After installing you will see its entry in `cordis.yml`; to drop it, delete that
 1. **275 real plugins**, densest in interface changes (76), model tools (35), and skills (18).
 2. **Seven directions of change**: add tools, change the UI, change how the model collaborates, change memory and sessions, change where it runs, pure fun, and replace substrate parts.
 3. **Interface plugins dominate** because the web UI is itself dozens of UI plugins, making the marginal cost tiny.
-4. **The boundaries are real**: protocol and security invariants are fixed; the self-referential toolset is off by default; conflicts fail at load time.
-5. **Install and uninstall are both config changes** — delete the line in `cordis.yml` and you are back where you started.
+4. **The boundaries are real**: protocol and security invariants are fixed; the model installing plugins into itself needs your approval every time; conflicts fail at load time.
+5. **Install and uninstall are both config changes** — `dsh plugin remove` or switching it off on the Plugins page puts you back where you started.
 
 > 🚀 Next lesson: write one. Three steps, twenty lines of code.
 
@@ -172,19 +178,19 @@ After installing you will see its entry in `cordis.yml`; to drop it, delete that
       ],
       answer: 1,
       explanation:
-        "DSH's browser side has 40-odd client packages; every region of the UI is an independent plugin, and a slot system lets plugins fill declared extension points. The marginal cost of adding an interface piece is therefore very low.",
+        "DSH's browser side has 80-odd client packages; every region of the UI is an independent plugin, and a slot system lets plugins fill declared extension points. The marginal cost of adding an interface piece is therefore very low.",
     },
     {
-      question: "What is the official stance on the self-referential toolset tool-cordis (letting the model mount plugins into itself)?",
+      question: "What is the official rule for letting the model install plugins into itself through the plugin_manager tool?",
       options: [
-        "On by default; everyone should use it",
-        "Requires explicit enabling, with the same deliberation as granting the bash tool",
-        "It is deprecated",
+        "The model can install freely without any confirmation",
+        "Every operation requires the danger-full-access permission mode or approval of that specific call",
+        "Only official plugins can be installed",
         "Administrators only",
       ],
       answer: 1,
       explanation:
-        "It ships in no shipped tree. Plugin code written by the model really does reach the running process — that is the same magnitude of trust decision as granting the model bash access.",
+        "See packages/boot/plugin-manager/README.zh.md: every tool operation requires danger-full-access or approval of that specific call, and nothing runs if the request is denied, cancelled, or the approval channel is unavailable. The reason is that installed plugin code runs inside the host process and is not confined by the workspace sandbox — the same magnitude of trust decision as granting the model bash access. Since DSH 0.3, tool-cordis only keeps the read-only cordis_inspect.",
     },
     {
       question: "Two plugins both try to register as the sole session-title generator. What happens?",
@@ -202,13 +208,13 @@ After installing you will see its entry in `cordis.yml`; to drop it, delete that
       question: "What is the right way to remove an installed plugin?",
       options: [
         "Reinstall all of DSH",
-        "Delete the corresponding line in cordis.yml",
+        "Remove its bundle with dsh plugin remove (or switch it off on the Plugins page)",
         "Manually delete every file it created",
         "It cannot be uninstalled",
       ],
       answer: 1,
       explanation:
-        "Installing and uninstalling are both config changes. Once the config row is gone, everything that plugin registered through ctx is reverted automatically — that is Lesson 1's \"registrations are revertible\" seen from the user's side.",
+        "Installing and uninstalling are both config changes. dsh plugin remove removes both the dependency and its layer; once it is removed, everything that plugin registered through ctx is reverted automatically — that is Lesson 1's \"registrations are revertible\" seen from the user's side.",
     },
   ]}
 />

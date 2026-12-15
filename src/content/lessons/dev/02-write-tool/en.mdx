@@ -30,7 +30,7 @@ A tool in DSH consists of **two halves**:
 This is the complete example from the official tutorial `docs/user/develop/basic/tool.zh.md`; replace `scratch-plugin/src/my-plugin.ts` with this:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -54,7 +54,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-(Source: `docs/user/develop/basic/tool.zh.md`, lines 11-33)
+(Source: `docs/user/develop/basic/tool.zh.md`, lines 11-34)
 
 Let's break it down block by block:
 
@@ -74,7 +74,7 @@ Now look at the "minimal form" from a real project — the file-reading tool fro
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'my-tool'
@@ -95,6 +95,7 @@ export function apply(ctx: Context) {
     async execute(args, exec) {
       // args is TYPED from the schema: { path: string; limit?: number }
       // exec carries immutable identity + token; signal is the operational field
+      // A production tool converts errno failures such as ENOENT into FsError codes
       return readFile(args.path, { encoding: 'utf8', signal: exec.signal })
     },
   }))
@@ -106,7 +107,7 @@ export function apply(ctx: Context) {
 Note two new things:
 
 1. **A parameter without `required` is optional** — `limit: { type: 'number' }` has no `required: true`, so the model may omit it;
-2. **The second parameter `exec` of `execute(args, exec)`** — it carries this call's identity, token, and the **cancellation signal `exec.signal`**. If the tool runs long, you should cancel the in-flight work when the signal fires (long-running tasks and network requests must all forward this signal). Cancellation is "cooperative" — the tool has to cooperate on its own; don't just wait idly.
+2. **The second parameter `exec` of `execute(args, exec)`** — it carries this call's identity, token, and the **cancellation signal `exec.signal`**. If the tool runs long, you should cancel the in-flight work when the signal fires (long-running tasks and network requests must all forward this signal). The registry docs say "cancellation is cooperative" — every tool body must observe `exec.signal`; the tool has to cooperate on its own, don't just wait idly.
 
 By now you know "what a tool looks like". But writing the definition alone isn't enough — **it has to be made visible to the agent**. The next step is registration.
 
@@ -127,7 +128,9 @@ ctx.tools.register(defineTool({ ... })) // hand the spec + implementation to the
 
 The registry documentation (`packages/core/tools/README.zh.md`) says it verbatim:
 
-> "The registry automatically sends tool schemas into system prompt assembly via `ctx.systemPrompt.tools()`."
+> "Tool plugins call `ctx.tools.register()`, and their schemas flow into prompt assembly through the selected root registry."
+
+(In the implementation, the registry hands the schemas to system prompt assembly via `ctx.systemPrompt.tools(...)` in `packages/core/tools/src/index.ts`.)
 
 The cookbook (`adding-a-tool.zh.md`) also emphasizes two things:
 
@@ -174,7 +177,7 @@ After the model sees the spec, it emits a tool-call declaration when answering q
 
 After the model emits the call declaration, **your execute doesn't run directly** — the call first goes through an entire pipeline. The registry documentation (`packages/core/tools/README.zh.md`) says it verbatim:
 
-> "Tool plugins register their schemas and executors; the agent loop passes each call through `tools/pre-execute` (an extensible allow/deny gate) → the registered monotone guards → `tools/execute` (a wrapping dispatch layer for timeout/retry/metrics plugins) → `tools/post-execute` (inspect/replace results, attach context) → the `finalizeContent` boundary owned by the definition → the observation-only `tools/result` notification."
+> "The built-in registry reuses the shared pipeline: `tools/pre-execute` (extensible allow/deny/ask) → registered monotone guards → `tools/execute` (wrapping dispatch layer) → `tools/post-execute` (inspect/replace, attach context) → the definition-owned `finalizeContent` → the observation-only `tools/result` event."
 
 Translated into a table:
 
@@ -194,7 +197,7 @@ Translated into a table:
 How do you verify it after writing? The official tutorial (`tool.zh.md`) says: restart the dev command so the plugin takes effect:
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
 Then open `http://127.0.0.1:3080` and type a natural-language sentence directly into the session:
@@ -248,7 +251,7 @@ Three things happen, mapping exactly to the three parts of a tool:
       ],
       answer: 0,
       explanation:
-        "Wait for the tool registry to be ready via inject: ['tools'], then complete registration by calling ctx.tools.register(defineTool({ ... })). From README.zh.md: 'The registry automatically sends tool schemas into system prompt assembly via ctx.systemPrompt.tools().' Registration is based on side effects: when the plugin fiber is disposed, the tool is unregistered along with it — no ghost tools linger.",
+        "Wait for the tool registry to be ready via inject: ['tools'], then complete registration by calling ctx.tools.register(defineTool({ ... })). From packages/core/tools/README.zh.md: 'Tool plugins call ctx.tools.register(), and their schemas flow into prompt assembly through the selected root registry' (in the implementation, injected via ctx.systemPrompt.tools()). Registration is based on side effects: when the plugin fiber is disposed, the tool is unregistered along with it — no ghost tools linger.",
     },
     {
       question: "Which of the following statements about a tool's parameters schema is correct?",
@@ -272,7 +275,7 @@ Three things happen, mapping exactly to the three parts of a tool:
       ],
       answer: 1,
       explanation:
-        "See packages/core/tools/README.zh.md: the agent loop passes each call through tools/pre-execute (an extensible allow/deny gate) → the registered monotone guards → tools/execute (a wrapping dispatch layer for timeout/retry/metrics plugins) → tools/post-execute (inspect/replace results, attach context) → the finalizeContent boundary owned by the definition → the observation-only tools/result notification. Permissions, approvals, timeouts, and retries all hook onto these events; the tool's own execute doesn't change.",
+        "See packages/core/tools/README.zh.md: the built-in registry reuses the shared pipeline tools/pre-execute (extensible allow/deny/ask) → registered monotone guards → tools/execute (wrapping dispatch layer) → tools/post-execute (inspect/replace, attach context) → the definition-owned finalizeContent → the observation-only tools/result event. Permissions, approvals, timeouts, and retries all hook onto these events; the tool's own execute doesn't change.",
     },
   ]}
 />

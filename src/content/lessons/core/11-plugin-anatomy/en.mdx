@@ -22,7 +22,7 @@ First, here is the official tutorial's definition of "what a plugin is" (source:
 The simplest plugin looks like this — this is the **entire** structure:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -44,7 +44,7 @@ Three elements, unpacked one by one:
 If you need to **use** capabilities provided by other plugins (such as the tool registry `tools`), add one `inject` line:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -65,13 +65,14 @@ export function apply(ctx: Context) {
 
 ## 2. Physical Structure of a Package: Directories, Files, and Assembly Registration
 
-"Writing a package" — where exactly do you put the files? The repository's practical manual gives a file-by-file checklist (source: `docs/cookbook/adding-a-package.md`):
+"Writing a package" — where exactly do you put the files? The repository's practical manual gives a file-by-file checklist (source: `docs/cookbook/adding-a-package.zh.md`):
 
 ```
 packages/<group>/<pkg>/
   package.json     # Package name, dependencies, build artifact entry
   tsconfig.json    # TypeScript compilation configuration
   src/index.ts     # Service default export or plugin (name/inject/apply/Config)
+  locale/en.json   # Optional: plugin display metadata (meta.title / meta.description)
   README.md        # Service API, events, extension points, design notes
 ```
 
@@ -89,14 +90,15 @@ Open the `packages/fs/` directory of the DSH repository and you will see **one c
 
 | Package | Role | ctx key |
 |---|---|---|
-| `fs/` | Service Definition: normalizes paths, text I/O, atomic mutation primitives; owns `fs/*` policy events | `ctx.fs` |
-| `fs-local/` | Local filesystem implementation | (registers `ctx.fs`) |
-| `fs-sandbox/` | Enforcing-sandbox implementation: constrains writes/edits by mode and workspace-root policy | (registers `ctx.fs`) |
-| `fs-observation-policy/` | Policy gate plugin: provides read-before-edit etc. through `fs/*` event gates | (no service, listeners only) |
-| `tool-fs/` | Model-facing `read`/`write`/`edit` tools and executors | (registers into `ctx.tools`) |
+| `fs/` | Service Definition: the `ctx.fs` service contract — executing-world paths, bounded text I/O, atomic mutations with optional version guards | `ctx.fs` |
+| `fs-local/` | Host filesystem backend (real files on this machine) | (registers `ctx.fs`) |
+| `fs-sandbox/` | Sandbox-enforcing backend: constrains all mutations by each call's sandbox mode; reads pass straight through | (registers `ctx.fs`) |
+| `fs-exec-host/` | Execution-host backend: runs `ctx.fs` operations on registered execution hosts via `ctx.execHosts` | (registers `ctx.fs`) |
+| `fs-observation-policy/` | Read-before-edit policy: guards mutations through `fs/*` events | (no service, listeners only) |
+| `tool-fs/` | Model-facing `read`/`read_image`/`write`/`edit`/`apply_patch` tools and executors | (registers into `ctx.tools`) |
 | `tool-fs-search/` | Model-facing `glob`/`grep` discovery tools | (registers into `ctx.tools`) |
 
-Note the division of labor: the **definition** (`fs/`) only specifies "what the filesystem capability looks like"; the **providers** (`fs-local/`, `fs-sandbox/`) each implement it; the **consumer** (`tool-fs/`) only registers tools for the model. Want to swap the sandbox implementation? Just swap in another provider package — the definition, policy, and tool schemas need zero changes.
+Note the division of labor: the **definition** (`fs/`) only specifies "what the filesystem capability looks like"; the **providers** (`fs-local/`, `fs-sandbox/`, `fs-exec-host/`) each implement it; the **consumer** (`tool-fs/`) only registers tools for the model. Want to swap the sandbox implementation? Just swap in another provider package — the definition, policy, and tool schemas need zero changes.
 
 ### Registering into cordis.yml: "installing" the plugin into the system
 
@@ -105,18 +107,20 @@ The package is written — how does it get into a running DSH? The answer is the
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-Then start with this overlay:
+Note that the plugin path must be an **absolute path**: a patch file only contributes configuration and does not change the profile directory the loader uses to resolve module paths. Then start with this overlay:
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-The repository's bundled `examples/web-cordis/cordis.yml` follows the same pattern — inserting `@deepseek-ai/dsh-tool-cordis` with `insert` (source: `examples/web-cordis/cordis.yml`). A production assembly is a list of such plugins ordered in sequence; the framework loads them by the map, resolves dependencies, and instantiates them.
+The repository's own bundles follow the same pattern — for example, the `cordis.patch.yml` of the `dsh-sdk-app` bundle uses `insert` to insert `@deepseek-ai/dsh-tool-cordis` (source: `packages/bundle/sdk-app/cordis.patch.yml`). A production assembly is a list of such plugins ordered in sequence; the framework loads them by the map, resolves dependencies, and instantiates them.
 
-> 📦 Want to publish this package as **an official package others can install**? That is the "practical manual"'s job: `docs/cookbook/adding-a-package.md` provides a complete file-by-file checklist (package.json invariants, root configuration registration, verification commands `pnpm run constraints && pnpm run typecheck && pnpm run build`). This lesson first clarifies "what a package looks like"; the next chapter will have you write one by hand.
+> 📦 Want to **formally add this package to the DSH repository**? That is the "practical manual"'s job: `docs/cookbook/adding-a-package.zh.md` provides a complete file-by-file checklist (package.json invariants, root configuration registration, verification commands `pnpm run constraints && pnpm run typecheck && pnpm run lint`, then `pnpm run build && pnpm run hygiene`). Want to **publish it as an npm plugin others can install**? Then see `docs/user/develop/basic/publish.zh.md`: declare `dsh.bundle` in the manifest pointing to a `cordis.patch.yml` config layer, and use `engines.dsh` to declare the supported DSH version range. This lesson first clarifies "what a package looks like"; the next chapter will have you write one by hand.
+
+> ⚠️ **Changed in DSH 0.3**: `engines.dsh` is no longer just documentation — installation and profile startup **reject** bundles whose range the currently running DSH doesn't satisfy; when `engines.dsh` is absent, the check falls back to the bundle's `@deepseek-ai/dsh*` peer dependency ranges (source: `docs/user/develop/basic/publish.zh.md`).
 
 ---
 
@@ -136,23 +140,27 @@ This is what a real production package in DSH looks like (source: `packages/fs/t
 export const name = 'tool-fs'
 
 /** Services required by the filesystem tool suite. */
-export const inject = ['tools', 'fs', 'systemPrompt']
+export const inject = ['tools', 'fs', 'systemPrompt', 'workingDirectory']
 
-/** Register the full `read`/`write`/`edit` filesystem tool suite. */
+/** Register the selected filesystem tools; `read_image` additionally requires a mounted attachment store. */
 export function apply(ctx: Context, config: Config): void {
   // schemastery (Config) has already filled every defaulted field.
-  const resolved = config as ResolvedConfig
+  const resolved = resolveConfig(config as ParsedConfig)
   assertPositiveInteger('readLimit', resolved.readLimit)
-  applyReadTool(ctx, { /* ... */ })
-  const sandbox = new FsSandboxSurface(ctx)
-  applyWriteTool(ctx, sandbox)
-  applyEditTool(ctx, sandbox)
+  const selection = new CallFileSelection(ctx)
+  if (resolved.read) applyReadTool(ctx, { /* ... */ }, selection)
+  if (resolved.write || resolved.edit || resolved.applyPatch) {
+    const sandbox = new FsSandboxController(ctx, selection)
+    if (resolved.write) applyWriteTool(ctx, sandbox, resolved.edit, selection)
+    if (resolved.edit) applyEditTool(ctx, sandbox, selection)
+    if (resolved.applyPatch) applyApplyPatchTool(ctx, sandbox, selection)
+  }
 }
 ```
 
 (Source: `packages/fs/tool-fs/src/index.ts`, some implementation details omitted)
 
-Reading this real code: it declares "I need `tools` (the tool registry), `fs` (filesystem capability), and `systemPrompt` (system prompt assembly)", then in `apply` it **contributes three tools at once** (read, write, edit). Note that `apply` can also receive a second parameter, `config` — the plugin uses it to accept user configuration (tool-fs declares its config fields and defaults with schemastery's `z.object`).
+Reading this real code: it declares "I need `tools` (the tool registry), `fs` (filesystem capability), `systemPrompt` (system prompt assembly), and `workingDirectory` (the working directory)", then in `apply`, according to its config, it **contributes a whole set of tools at once** (read, write, edit, `apply_patch`; `read_image` is additionally registered when the attachment store is ready). Note that `apply` can also receive a second parameter, `config` — the plugin uses it to accept user configuration (tool-fs declares its config fields and defaults with schemastery's `z.object`).
 
 ### ctx.use: "instantiating" a component definition into a fiber
 
@@ -185,7 +193,7 @@ The five things a fiber carries are exactly the code forms of those concepts fro
 The most common kind of plugin is a **tool plugin**: registering a "spec sheet + executor" on `ctx.tools`. This is the official tutorial's `greet` tool (source: `docs/user/develop/basic/tool.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -222,7 +230,7 @@ If you want **other plugins** to use your capability, provide a service (source:
 Provide a service with the `Service` base class — remember that `ctx.fs` in `tool-fs`? It is provided by someone else using `Service`:
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
 export default class MetricsService extends Service {
   static inject = ['llm']  // A service may depend on other services.
@@ -262,9 +270,9 @@ Service Provider (provider: who does the work)
 Consumer (consumer: who uses it)
 ```
 
-Back to the fs capability family table in Section 2: `fs/` is the Definition, `fs-local/` and `fs-sandbox/` are the Providers, `tool-fs/` is the Consumer — three ends separated, and any end can be replaced independently. The repository manual's exact words (source: `docs/cookbook/adding-a-package.md`):
+Back to the fs capability family table in Section 2: `fs/` is the Definition, `fs-local/` and `fs-sandbox/` are the Providers, `tool-fs/` is the Consumer — three ends separated, and any end can be replaced independently. The repository manual's exact words (source: `docs/cookbook/adding-a-package.zh.md`):
 
-> For replaceable capabilities, when the Service Definition / Service provider / Consumer roles need to evolve independently, split them into separate packages — the bash three-component set is the template.
+> For replaceable capabilities, when the Service Definition / Service Provider / Consumer roles need to evolve independently, split them into separate packages (see the "Capability seams" section of architecture.zh.md — the shell three-component set is the template).
 
 ### 4.3 Automatic lifecycle management: effective on load, restored on unload
 
@@ -272,7 +280,7 @@ After a component is registered into the system, **you don't manage its lifecycl
 
 > Anything registered through `ctx` — event listeners, tools, timers — is automatically cleaned up when the plugin unloads. You don't need to manually removeListener or clearInterval.
 
-This is the fiber's `dispose` at work: a tool registration is itself a **side effect** — unloading the plugin = disposing the fiber = automatically unregistering the tool. From the tool reference manual (source: `docs/cookbook/adding-a-tool.md`):
+This is the fiber's `dispose` at work: a tool registration is itself a **side effect** — unloading the plugin = disposing the fiber = automatically unregistering the tool. From the tool reference manual (source: `docs/cookbook/adding-a-tool.zh.md`):
 
 > Registration is side-effect based: disposing (releasing resources) the plugin fiber unregisters that tool.
 
@@ -302,11 +310,11 @@ export function apply(ctx: Context) {
 ## Key Points Recap
 
 - **A plugin = a TypeScript module that exports an `apply` function**: `name` (who I am), `inject` (what I need — the framework guarantees readiness before executing), `apply` (what I contribute — registering capabilities on `ctx`).
-- **The physical structure of a package**: located under `packages/group/pkg-name/`, with the core files `src/index.ts`, `package.json`, and `README.md`; assembly is registered via the `insert` in `cordis.yml` (`dsh web --patch` for local effect).
+- **The physical structure of a package**: located under `packages/group/pkg-name/`, with the core files `src/index.ts`, `package.json`, and `README.md`; assembly is registered via the `insert` in `cordis.yml` (write the plugin path as an absolute path; `dsh web --patch` for local effect).
 - **A component definition = inject (dependency declaration d) + apply (effect function e)**; `ctx.use` instantiates the definition into a **fiber** carrying five lifecycle fields: `parent` / `ctx` (child context) / `epoch` / `dispose` / `inertia`.
 - **Tools and services**: a tool = `ctx.tools.register(defineTool({ parameters, execute, output }))`; a service = the `Service` base class mounted on `ctx`, with the capability split into the three roles Definition / Provider / Consumer.
 - **Automatic lifecycle management**: effective on load, restored on unload — tool registrations, event listeners, and timers are all cleaned up automatically with the fiber's `dispose`; dependencies disappearing auto-unload, reappearing auto-reload; `ctx.effect()` handles the few manual resources.
-- **Publishing is the last mile**: follow the file-by-file checklist in `docs/cookbook/adding-a-package.md` to complete the manifest and verification, and it becomes an installable `@deepseek-ai/dsh-xxx` package for others.
+- **Publishing is the last mile**: to get into the repository, follow the file-by-file checklist in `docs/cookbook/adding-a-package.zh.md` to complete the manifest and verification; to publish externally, follow `docs/user/develop/basic/publish.zh.md` to declare `dsh.bundle` + `cordis.patch.yml`, and use `engines.dsh` to declare the compatible DSH versions (since 0.3, both installation and startup enforce it).
 
 > 🚀 In this lesson we went through a "package" from the outside in: directories, files, component definitions, fibers, tools and services. In the next chapter, "**Chapter 4 · Plugin Development in Practice**", we stop looking at code and start **writing it by hand**: create your first plugin from scratch, run it in the Web UI, then step by step learn configuration, hot reload, and publishing.
 
@@ -347,7 +355,7 @@ export function apply(ctx: Context) {
       ],
       answer: 1,
       explanation:
-        "Only with the three roles separated can each be replaced independently: the Service Definition specifies what the capability looks like (such as the fs/ package, owning ctx.fs), the Service Provider does the actual work (such as fs-local/ and fs-sandbox/), and the Consumer consumes the capability (such as tool-fs/, registering model-facing tools). The bash three-component set in the repository is the template for this.",
+        "Only with the three roles separated can each be replaced independently: the Service Definition specifies what the capability looks like (such as the fs/ package, owning ctx.fs), the Service Provider does the actual work (such as fs-local/ and fs-sandbox/), and the Consumer consumes the capability (such as tool-fs/, registering model-facing tools). The shell three-component set in the repository is the template for this.",
     },
     {
       question: "Which of the following statements about a DSH package's physical structure and assembly is correct?",
@@ -359,7 +367,7 @@ export function apply(ctx: Context) {
       ],
       answer: 3,
       explanation:
-        "See docs/cookbook/adding-a-package.md: the package lives under packages/group/pkg-name/, src/index.ts is the single code entry of the plugin or service, package.json declares the package name (@deepseek-ai/dsh-xxx) and build artifacts, and the README documents the API and design notes; at runtime it is assembled into the system via insert in cordis.yml (locally you can use the dsh web --patch overlay) — it is never auto-discovered.",
+        "See docs/cookbook/adding-a-package.zh.md: the package lives under packages/group/pkg-name/, src/index.ts is the single code entry of the plugin or service, package.json declares the package name (@deepseek-ai/dsh-xxx) and build artifacts, and the README documents the API and design notes; at runtime it is assembled into the system via insert in cordis.yml (locally you can use the dsh web --patch overlay) — it is never auto-discovered.",
     },
   ]}
 />

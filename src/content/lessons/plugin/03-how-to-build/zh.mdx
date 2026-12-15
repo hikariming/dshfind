@@ -8,7 +8,7 @@ import { Quiz } from "@/components/quiz";
 
 ## 0. 准备：先让 DSH 能从源码跑起来
 
-这一课假设你已经克隆了 DSH 仓库并完成了「从源码运行」的步骤（仓库根 `README` 里有）。检查一下：
+这一课假设你已经克隆了 DSH 仓库（`github.com/deepseek-ai/deepseek-harness`）并完成了「从源码运行」的步骤（仓库根 `README` 里有；Node 版本要求 `^24.22.3 || >=26.13.1`）。检查一下：
 
 ```sh
 pnpm install
@@ -47,13 +47,15 @@ export function apply(ctx: Context) {
 
 ## 2. 第二步：在配置里指一下
 
-创建 `scratch-plugin/cordis.yml`：
+先在仓库根目录运行 `pwd` 拿到绝对路径，然后创建 `scratch-plugin/cordis.yml`（把 `/absolute/path/to/deepseek-harness` 换成你自己的路径）：
 
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
+
+> ⚠️ **DSH 0.3 的变化**：`--patch` 文件里的本地插件路径**必须是绝对路径**。patch 文件只贡献配置，不会改变 loader 解析模块路径时使用的 profile 目录，写相对路径会找不到模块。
 
 拆解这三行：
 
@@ -61,7 +63,7 @@ export function apply(ctx: Context) {
 |---|---|
 | `insert` | 「往现有的插件树里插入新条目」 |
 | `id` | 给这个实例起个稳定标识，别的配置层可以按 id 修补它 |
-| `name` | 装哪个东西——npm 包名，或者相对 `cordis.yml` 的本地路径 |
+| `name` | 装哪个东西——npm 包名，或者本地插件文件的绝对路径 |
 
 ---
 
@@ -173,13 +175,13 @@ export default class MyService extends Service {
 
 ## 7. 装到你日常用的 DSH 里
 
-`--patch` 适合开发时反复试。真要长期用，装进 profile：
+`--patch` 适合开发时反复试。真要长期用，得先把它打包成一个**组合包**：给目录加一个声明了 `dsh.bundle` 的 `package.json`，再配一份按**包名**引用插件的 `cordis.patch.yml`（具体写法见第四章第 5 课「配置与发布」，来源：`docs/user/develop/basic/publish.zh.md`）。然后装进 profile：
 
 ```sh
-dsh plugin --profile web add ./scratch-plugin
+dsh plugin --profile web add ./hello-plugin
 ```
 
-这条命令会把它加进 `web` 这个 profile 的依赖，之后 `dsh web` 启动就自带了。不想要了：
+这条命令在 profile 目录内转发给 pnpm，把它加进 `web` 这个 profile 的依赖，并因为包声明了 `dsh.bundle` 而把它追加进 profile 的组合包列表，之后 `dsh web` 启动就自带了。（没有 `dsh.bundle` 声明的包也能装，但只作为普通依赖，`dsh plugin` 会打印警告、不激活任何配置层。）不想要了：
 
 ```sh
 dsh plugin --profile web remove <包名>
@@ -201,14 +203,14 @@ dsh plugin --profile web remove <包名>
 
 ## 关键点回顾
 
-1. **三步走**：写一个导出 `apply` 的文件 → 在 `cordis.yml` 里 `insert` 一条 → `pnpm dsh web --patch <配置路径>` 启动。
+1. **三步走**：写一个导出 `apply` 的文件 → 在 `cordis.yml` 里 `insert` 一条（本地路径写绝对路径）→ `pnpm dsh web --patch <配置路径>` 启动。
 2. **`--patch` 不改源码**，只是往装配单上贴便签，去掉参数就回到原样。
 3. **加工具用 `defineTool`**：`parameters` 自动校验，`schema` 和 `render` 分离，`execute` 干活。
 4. **`inject` 声明依赖**，框架保证依赖就绪后才加载你。
 5. **自己开的资源用 `ctx.effect()` 交代清理**；`ctx` 上注册的东西框架自动管。
 6. **三种写法**：函数式（默认）、对象式、类形式（要对外提供服务时）。
 
-> 🚀 想更深入？第四章「插件开发实战」六课带你走完整流程：写工具的进阶用法、写服务的三角色拆分、监听事件、配置与发布、LLM 适配器与自指工具。
+> 🚀 想更深入？第四章「插件开发实战」六课带你走完整流程：写工具的进阶用法、写服务的三角色拆分、监听事件、配置与发布、LLM 适配器与自我改装。
 
 <Quiz
   title="自测题 · 怎么开发插件"

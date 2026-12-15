@@ -35,8 +35,8 @@ import { Quiz } from "@/components/quiz";
 Cordis 的约定是：插件里导出一个 `Config` 类型，以及一个同名的 Schemastery schema——**默认值直接写在 schema 中**（来源：`docs/user/develop/basic/config.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
-import Schema from 'schemastery'
+import type { Context } from '@deepseek-ai/cordis'
+import Schema from '@deepseek-ai/schemastery'
 
 export const name = 'my-plugin'
 
@@ -102,7 +102,7 @@ export function apply(ctx: Context, config: Config) {
 插件可配置了，怎么让别人装上？先分清两个概念（来源：`docs/user/develop/basic/publish.zh.md`）：
 
 - **组合包（bundle）**：附带一个配置层的 npm 包。它的 manifest 声明 `dsh.bundle`，回答「这个包贡献什么？」——一份插入或覆盖插件行的 patch 文件；
-- **profile**：位于 `$DSH_HOME/profiles/name` 下、描述一份可启动组合的目录。它的 manifest 声明 `dsh.profile`，回答「这套配置由哪些组合包按什么顺序组成？」。
+- **profile**：位于 `$DSH_HOME/profiles/<name>` 下、描述一份可启动组合的目录。它的 manifest 声明 `dsh.profile`，回答「这套配置由哪些组合包按什么顺序组成？」。
 
 一句话记牢：**组合包是你编写并分发的东西；profile 是用户启动的东西。没有东西同时是两者。**
 
@@ -137,6 +137,20 @@ patch 文件的形状和你之前写的 `--patch` overlay 一样——一个 pat
     - id: hello
       name: dsh-hello-plugin
 ```
+
+### 声明你支持哪些 DSH 版本：engines.dsh
+
+还有一个字段，DSH 0.3 起变得非常要紧：用 `engines.dsh` 写一个 SemVer 范围，声明这个组合包能跑在哪些 DSH 版本上，比如：
+
+```json
+{
+  "engines": { "dsh": ">=0.3.0 <0.4.0" }
+}
+```
+
+**安装和 profile 启动都会按它把关**：当前运行的 DSH 版本不满足这个范围，组合包就装不上、也不会被激活；没写 `engines.dsh` 时，改为检查你声明的 `@deepseek-ai/dsh*` peer 依赖范围（来源：`docs/user/develop/basic/publish.zh.md`、`packages/boot/app-boot/README.zh.md`）。插件市场也用同一套规则给每个版本标兼容性——dshfind 的 DSH 索引源就把这个范围原样写进 `versions[].engines.dsh`。
+
+所以 DSH 每出一个大版本，记得检查你的插件在新版本上还能不能跑，再把范围放宽、发一个新版本；不然用户升级 DSH 之后，你的插件就会被拦在门外。真要装一个不兼容的版本，只能由用户为「这个插件版本 × 这个 DSH 版本」单独授予豁免（`dsh plugin allow-version`），而且会被明确警告可能崩溃或丢数据。
 
 ### 构建与三种分发途径
 
@@ -174,16 +188,15 @@ allowBuilds:
 
 ### 一条命令装进 profile
 
-别人拿到你的包（或 checkout），在自己的机器上执行（来源：`docs/user/develop/basic/publish.zh.md`）：
+别人拿到你的包（或 checkout），在包含 `hello-plugin` 的目录中执行（来源：`docs/user/develop/basic/publish.zh.md`）：
 
 ```sh
-cd hello-plugin
-dsh plugin --profile demo add .
+dsh plugin --profile demo add ./hello-plugin
 ```
 
 拆开看这条命令：
 
-- `dsh plugin --profile demo add .` 会在 profile 目录内**转发给 pnpm**，所以所有 pnpm 子命令都可用；
+- `dsh plugin --profile <name> <args...>` 会在 profile 目录内**转发给 pnpm**，所以所有 pnpm 子命令都可用；
 - 首次使用会**初始化 profile**——`@deepseek-ai/dsh-base` 作为它的第一个组合包；
 - 因为你的包声明了 `dsh.bundle`，`dsh` 会把它**追加进 `dsh.profile.bundles`**：
 
@@ -218,11 +231,12 @@ dsh --profile demo
 
 生效配置在空根之上按顺序逐层组合（来源：`docs/user/develop/basic/publish.zh.md`「加载顺序」）：
 
-1. profile 的 `dsh.profile.bundles` 列表所列的各组合包 patch，按列表顺序；
+1. profile 的 `dsh.profile.bundles` 列表所列的各组合包 patch，按列表顺序（先是 `@deepseek-ai/dsh-base`，再是各已安装组合包，按加入顺序）；
 2. profile 自己的 `cordis.patch.yml`；
 3. home 级 `$DSH_HOME/cordis.patch.yml`（各 profile 共享的机器本地偏好）；
-4. 每个 `--patch` overlay，按 argv 顺序；
-5. 启动器 flag patch（例如 `dsh web --port`）。
+4. 每个 `--patch` overlay，按 argv 顺序。
+
+> ⚠️ **DSH 0.3 的变化**：以前还有第 5 层「启动器 flag patch」（例如 `dsh web --port`）。现在文档明确说「应用参数不是另一层 patch」——表层组合包通过普通的应用自有服务（`cmdlineArgs` + `parseCmdline`）自己解析命令行参数。
 
 **后应用的层按行胜出**。这给组合包作者带来两个推论：
 
@@ -253,10 +267,10 @@ dsh --profile demo
 1. **可配置**：插件导出 `Config` 类型 + 同名 schema，默认值写在 schema 里；用户在 `cordis.yml` 的 `config` 键传值，Cordis 校验并填充默认值；「能否在配置里改这个值而不改代码」是硬编码的检验标准。
 2. **增量重载**：config 变更触发插件热替换——卸载旧实例、加载新实例，注册是 effect 会自动清理；呼应论文的「时间可组合性」。
 3. **组合包与 profile**：组合包（`dsh.bundle`）是作者分发的东西，profile（`dsh.profile`）是用户启动的组合；分发途径有 npm、tarball、GitHub 三种，git 装源码需要 `prepare` 脚本 + `allowBuilds` 授权。
-4. **安装与装配**：`dsh plugin --profile demo add .` 装进 profile；生效配置按层组合、后层覆盖前层；补丁整行替换 `config` 而不是深度合并。
+4. **安装与装配**：`dsh plugin --profile demo add ./hello-plugin` 装进 profile；生效配置按层组合、后层覆盖前层；补丁整行替换 `config` 而不是深度合并。
 5. **命名与发现**：包名唯一、语义化版本、避免接口漂移与键冲突——这是论文 5.5 节给发布者的三张「免罚单」。
 
-> 🚀 下一课「实战进阶：LLM 适配器与自指工具」我们看看真实世界的插件长什么样——怎么给智能体接一个新的模型提供方，以及一个能「调用自己」的插件是什么体验。
+> 🚀 下一课「实战进阶：LLM 适配器与自我改装」我们看看真实世界的插件长什么样——怎么给智能体接一个新的模型提供方，以及智能体如何检查自己的运行时、经你批准给自己装上或停用插件。
 
 <Quiz
   title="自测题 · 配置与发布"
@@ -301,13 +315,13 @@ dsh --profile demo
       question: "同事想用你发布的插件，正确流程是？",
       options: [
         "把源码文件夹压缩打包发给他，让他手动解压到 node_modules 并改配置文件",
-        "让他在自己的 profile 里执行 dsh plugin --profile demo add .，dsh 自动把它追加进 dsh.profile.bundles；他可以在自己 profile 的 cordis.patch.yml 里覆盖配置",
+        "让他执行 dsh plugin --profile demo add <你的包>，dsh 自动把它追加进 dsh.profile.bundles；他可以在自己 profile 的 cordis.patch.yml 里覆盖配置",
         "让他 fork 你的仓库，自己编译后再用",
         "只能由你亲自登录他的机器部署",
       ],
       answer: 1,
       explanation:
-        "dsh plugin --profile demo add . 在 profile 目录内转发给 pnpm（首次使用会初始化 profile，以 @deepseek-ai/dsh-base 为第一个组合包）；因为包声明了 dsh.bundle，dsh 会自动把它追加进 dsh.profile.bundles。生效配置按层组合（组合包层 → profile 的 cordis.patch.yml → home 级 → --patch → 启动器 flag），后层覆盖前层，所以同事可以在自己的 cordis.patch.yml 里覆盖你的插件行配置，无需改动你的包——这正是「可配置、可分发」的完整闭环。",
+        "dsh plugin --profile demo add ./hello-plugin 在 profile 目录内转发给 pnpm（首次使用会初始化 profile，以 @deepseek-ai/dsh-base 为第一个组合包）；因为包声明了 dsh.bundle，dsh 会自动把它追加进 dsh.profile.bundles。生效配置按层组合（组合包层 → profile 的 cordis.patch.yml → home 级 → --patch overlay），后层覆盖前层，所以同事可以在自己的 cordis.patch.yml 里覆盖你的插件行配置，无需改动你的包——这正是「可配置、可分发」的完整闭环。",
     },
   ]}
 />

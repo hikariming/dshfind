@@ -22,7 +22,7 @@ DSH가 설치되어 Web UI가 실행 중인 컴퓨터가 있다고 가정해 봅
 가장 간단한 플러그인은 이렇게 생겼습니다 — 이것이 **전체** 구조입니다:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-plugin'
 
@@ -44,7 +44,7 @@ export function apply(ctx: Context) {
 다른 플러그인이 제공하는 능력(예: 도구 레지스트리 `tools`)을 **사용**해야 한다면 `inject` 한 줄을 추가합니다:
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'my-tool-plugin'
 export const inject = ['tools']
@@ -65,13 +65,14 @@ export function apply(ctx: Context) {
 
 ## 2. 패키지의 물리적 구조: 디렉터리, 파일, 어셈블리 등록
 
-"패키지를 작성한다"는 것은 구체적으로 파일을 어디에 두는 것일까요? 저장소의 실전 매뉴얼이 파일별 체크리스트를 제공합니다 (출처: `docs/cookbook/adding-a-package.md`):
+"패키지를 작성한다"는 것은 구체적으로 파일을 어디에 두는 것일까요? 저장소의 실전 매뉴얼이 파일별 체크리스트를 제공합니다 (출처: `docs/cookbook/adding-a-package.zh.md`):
 
 ```
 packages/<group>/<pkg>/
   package.json     # 패키지 이름, 의존성, 빌드 산출물 진입점
   tsconfig.json    # TypeScript 컴파일 설정
   src/index.ts     # service 기본 내보내기 또는 플러그인(name/inject/apply/Config)
+  locale/en.json   # 선택 사항: 플러그인 표시 메타 정보(meta.title / meta.description)
   README.md        # 서비스 API, 이벤트, 확장 포인트, 설계 노트
 ```
 
@@ -89,14 +90,15 @@ DSH 저장소의 `packages/fs/` 디렉터리를 열어보세요 — **하나의 
 
 | 패키지 | 역할 | ctx 키 |
 |---|---|---|
-| `fs/` | Service Definition: 경로 정규화, 텍스트 I/O, 원자적 변경 프리미티브. `fs/*` 정책 이벤트 소유 | `ctx.fs` |
-| `fs-local/` | 로컬 파일시스템 구현 | (`ctx.fs` 등록) |
-| `fs-sandbox/` | 강제 샌드박스 구현: 모드와 워크스페이스 루트 정책으로 쓰기/편집을 제약 | (`ctx.fs` 등록) |
-| `fs-observation-policy/` | 정책 게이트 플러그인: `fs/*` 이벤트 게이트를 통해 편집 전 읽기 등을 제공 | (서비스 없음, 리스너만) |
-| `tool-fs/` | 모델을 위한 `read`/`write`/`edit` 도구와 실행기 | (`ctx.tools`에 등록) |
+| `fs/` | Service Definition: `ctx.fs` 서비스 규약——실행 세계 경로, 유계(bounded) 텍스트 I/O, 선택적 버전 보호가 있는 원자적 변경 | `ctx.fs` |
+| `fs-local/` | 호스트 파일시스템 백엔드(로컬 머신의 실제 파일) | (`ctx.fs` 등록) |
+| `fs-sandbox/` | 샌드박스 강제 백엔드: 호출마다의 샌드박스 모드로 모든 변경을 제약하고, 읽기는 그대로 통과 | (`ctx.fs` 등록) |
+| `fs-exec-host/` | 실행 호스트 백엔드: `ctx.execHosts`를 통해 등록된 실행 호스트에서 `ctx.fs` 작업을 실행 | (`ctx.fs` 등록) |
+| `fs-observation-policy/` | 편집 전 읽기 정책: `fs/*` 이벤트를 통해 변경을 보호 | (서비스 없음, 리스너만) |
+| `tool-fs/` | 모델을 위한 `read`/`read_image`/`write`/`edit`/`apply_patch` 도구와 실행기 | (`ctx.tools`에 등록) |
 | `tool-fs-search/` | 모델을 위한 `glob`/`grep` 탐색 도구 | (`ctx.tools`에 등록) |
 
-역할 분담에 주목하세요: **정의**(`fs/`)는 "파일시스템 능력이 어떤 모습인지"만 규정하고, **제공자**(`fs-local/`, `fs-sandbox/`)가 각각 구현하며, **소비자**(`tool-fs/`)는 모델을 위한 도구만 등록합니다. 샌드박스 구현을 바꾸고 싶다면? 제공자 패키지 하나만 교체하면 됩니다. 정의, 정책, 도구 스키마는 한 줄도 바꿀 필요가 없습니다.
+역할 분담에 주목하세요: **정의**(`fs/`)는 "파일시스템 능력이 어떤 모습인지"만 규정하고, **제공자**(`fs-local/`, `fs-sandbox/`, `fs-exec-host/`)가 각각 구현하며, **소비자**(`tool-fs/`)는 모델을 위한 도구만 등록합니다. 샌드박스 구현을 바꾸고 싶다면? 제공자 패키지 하나만 교체하면 됩니다. 정의, 정책, 도구 스키마는 한 줄도 바꿀 필요가 없습니다.
 
 ### cordis.yml에 등록하기: 플러그인을 시스템에 "장착"하기
 
@@ -105,18 +107,20 @@ DSH 저장소의 `packages/fs/` 디렉터리를 열어보세요 — **하나의 
 ```yaml
 - insert:
     - id: hello
-      name: './src/my-plugin.ts'
+      name: '/absolute/path/to/deepseek-harness/scratch-plugin/src/my-plugin.ts'
 ```
 
-그런 다음 이 오버레이를 붙여 시작합니다:
+플러그인 경로는 반드시 **절대 경로**여야 한다는 점에 주의하세요. patch 파일은 설정만 기여할 뿐, loader가 모듈 경로를 해석할 때 사용하는 profile 디렉터리를 바꾸지 않습니다. 그런 다음 이 오버레이를 붙여 시작합니다:
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
-저장소에 포함된 `examples/web-cordis/cordis.yml`도 같은 패턴입니다 — `insert`로 `@deepseek-ai/dsh-tool-cordis`를 삽입합니다 (출처: `examples/web-cordis/cordis.yml`). 프로덕션 어셈블리는 이러한 플러그인들을 순서대로 나열한 목록이고, 프레임워크는 그 지도를 따라 로드하고, 의존성을 해결하고, 인스턴스화합니다.
+저장소에 포함된 번들도 같은 패턴입니다 — 예를 들어 `dsh-sdk-app` 번들의 `cordis.patch.yml`은 `insert`로 `@deepseek-ai/dsh-tool-cordis`를 삽입합니다 (출처: `packages/bundle/sdk-app/cordis.patch.yml`). 프로덕션 어셈블리는 이러한 플러그인들을 순서대로 나열한 목록이고, 프레임워크는 그 지도를 따라 로드하고, 의존성을 해결하고, 인스턴스화합니다.
 
-> 📦 이 패키지를 **다른 사람이 설치할 수 있는 정식 패키지로 게시**하고 싶나요? 그것은 "실전 매뉴얼"의 일입니다: `docs/cookbook/adding-a-package.md`에 완전한 파일별 체크리스트가 있습니다 (package.json 불변 조건, 루트 설정 등록, 검증 명령 `pnpm run constraints && pnpm run typecheck && pnpm run build`). 이번 과에서는 "패키지가 어떤 모습인지"를 먼저 이해하고, 다음 장에서 직접 하나를 작성해 봅니다.
+> 📦 이 패키지를 **DSH 저장소에 정식으로 추가**하고 싶나요? 그것은 "실전 매뉴얼"의 일입니다: `docs/cookbook/adding-a-package.zh.md`에 완전한 파일별 체크리스트가 있습니다 (package.json 불변 조건, 루트 설정 등록, 검증 명령 `pnpm run constraints && pnpm run typecheck && pnpm run lint`, 이어서 `pnpm run build && pnpm run hygiene`). **다른 사람이 설치할 수 있는 npm 플러그인으로 게시**하고 싶다면 `docs/user/develop/basic/publish.zh.md`를 보세요: manifest에 `cordis.patch.yml` 설정 레이어를 가리키는 `dsh.bundle`을 선언하고, `engines.dsh`로 지원하는 DSH 버전 범위를 선언합니다. 이번 과에서는 "패키지가 어떤 모습인지"를 먼저 이해하고, 다음 장에서 직접 하나를 작성해 봅니다.
+
+> ⚠️ **DSH 0.3 변경 사항**: `engines.dsh`는 더 이상 설명용이 아닙니다 — 설치와 profile 시작 시, 현재 실행 중인 DSH가 그 범위를 만족하지 않는 번들은 **거부**됩니다. `engines.dsh`를 적지 않았다면 대신 `@deepseek-ai/dsh*` peer 의존성 범위를 검사합니다 (출처: `docs/user/develop/basic/publish.zh.md`).
 
 ---
 
@@ -136,23 +140,27 @@ pnpm run dsh web --patch ./scratch-plugin/cordis.yml
 export const name = 'tool-fs'
 
 /** Services required by the filesystem tool suite. */
-export const inject = ['tools', 'fs', 'systemPrompt']
+export const inject = ['tools', 'fs', 'systemPrompt', 'workingDirectory']
 
-/** Register the full `read`/`write`/`edit` filesystem tool suite. */
+/** Register the selected filesystem tools; `read_image` additionally requires a mounted attachment store. */
 export function apply(ctx: Context, config: Config): void {
   // schemastery (Config) has already filled every defaulted field.
-  const resolved = config as ResolvedConfig
+  const resolved = resolveConfig(config as ParsedConfig)
   assertPositiveInteger('readLimit', resolved.readLimit)
-  applyReadTool(ctx, { /* ... */ })
-  const sandbox = new FsSandboxSurface(ctx)
-  applyWriteTool(ctx, sandbox)
-  applyEditTool(ctx, sandbox)
+  const selection = new CallFileSelection(ctx)
+  if (resolved.read) applyReadTool(ctx, { /* ... */ }, selection)
+  if (resolved.write || resolved.edit || resolved.applyPatch) {
+    const sandbox = new FsSandboxController(ctx, selection)
+    if (resolved.write) applyWriteTool(ctx, sandbox, resolved.edit, selection)
+    if (resolved.edit) applyEditTool(ctx, sandbox, selection)
+    if (resolved.applyPatch) applyApplyPatchTool(ctx, sandbox, selection)
+  }
 }
 ```
 
 (출처: `packages/fs/tool-fs/src/index.ts`, 일부 구현 세부 사항 생략)
 
-이 실제 코드를 읽어 봅시다: "나는 `tools`(도구 레지스트리), `fs`(파일시스템 능력), `systemPrompt`(시스템 프롬프트 조립)가 필요하다"고 선언한 뒤, `apply` 안에서 **한꺼번에 세 개의 도구를 기여**합니다(읽기, 쓰기, 편집). `apply`가 두 번째 매개변수 `config`도 받을 수 있다는 점에 주목하세요 — 플러그인은 이를 통해 사용자 설정을 받을 수 있습니다 (tool-fs는 schemastery의 `z.object`로 설정 항목과 기본값을 선언합니다).
+이 실제 코드를 읽어 봅시다: "나는 `tools`(도구 레지스트리), `fs`(파일시스템 능력), `systemPrompt`(시스템 프롬프트 조립), `workingDirectory`(작업 디렉터리)가 필요하다"고 선언한 뒤, `apply` 안에서 설정에 따라 **한꺼번에 도구 한 세트를 기여**합니다(읽기, 쓰기, 편집, `apply_patch`. `read_image`는 첨부 파일 스토어가 준비되었을 때 추가로 등록). `apply`가 두 번째 매개변수 `config`도 받을 수 있다는 점에 주목하세요 — 플러그인은 이를 통해 사용자 설정을 받을 수 있습니다 (tool-fs는 schemastery의 `z.object`로 설정 항목과 기본값을 선언합니다).
 
 ### ctx.use: 컴포넌트 정의를 fiber로 "인스턴스화"하기
 
@@ -185,7 +193,7 @@ fiber가 가지고 다니는 다섯 가지는 정확히 2장 논문의 개념들
 가장 흔한 플러그인은 **도구 플러그인**입니다: `ctx.tools`에 "명세서 + 실행기"를 등록합니다. 이것은 공식 튜토리얼의 `greet` 도구입니다 (출처: `docs/user/develop/basic/tool.zh.md`):
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -222,7 +230,7 @@ export function apply(ctx: Context) {
 서비스 제공에는 `Service` 기반 클래스를 사용합니다 — `tool-fs`에 있던 `ctx.fs`를 기억하시나요? 그것은 누군가가 `Service`로 제공한 것입니다:
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
 export default class MetricsService extends Service {
   static inject = ['llm']  // A service may depend on other services.
@@ -262,9 +270,9 @@ Service Provider(제공자: 누가 일을 하는가)
 Consumer(소비자: 누가 사용하는가)
 ```
 
-2절의 fs 능력 패밀리 표로 돌아가 봅시다: `fs/`가 Definition, `fs-local/`과 `fs-sandbox/`가 Provider, `tool-fs/`가 Consumer입니다 — 세 끝이 분리되어 있어 어느 쪽이든 독립적으로 교체할 수 있습니다. 저장소 실전 매뉴얼의 원문 (출처: `docs/cookbook/adding-a-package.md`):
+2절의 fs 능력 패밀리 표로 돌아가 봅시다: `fs/`가 Definition, `fs-local/`과 `fs-sandbox/`가 Provider, `tool-fs/`가 Consumer입니다 — 세 끝이 분리되어 있어 어느 쪽이든 독립적으로 교체할 수 있습니다. 저장소 실전 매뉴얼의 원문 (출처: `docs/cookbook/adding-a-package.zh.md`):
 
-> 교체 가능한 능력의 경우, Service Definition／Service Provider／Consumer 역할이 독립적으로 발전해야 할 때 이들을 별도의 패키지로 분리합니다 — bash 3컴포넌트가 템플릿입니다.
+> 교체 가능한 능력의 경우, Service Definition／Service Provider／Consumer 역할이 독립적으로 발전해야 할 때 이들을 별도의 패키지로 분리합니다 (architecture.zh.md의 「Capability seams」 절 참조 — shell 3컴포넌트가 템플릿입니다).
 
 ### 4.3 라이프사이클 자동 관리: 로드 즉시 적용, 언로드 즉시 복원
 
@@ -272,7 +280,7 @@ Consumer(소비자: 누가 사용하는가)
 
 > `ctx`를 통해 등록된 모든 것 — 이벤트 리스너, 도구, 타이머 — 은 플러그인 언로드 시 자동으로 정리됩니다. 수동으로 removeListener나 clearInterval을 호출할 필요가 없습니다.
 
-이것은 fiber의 `dispose`가 작동하는 것입니다: 도구 등록 자체가 **부수 효과**이며, 플러그인 언로드 = 이 fiber의 dispose = 도구 자동 등록 해제입니다. 도구 참조 매뉴얼의 한 구절 (출처: `docs/cookbook/adding-a-tool.md`):
+이것은 fiber의 `dispose`가 작동하는 것입니다: 도구 등록 자체가 **부수 효과**이며, 플러그인 언로드 = 이 fiber의 dispose = 도구 자동 등록 해제입니다. 도구 참조 매뉴얼의 한 구절 (출처: `docs/cookbook/adding-a-tool.zh.md`):
 
 > 등록은 부수 효과 기반입니다: 플러그인 fiber를 dispose(리소스 해제)하면 해당 도구가 등록 해제됩니다.
 
@@ -302,11 +310,11 @@ export function apply(ctx: Context) {
 ## 핵심 포인트 복습
 
 - **플러그인 = `apply` 함수를 내보내는 TypeScript 모듈**: `name`(나는 누구인가), `inject`(무엇이 필요한가. 프레임워크가 준비를 보장한 후 실행), `apply`(무엇을 기여하는가. `ctx`에 능력을 등록).
-- **패키지의 물리적 구조**: `packages/그룹/패키지명/` 아래에 위치하고, 핵심은 `src/index.ts`, `package.json`, `README.md`. 어셈블리는 `cordis.yml`의 `insert`로 등록(로컬에서는 `dsh web --patch`로 적용).
+- **패키지의 물리적 구조**: `packages/그룹/패키지명/` 아래에 위치하고, 핵심은 `src/index.ts`, `package.json`, `README.md`. 어셈블리는 `cordis.yml`의 `insert`로 등록(플러그인 경로는 절대 경로로 쓰고, 로컬에서는 `dsh web --patch`로 적용).
 - **컴포넌트 정의 = inject(의존 선언 d) + apply(이펙트 함수 e)**; `ctx.use`가 정의를 **fiber**로 인스턴스화하며, `parent` / `ctx`(자식 컨텍스트) / `epoch` / `dispose` / `inertia` 다섯 개의 라이프사이클 필드를 가집니다.
 - **도구와 서비스**: 도구 = `ctx.tools.register(defineTool({ parameters, execute, output }))`; 서비스 = `Service` 기반 클래스를 `ctx`에 마운트. 능력은 Definition / Provider / Consumer 세 역할로 분리됩니다.
 - **라이프사이클 자동 관리**: 로드 즉시 적용, 언로드 즉시 복원 — 도구 등록, 이벤트 리스너, 타이머는 모두 fiber의 `dispose`로 자동 정리. 의존성이 사라지면 자동 언로드, 다시 나타나면 자동 리로드. `ctx.effect()`가 소수의 수동 리소스를 처리합니다.
-- **게시는 라스트 마일**: `docs/cookbook/adding-a-package.md`의 파일별 체크리스트에 따라 manifest와 검증을 갖추면, 다른 사람이 설치할 수 있는 `@deepseek-ai/dsh-xxx` 패키지가 됩니다.
+- **게시는 라스트 마일**: 저장소에 넣으려면 `docs/cookbook/adding-a-package.zh.md`의 파일별 체크리스트에 따라 manifest와 검증을 갖추고, 외부에 게시하려면 `docs/user/develop/basic/publish.zh.md`에 따라 `dsh.bundle` + `cordis.patch.yml`을 선언하고 `engines.dsh`로 호환되는 DSH 버전을 선언합니다(0.3부터 설치와 시작 모두 이를 근거로 차단).
 
 > 🚀 이번 과에서는 "패키지"를 겉에서 속까지 한 바퀴 돌아보았습니다: 디렉터리, 파일, 컴포넌트 정의, fiber, 도구와 서비스. 다음 장 "**4장 · 플러그인 개발 실전**"에서는 코드를 보는 대신 **직접 작성합니다**: 처음부터 여러분의 첫 플러그인을 만들고, Web UI에서 실행한 뒤, 설정, 핫 리로드, 게시까지 한 단계씩 배워갑니다.
 
@@ -347,7 +355,7 @@ export function apply(ctx: Context) {
       ],
       answer: 1,
       explanation:
-        "세 역할이 분리되어야 각각을 독립적으로 교체할 수 있습니다: Service Definition은 능력이 어떤 모습인지 규정하고(fs/ 패키지, ctx.fs 소유), Service Provider가 실제 일을 담당하며(fs-local/, fs-sandbox/), Consumer가 능력을 소비합니다(tool-fs/가 모델용 도구 등록). 저장소의 bash 3컴포넌트가 이 템플릿입니다.",
+        "세 역할이 분리되어야 각각을 독립적으로 교체할 수 있습니다: Service Definition은 능력이 어떤 모습인지 규정하고(fs/ 패키지, ctx.fs 소유), Service Provider가 실제 일을 담당하며(fs-local/, fs-sandbox/), Consumer가 능력을 소비합니다(tool-fs/가 모델용 도구 등록). 저장소의 shell 3컴포넌트가 이 템플릿입니다.",
     },
     {
       question: "DSH 패키지의 물리적 구조와 어셈블리에 대한 설명으로 올바른 것은?",
@@ -359,7 +367,7 @@ export function apply(ctx: Context) {
       ],
       answer: 3,
       explanation:
-        "docs/cookbook/adding-a-package.md 참조: 패키지는 packages/그룹/패키지명/ 아래에 위치하고, src/index.ts가 플러그인 또는 서비스의 유일한 코드 진입점이며, package.json이 패키지 이름(@deepseek-ai/dsh-xxx)과 빌드 산출물을 선언하고, README에 API와 설계 노트를 작성합니다. 런타임에는 cordis.yml의 insert(로컬에서는 dsh web --patch 오버레이)로 시스템에 어셈블리되며, 자동으로 발견되지 않습니다.",
+        "docs/cookbook/adding-a-package.zh.md 참조: 패키지는 packages/그룹/패키지명/ 아래에 위치하고, src/index.ts가 플러그인 또는 서비스의 유일한 코드 진입점이며, package.json이 패키지 이름(@deepseek-ai/dsh-xxx)과 빌드 산출물을 선언하고, README에 API와 설계 노트를 작성합니다. 런타임에는 cordis.yml의 insert(로컬에서는 dsh web --patch 오버레이)로 시스템에 어셈블리되며, 자동으로 발견되지 않습니다.",
     },
   ]}
 />

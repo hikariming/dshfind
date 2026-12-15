@@ -71,7 +71,7 @@ The agent-lifecycle doc nails the division of labor in one sentence (source: `do
 
 In other words: **the log handles "what happened," while events handle "how it's going right now."** The former can be replayed precisely; the latter drives real-time behavior (such as the `running` / `idle` state and the inbox queue).
 
-A single turn often contains several steps: the model says "I want to read a file" → the tool executes → the result returns → the model says "I want to edit a file" → the tool executes → ... until the model decides the task is done and the turn closes. **Only closed turns form stable fork / checkpoint boundaries.**
+A single turn often contains several steps: the model says "I want to read a file" → the tool executes → the result returns → the model says "I want to edit a file" → the tool executes → ... until the model decides the task is done and the turn closes. A closed turn is the most natural checkpoint; forking in the middle of a turn is also possible, but the framework first has to "close out" the unfinished turn for you — that's exactly what the fork in the next section does.
 
 ---
 
@@ -79,25 +79,28 @@ A single turn often contains several steps: the model says "I want to read a fil
 
 ### Recovery: Resuming with resumeSessionId
 
-DSH's agent loop driver (dsh-agent-loop) provides two paths into a session:
+DSH's agent loop driver (dsh-agent-loop) provides paths into a session on `ctx.agents` (source: `packages/core/agent-loop/README.zh.md`):
 
-- **Create**: `ctx.agents.create(...)` — start from scratch with a new `sessionId`;
-- **Resume**: `ctx.agents.resume({ resumeSessionId, ... })` — load an **already-existing** persisted session and keep running.
+- **Create**: `ctx.agents.create({ sessionId, agentOptions, setup? })` — start from scratch with a new `sessionId`;
+- **Resume**: `ctx.agents.resume({ resumeSessionId, agentOptions?, setup?, signal? })` — load an **already-existing** persisted session and rebuild the agent under the same id to keep running;
+- **Create from data**: `ctx.agents.createFromData(data, ...)` — the caller first gets session data from `ctx.sessionData` (for example, the forked child data below) and then hands it to the loop.
 
-The agent-loop doc describes recovery this way (source: `packages/core/agent-loop/README.zh.md`):
+All three paths return an `AgentHandle`, whose `dispose()` tears down that agent precisely. Resume has one more detail: it keeps the model selection already recorded in the session, and passing new `agentOptions` alone does not rewrite the saved history.
 
-> `ctx.agents.resume({ resumeSessionId, agentOptions?, setup?, signal? })`: loads a persisted session through `ctx.sessionPersistence`, registers the agent under the same id, rebuilds the history... Turn numbering and derived history continue from the loaded log. This operation requires a session persistence backend; without persistence, `resume` rejects with a clear error.
+If no session persistence backend is mounted in the composition, `resume` throws right away: `cannot resume: session persistence is not configured` (source: `packages/core/agent-loop/src/index.ts`).
 
 Three key points: recovery is **not a replay from scratch** but a **continuation with continued numbering** (turn numbering and derived history continue from the loaded log); recovery requires that the session was actually persisted; and if no persistence backend is configured at all, it fails loudly rather than pretending to succeed — better to be unsupported than to hand you a fake recovery that "looks the same but has actually lost context."
 
 ### Fork: Copy Boundaries
 
-Want to "try a different path"? Use `ctx.sessions.fork(source, boundary?, childSessionId?)`. Its semantics (source: `packages/core/session/README.zh.md`):
+Want to "try a different path"? Call `data.fork(childId, { at, meta? })` on the session data. Its semantics (source: `packages/core/session-store/README.zh.md`):
 
-> Resolves the live session object or id, takes the seed up to and including the `boundary` event ordinal (defaulting to the current last event), requires that the selected prefix ends with no open turns, then creates a live child session with lineage metadata.
+> `at` is the required, inclusive source event ordinal: the child data inherits `[0..at]`, receives marked inherited events, and closes any open tail with a fork tool result plus step/turn end events.
 
-- **Copy boundary**: defaults to the current last event, and `boundary` can be specified explicitly, but the selected prefix must **end with a closed turn** — you can't fork in the middle of a turn;
-- **Lineage metadata**: the child session records information such as `parentSession`, so it's immediately clear which one is the copy;
+Once you have the child data, hand it to `ctx.agents.createFromData(child, ...)`, and a parallel agent starts running from that fork point.
+
+- **Copy boundary**: `at` specifies which event to cut at (inclusive). If there happens to be an unfinished turn there, fork appends a fork tool result and step/turn end events, **closing the open tail** — so the child session's history is always complete and valid;
+- **Lineage metadata**: the child session's header records `parentSession`, so it's immediately clear which one is the copy;
 - **Original session untouched**: fork is just "read the log + derive a new session"; the source session isn't modified at all.
 
 ### Search: session-query Full-Text Search
@@ -120,7 +123,7 @@ These five sentences are all you need to remember from this lesson:
 1. **Reconstructible at runtime** is DSH's promise: everything the model can see is recorded in the authoritative session log — **model-visible ⟺ recorded**.
 2. **Session = append-only event stream**: events can only be appended, never rewritten; the model message history and the UI transcript are projections derived from the log, and the log is the single source of truth.
 3. **Three-level structure**: session → turn → step. A turn claims a message and closes; a step = one model request + its tools.
-4. **Recovery and fork**: `resumeSessionId` continues with continued numbering from the persisted log; `fork(source, boundary)` copies a parallel session at the stable boundary of a closed turn, leaving the original session untouched.
+4. **Recovery and fork**: `ctx.agents.resume({ resumeSessionId })` continues with continued numbering from the persisted log; `data.fork(childId, { at })` copies a parallel session up to the specified event, automatically closing out any unfinished turn, leaving the original session untouched.
 5. **Full-text search**: session-query makes the log searchable (`searchSessions` / `searchEvents`), independent of compaction — even old context that was replaced can still be found.
 
 > 🚀 Next lesson preview: memory alone isn't enough for the model — it has to be able to **act**. In Lesson 4 we'll cover "Tools and Execution" — how the agent turns "calling a function" into a real action that is permissioned, sandboxed, and recorded.
@@ -146,11 +149,11 @@ These five sentences are all you need to remember from this lesson:
         "A turn claims a message and closes; a step = one model request + its tools; a session is the append-only event stream of the entire interaction",
         "A step claims a message; a turn = one model request + its tools",
         "Session, turn, and step are three unrelated data tables with no containment relationship between them",
-        "You can fork in the middle of any turn; no closed boundary is needed",
+        "Sessions, turns, and steps can nest within each other; a step can open another turn inside it",
       ],
       answer: 0,
       explanation:
-        "The three levels contain one another: a session is the append-only source of truth for the entire interaction history — events can only be appended, never rewritten; a turn is bracketed by turn/start and turn/end and closes after claiming a message; a step is bracketed by step/start and step/end and equals one model request plus the tool calls it triggers. Forking can only happen at the stable boundary of a closed turn — you can't split mid-turn — so the fourth option is also wrong.",
+        "The three levels contain one another: a session is the append-only source of truth for the entire interaction history — events can only be appended, never rewritten; a turn is bracketed by turn/start and turn/end and closes after claiming a message; a step is bracketed by step/start and step/end and equals one model request plus the tool calls it triggers. Steps are parts of a turn, and turns never nest inside steps, so the fourth option is also wrong.",
     },
     {
       question: "Which statement about session recovery (resume) is correct?",
@@ -162,19 +165,19 @@ These five sentences are all you need to remember from this lesson:
       ],
       answer: 2,
       explanation:
-        "Recovery is done by ctx.agents.resume: it loads the persisted session through ctx.sessionPersistence and rebuilds the history — turn numbering and derived history continue from the loaded log, i.e. “continue with continued numbering” rather than replay. It also requires a session persistence backend; without one, it rejects with a clear error instead of giving a fake recovery. It and create are two mutually exclusive paths.",
+        "Recovery is done by ctx.agents.resume: it loads the session from the persistence backend and rebuilds the agent under the same id — turn numbering and derived history continue from the loaded log, i.e. “continue with continued numbering” rather than replay. It also requires a mounted session persistence backend; without one, it rejects with a clear error instead of giving a fake recovery. It and create are two mutually exclusive paths.",
     },
     {
       question: "Which statement about fork and full-text search is correct?",
       options: [
-        "fork can happen mid-turn, making it easy to continue from any point",
+        "a forked child session may stop in the middle of a turn and has to be completed by hand",
         "fork modifies the original session's log",
         "after a session is compacted, the raw log is deleted and full-text search can never find it again",
-        "fork only copies at the stable boundary of a closed turn, leaving the source session untouched; session-query search is independent of compaction",
+        "fork copies up to the specified event, automatically closing out any unfinished turn, leaving the source session untouched; session-query search is independent of compaction",
       ],
       answer: 3,
       explanation:
-        "fork's semantics are “take the seed up to the boundary event ordinal, with no open turns at the end of the selected prefix” — it can only split at the stable boundary of a closed turn, leaving the source session completely intact. The session-query family “provides authorized search over live and persisted session logs, independent of compaction”: even if context is replaced by compaction, the raw log remains and searchSessions and searchEvents still hit.",
+        "fork's semantics are “the child data inherits [0..at] and closes any open tail with a fork tool result plus step/turn end events” — you can cut anywhere, the framework closes out any unfinished turn, the child session's history is always valid, and the source session stays completely intact. The session-query family “provides authorized search over live and persisted session logs, independent of compaction”: even if context is replaced by compaction, the raw log remains and searchSessions and searchEvents still hit.",
     },
   ]}
 />

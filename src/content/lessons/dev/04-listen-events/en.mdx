@@ -18,9 +18,9 @@ The story: your platform team has taken over a DSH deployment that is already in
 
 If the framework had no extension points, both requirements point to the same answer: **fork the source and modify the main loop**. Then, after every upstream upgrade, you would have to re-merge your patches; and if you touch the core of the main loop, a single exception can crash the whole agent.
 
-DSH's answer: no forking needed. The main loop already reserves "slots" at key moments — every moment is broadcast as an event: `agent/request` before the model request is sent, `tools/result` after a tool call finishes, `agent/turn-stopping` before the turn closes… You only need to write a small plugin that registers a listener with `ctx.on` and "hangs" it on the corresponding slot. The documentation gets straight to the point:
+DSH's answer: no forking needed. The main loop already reserves "slots" at key moments — every moment is broadcast as an event: `agent/pre-step` before each step (one model request plus the tools it calls) begins, `tools/result` after a tool call finishes, `agent/turn-stopping` before the turn closes… You only need to write a small plugin that registers a listener with `ctx.on` and "hangs" it on the corresponding slot. The documentation gets straight to the point:
 
-> Events are the core mechanism of communication between plugins. The Harness makes heavy use of events to implement loosely coupled extension points. (source: `docs/user/develop/framework/events.zh.md`)
+> Events are the core mechanism of communication between Cordis plugins. The Harness makes heavy use of events to implement loosely coupled extension points. (source: `docs/user/develop/framework/events.zh.md`)
 
 This continues the previous lesson, with only one difference: the previous lesson was "reading," this one is "writing."
 
@@ -44,12 +44,13 @@ Now let's turn the user story into a real plugin (adapted from the log plugin ex
 export const name = 'audit-logs'
 
 export function apply(ctx: Context) {
-  // Requirement 1: log a request entry before the model request
-  ctx.on('agent/request', async (_payload, next) => {
-    console.log('[audit] Model request about to be sent')
-    const config = await next() // let it through: get the call config the engine would have used
-    console.log(`[audit] This request uses model: ${config.model}`)
-    return config
+  // Requirement 1: log a request entry before the step starts (before the model request)
+  ctx.on('agent/pre-step', async ({ agent, turn, step, modelSelection }, next) => {
+    const decision = await next() // let it through: get downstream's decision for this step
+    if (decision.kind === 'enter') {
+      console.log(`[audit] Agent ${agent.id}, turn ${turn}, step ${step}, using model: ${modelSelection.provider}/${modelSelection.model}`)
+    }
+    return decision // hand it back unchanged: look only, don't modify
   })
 
   // Requirement 2: audit after a tool call finishes
@@ -66,9 +67,11 @@ export function apply(ctx: Context) {
 
 Let's read it through piece by piece:
 
-- `agent/request` is a waterfall event that fires before the model request is sent. The listener receives two arguments: the payload and `next()`. We `await next()` to get the call config the engine would have used (`config.model` is the chosen model), log it, and return it unchanged — **we only looked; we didn't change any behavior**. All three event names and their trigger patterns can be found in the repository's "event producer and consumer matrix" (source: `docs/event-producer-consumer.md`).
+- `agent/pre-step` is a waterfall event that fires before each step begins, before the model request is derived. The listener receives two arguments: the payload and `next()`. The payload carries `agent`, `turn`, `step`, and `modelSelection`, the model selection already captured for this step (`provider`, `model`, and an optional reasoning effort). We `await next()` to get downstream's decision (`enter` or `reject`), log only when the step actually enters, and return it unchanged — **we only looked; we didn't change any behavior** (source: `packages/core/agent/src/runtime-types.ts`). Request retries within the same step don't run `agent/pre-step` again, so this logs "one entry per step." The signatures and trigger patterns of all three events can be found in the generated Cordis API blocks on the subsystem pages (source: `docs/subsystems/core.zh.md`, `docs/subsystems/tools.zh.md`).
 - `tools/result` is an emit event broadcast after a tool call finishes. The example log plugin in events.zh.md listens to this very event: the first argument is the execution itself (`exec.name` is the tool name), and the second is the frozen result snapshot — perfect for auditing (source: `docs/user/develop/framework/events.zh.md`).
-- `agent/turn-stopping` is a serial event that fires just before a turn closes, **without a `next` parameter** — it is purely an observation point; the listener is only meant to "watch" and cannot short-circuit (source: `docs/event-producer-consumer.md` and the declarations in `packages/core/agent/src/runtime-types.ts`).
+- `agent/turn-stopping` is a serial event that fires just before a turn closes, **without a `next` parameter** — it is purely an observation point; the listener is only meant to "watch" and cannot short-circuit (source: `docs/architecture.zh.md` and the declarations in `packages/core/agent/src/runtime-types.ts`).
+
+> ⚠️ **Changed in DSH 0.3**: the old version of this lesson used `agent/request` here (the call-config waterfall before the model request). It is deprecated in 0.3 and kept only for existing listeners — **don't add new listeners**; provider, model, and reasoning effort are fixed when the step is prepared, and a listener that changes them causes the step to be rejected. To "see" which model this step uses, read `modelSelection` from `agent/pre-step` or `agent.model.current()`; to "switch" models, call `agent.model.select()` before the step is prepared; for the output cap use `AgentOptions.maxTokens` (source: `packages/core/agent/README.zh.md`, `docs/upgrade-guide/v0.2.1-alpha.4/session-model-selection/guide.zh.md`).
 
 > ⚠️ A pitfall every beginner steps into: `tool/call`, `turn/start` and the like are **persisted session event types**, not runtime events with the same names. To observe them, listen to `session/event` and check `event.type` (source: `docs/user/develop/framework/events.zh.md`):
 >
@@ -108,16 +111,18 @@ The developer documentation even writes this as a warning:
 
 Two real-world scenarios:
 
-**Scenario one: "swapping the config" for a model request.** The `next()` of `agent/request` returns the engine's frozen call config (`LlmCallConfig`, with fields such as `provider`, `model`, `maxTokens`), and whatever the listener returns is what the engine uses (source: `packages/core/agent/src/runtime-types.ts`):
+**Scenario one: "gatekeeping" a step.** The `next()` of `agent/pre-step` returns downstream's decision for this step (`PreStepDecision`: `{ kind: 'reject' }` or `{ kind: 'enter', messages }`), and whatever the listener returns is what the engine follows (source: `packages/core/agent/src/runtime-types.ts`). The admission gate for archived sessions is written exactly this way: if the session is archived, it doesn't call `next()` and rejects the step outright; otherwise it lets it through (source: `packages/api/session-controller/src/archived-session-gate.ts`, slightly simplified):
 
 ```ts
-ctx.on('agent/request', async (_payload, next) => {
-  const config = await next()          // get the engine's default config
-  return { ...config, maxTokens: 512 } // modify it and hand it back: this waterfall exists precisely for swapping config
-})
+ctx.on('agent/pre-step', (payload, next) =>
+  underArchivedSession(ctx, payload.agent)
+    ? Promise.resolve({ kind: 'reject' as const }) // don't call next(): take over directly, this step doesn't enter
+    : next())                                       // let it through: leave the decision to downstream
 ```
 
-**Scenario two: attaching a safety policy to tool calls.** `tools/pre-execute` is a waterfall event whose decision type is "allow / deny / ask". To deny, don't call `next()` — return the `deny` decision directly and the tool will not execute; to allow, delegate the decision to downstream (source: `packages/core/tools/src/index.ts`):
+plan-mode takes the other path: it first does `await next()` to get downstream's decision, returns it unchanged if rejected, and appends its own content when the step enters — that's "wrapping the downstream return value" (source: `packages/plan/plan-mode/src/index.ts`).
+
+**Scenario two: attaching a safety policy to tool calls.** `tools/pre-execute` is a waterfall event whose decision type is "allow / deny / cancel / ask". To deny, don't call `next()` — return the `deny` decision directly and the tool will not execute; to allow, delegate the decision to downstream (source: `packages/core/tools/src/events.ts`, `packages/core/tools/src/contracts.ts`):
 
 ```ts
 ctx.on('tools/pre-execute', async (exec, next) => {
@@ -136,19 +141,19 @@ ctx.on('tools/pre-execute', async (exec, next) => {
 
 ### 4.1 Event Selection Table
 
-The events below all come from the repository's "event producer and consumer matrix" (source: `docs/event-producer-consumer.md`):
+The modes and signatures of the events below can all be found in the generated Cordis API blocks on the subsystem pages (source: `docs/subsystems/core.zh.md`, `docs/subsystems/tools.zh.md`, `docs/subsystems/session.zh.md`, `docs/subsystems/filesystem.zh.md`). The `docs/event-producer-consumer.md` matrix cited by the old version of this lesson is no longer committed as a doc in 0.3; it is now generated on demand: `pnpm gen-doc-graphs --print=event-producer-consumer` (source: `docs/architecture.zh.md`).
 
 | Event | Mode | When it happens | Common uses |
 |---|---|---|---|
 | `agent/pre-step` | waterfall | At the start of each step, carrying the batch of messages about to enter this step | Reject the whole step, or replace/inject messages — plan-mode and agent-instructions live here |
-| `agent/request` | waterfall | Before the model request is sent, carrying the frozen call config | Swap provider, model, maxTokens and other config; note this waterfall cannot change message content |
+| `agent/request` (deprecated) | waterfall | After `step/start`, before the model request is sent, carrying the frozen call config | Kept only for existing listeners — don't add new ones; can only tune control parameters such as sampling, not provider, model, or reasoning effort — switch models with `agent.model.select()`, set the output cap with `AgentOptions.maxTokens` |
 | `agent/request-error` | waterfall | After a model request fails, before retrying or closing the step | Decide whether to retry — llm-retry lives here |
 | `agent/turn-stopping` | serial | Just before a turn closes (the model no longer owes a response) | Observe the end of a turn; to prevent it from stopping, inject a new input with `agent.steer()` and the engine will run one more step |
-| `tools/pre-execute` | waterfall | Before a tool executes | Pre-checks, intercepting dangerous calls — the decision is allow / deny / ask |
+| `tools/pre-execute` | waterfall | Before a tool executes | Pre-checks, intercepting dangerous calls — the decision is allow / deny / cancel / ask |
 | `tools/post-execute` | waterfall | After a tool executes, before the result is finalized | Replace or enrich tool results (summarize overly long results, attach context) |
 | `tools/result` | emit | After a tool call is fully finished and the result is frozen | Audit, logging, statistics — look only, don't touch |
 | `session/event` | emit | Whenever a persisted log fact is written | Observe the log stream: UI rendering, telemetry reporting, and token statistics all listen to it |
-| `fs/write-intent` | waterfall | When a file-write intent arises | File safety policy: fs-observation-policy lives here |
+| `fs/write-intent` | waterfall | When a file-write intent arises | Single-slot write decisions (create only if absent / replace only if the version is unchanged): fs-observation-policy (the read-before-edit policy plugin) lives here |
 
 Order of judgment when choosing: **first ask "do I want to change behavior?"** If you want to change behavior → pick a waterfall event (intercept/rewrite); if you only want to observe → pick an emit event (or a serial observation point).
 
@@ -156,13 +161,13 @@ Order of judgment when choosing: **first ask "do I want to change behavior?"** I
 
 Listeners run on the framework's main loop path; a single thrown exception can interrupt the whole request. Two practical rules:
 
-- **Observation listeners (emit) should wrap their own logic in try/catch**: a failed audit-log write or a timed-out telemetry report must not take the model request down with it. Failures in emit-event listeners such as `tools/result` are contained (source: `packages/core/tools/src/index.ts`), but relying on "the framework will catch it" is not a good habit — catch your own exceptions yourself.
+- **Observation listeners (emit) should wrap their own logic in try/catch**: a failed audit-log write or a timed-out telemetry report must not take the model request down with it. Failures in emit-event listeners such as `tools/result` are contained (source: the declarations in `packages/core/tools/src/events.ts`), but relying on "the framework will catch it" is not a good habit — catch your own exceptions yourself. Since DSH 0.3 upgraded to Cordis 4.0.0-rc.12, `ctx.emit()` behaves differently too: **it runs all listeners first, then aggregates synchronously thrown errors into a single `AggregateError` thrown to the emitter**, while async rejections are logged against their respective listeners (source: DSH 0.3.0 release notes) — your exception no longer blocks the listeners after you, but it still makes the emitter receive an error.
 - **waterfall listeners should either let it through or give a clear decision; don't throw mid-way**: if your layer throws, downstream never receives the value of `next()`. If something really goes wrong, prefer `return next()` to let it through rather than letting the pipeline die at your layer.
 
 ### 4.3 Caveat Two: Read-Only Observation vs Modifying the Payload
 
 - **emit events are broadcasts**: all listeners synchronously "take a look" in registration order, and return values are ignored. The payload is passed in, but by contract this is a **read-only observation point** — if you need to change data, choose a waterfall event instead of quietly mutating the emit payload.
-- **Only waterfall events may modify**: whatever you return is what downstream sees. The declaration for `agent/request` even states explicitly: "model-visible content must use the recorded channels; this waterfall must not change messages" (source: `packages/core/agent/src/runtime-types.ts`) — even when you can change things, not everything should be changed.
+- **Only waterfall events may modify**: whatever you return is what downstream sees. But "what you may change" is decided by each event's declaration: the declaration for the deprecated `agent/request` states explicitly that "model-visible content must use the recorded channels; this waterfall must not change messages," and a replacement config must preserve the provider, model, and reasoning effort (source: `packages/core/agent/src/runtime-types.ts`) — even when you can change things, not everything should be changed.
 
 In one sentence: **emit is for looking, waterfall is for changing**. Pick the wrong mode and your plugin either has no effect (you wanted to intercept but used emit) or oversteps its authority (you wanted to observe but quietly changed the payload).
 
@@ -171,7 +176,7 @@ In one sentence: **emit is for looking, waterfall is for changing**. Pick the wr
 ## 5. Key Points Recap
 
 1. **Listening = inserting**: register a listener with `ctx.on('event-name', handler)` to insert logic at any slot in the framework's main loop, without touching the framework source at all (source: `docs/user/develop/framework/events.zh.md`)
-2. **Three real slots**: `agent/request` (before the model request, waterfall), `tools/result` (after a tool call, emit), `agent/turn-stopping` (before a turn closes, serial observation point) — the modes can be looked up in the "event producer and consumer matrix" (source: `docs/event-producer-consumer.md`)
+2. **Three real slots**: `agent/pre-step` (step start, before the model request, waterfall), `tools/result` (after a tool call, emit), `agent/turn-stopping` (before a turn closes, serial observation point) — the modes can be looked up in the generated Cordis API blocks on the subsystem pages (source: `docs/subsystems/core.zh.md`); `agent/request` is deprecated — switch models with `agent.model.select()`
 3. **Two paths for waterfall**: call `next()` to let it through and wrap the return value; return directly without calling it = short-circuit and take over — policy listeners use this when they hold the decision power; observation listeners must delegate (source: `docs/cordis-primer.zh.md`)
 4. **Choosing**: to change behavior pick waterfall (intercept/rewrite), to only observe pick emit; persisted session events like `tool/call` must be observed via `session/event`
 5. **Two caveats**: catch listener errors yourself so the main loop doesn't crash along with them; emit is a read-only observation point — route data changes through waterfall
@@ -182,16 +187,16 @@ In one sentence: **emit is for looking, waterfall is for changing**. Pick the wr
   title="Self-test · Listening to Events"
   questions={[
     {
-      question: "You want to log an entry “before every model request.” Which event should you listen to?",
+      question: "In DSH 0.3, you want to log an entry “before each step's model request” (turn, step, model used). Which event is recommended?",
       options: [
-        "agent/request",
+        "agent/pre-step",
         "tools/result",
         "agent/turn-stopping",
         "session/event",
       ],
       answer: 0,
       explanation:
-        "agent/request is a waterfall event that fires before the model request is sent, carrying the frozen call config: await next() gets the engine's default config, then log it and return it unchanged. tools/result is the event that fires after a tool call finishes — its arguments no longer contain any “pre-request” information; agent/turn-stopping is the observation point right before a turn closes — too late; session/event is the notification event for persisted session logs — use it to observe persisted events like tool/call.",
+        "agent/pre-step is a waterfall event that fires as each step begins, before the model request is derived; its payload carries agent, turn, step, and the modelSelection captured for this step: await next() gets downstream's decision, then log it and return it unchanged. The old approach, agent/request, is deprecated — don't add new listeners to it. tools/result is the event that fires after a tool call finishes — wrong timing; agent/turn-stopping is the observation point right before a turn closes — too late; session/event is the notification event for persisted session logs — use it to observe persisted events like tool/call.",
     },
     {
       question: "Regarding next() in waterfall events, which of the following statements is correct?",
@@ -215,7 +220,7 @@ In one sentence: **emit is for looking, waterfall is for changing**. Pick the wr
       ],
       answer: 0,
       explanation:
-        "tools/pre-execute is a waterfall event that fires before a tool executes, with the decision type “allow / deny / ask”: when the check fails, don't call next() — return { kind: 'deny', reason } directly and the tool will not execute. tools/result is an emit event whose result is already frozen — it can only observe, not intercept; agent/turn-stopping governs turn closing and has nothing to do with a single tool call; session/event is a persisted-log notification — throwing an exception there only affects the log observers.",
+        "tools/pre-execute is a waterfall event that fires before a tool executes, with the decision type “allow / deny / cancel / ask”: when the check fails, don't call next() — return { kind: 'deny', reason } directly and the tool will not execute. tools/result is an emit event whose result is already frozen — it can only observe, not intercept; agent/turn-stopping governs turn closing and has nothing to do with a single tool call; session/event is a persisted-log notification — throwing an exception there only affects the log observers.",
     },
     {
       question: "“Read-only observation” and “modifying the payload” should each pick which kind of event?",
@@ -227,7 +232,7 @@ In one sentence: **emit is for looking, waterfall is for changing**. Pick the wr
       ],
       answer: 0,
       explanation:
-        "emit is a broadcast: all listeners observe in registration order, return values are ignored, and it is a read-only observation point — audits, logs, and statistics all pick it. waterfall is wrapping middleware: whatever you return is what downstream sees, dedicated to modifying/intercepting — swapping model config and denying tool calls both pick it. Pick the wrong mode and your plugin either has no effect (you wanted to intercept but used emit) or oversteps its authority (you wanted to observe but quietly changed the payload).",
+        "emit is a broadcast: all listeners observe in registration order, return values are ignored, and it is a read-only observation point — audits, logs, and statistics all pick it. waterfall is wrapping middleware: whatever you return is what downstream sees, dedicated to modifying/intercepting — rejecting a whole step and denying tool calls both pick it. Pick the wrong mode and your plugin either has no effect (you wanted to intercept but used emit) or oversteps its authority (you wanted to observe but quietly changed the payload).",
     },
   ]}
 />

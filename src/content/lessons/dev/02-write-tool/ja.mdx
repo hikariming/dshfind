@@ -30,7 +30,7 @@ DSH のツールは**2つの半分**から構成されます：
 これは公式チュートリアル `docs/user/develop/basic/tool.zh.md` にある完全な例です。`scratch-plugin/src/my-plugin.ts` を次のように置き換えてください：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'greet-tool'
@@ -54,7 +54,7 @@ export function apply(ctx: Context) {
 }
 ```
 
-（出典：`docs/user/develop/basic/tool.zh.md`、11〜33行目）
+（出典：`docs/user/develop/basic/tool.zh.md`、11〜34行目）
 
 ブロックごとに分解して見てみましょう：
 
@@ -74,7 +74,7 @@ export function apply(ctx: Context) {
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'my-tool'
@@ -95,6 +95,7 @@ export function apply(ctx: Context) {
     async execute(args, exec) {
       // args is TYPED from the schema: { path: string; limit?: number }
       // exec carries immutable identity + token; signal is the operational field
+      // A production tool converts errno failures such as ENOENT into FsError codes
       return readFile(args.path, { encoding: 'utf8', signal: exec.signal })
     },
   }))
@@ -106,7 +107,7 @@ export function apply(ctx: Context) {
 新しい点が2つあります：
 
 1. **`required` を書かないパラメータはオプション**――`limit: { type: 'number' }` には `required: true` がないので、モデルはそれを省略できます；
-2. **`execute(args, exec)` の第2引数 `exec`**――この呼び出しの ID、トークン、そして**キャンセルシグナル `exec.signal`** を保持します。ツールの実行が長時間に及ぶ場合、シグナルが発火したら進行中の作業をキャンセルすべきです（長時間タスクやネットワークリクエストはすべてこのシグナルを転送する必要があります）。`signal` のキャンセルは「協調方式」です――ツール自身が協力する必要があり、ただ待ち続けてはいけません。
+2. **`execute(args, exec)` の第2引数 `exec`**――この呼び出しの ID、トークン、そして**キャンセルシグナル `exec.signal`** を保持します。ツールの実行が長時間に及ぶ場合、シグナルが発火したら進行中の作業をキャンセルすべきです（長時間タスクやネットワークリクエストはすべてこのシグナルを転送する必要があります）。レジストリのドキュメントにあるとおり「キャンセルは協調式」です――すべてのツール本体は `exec.signal` を監視しなければならず、ツール自身が協力する必要があり、ただ待ち続けてはいけません。
 
 ここまでで、「ツールがどんな形をしているか」は分かりました。しかし定義を書くだけでは不十分です――**エージェントに見えるようにする必要があります**。次のステップは登録です。
 
@@ -127,7 +128,9 @@ ctx.tools.register(defineTool({ ... })) // 「仕様書 + 実装」をレジス�
 
 レジストリのドキュメント（`packages/core/tools/README.zh.md`）の原文：
 
-> 「レジストリは `ctx.systemPrompt.tools()` を通じて、ツールスキーマを自動的にシステムプロンプトの組み立てに送り込む。」
+> 「ツールプラグインは `ctx.tools.register()` を呼び出し、そのスキーマは選択されたルートレジストリを経由してプロンプトの組み立てに流れ込む。」
+
+（実装上は、レジストリが `packages/core/tools/src/index.ts` の中で `ctx.systemPrompt.tools(...)` を通じてスキーマをシステムプロンプトの組み立てに渡しています。）
 
 cookbook（`adding-a-tool.zh.md`）も2つの点を強調しています：
 
@@ -174,7 +177,7 @@ cookbook（`adding-a-tool.zh.md`）も2つの点を強調しています：
 
 モデルが呼び出し宣言を発行した後、**あなたの execute が直接実行されるわけではありません**――呼び出しはまずパイプライン全体を通過します。レジストリのドキュメント（`packages/core/tools/README.zh.md`）の原文：
 
-> 「ツールプラグインはそれぞれのスキーマと実行器を登録し、エージェントループは各呼び出しを順に `tools/pre-execute`（拡張可能な許可／拒否ゲート）→ 登録済みの単調ガード → `tools/execute`（タイムアウト／リトライ／メトリクスプラグインのためのラッピングディスパッチ層）→ `tools/post-execute`（結果の検査／置き換え、コンテキストの付加）→ 定義が所有する `finalizeContent` 境界 → 観測専用の `tools/result` 通知を通過させる。」
+> 「組み込みレジストリは共有パイプラインを再利用する：`tools/pre-execute`（拡張可能な許可／拒否／確認）→ 登録済みの単調ガード → `tools/execute`（ラッピングディスパッチ層）→ `tools/post-execute`（検査／置き換え、コンテキストの付加）→ 定義が保持する `finalizeContent` → 観測専用の `tools/result` イベント。」
 
 表に翻訳すると：
 
@@ -194,7 +197,7 @@ cookbook（`adding-a-tool.zh.md`）も2つの点を強調しています：
 書き終えたらどう検証するのでしょうか？公式チュートリアル（`tool.zh.md`）の手順は：開発コマンドを再起動してプラグインを有効化します：
 
 ```sh
-pnpm run dsh web --patch ./scratch-plugin/cordis.yml
+pnpm dsh web --patch ./scratch-plugin/cordis.yml
 ```
 
 次に `http://127.0.0.1:3080` を開き、セッションに自然言語で直接一文を入力します：
@@ -248,7 +251,7 @@ Use the greet tool to greet Ada.
       ],
       answer: 0,
       explanation:
-        "inject: ['tools'] でツールレジストリの準備完了を待ち、ctx.tools.register(defineTool({ ... })) を呼び出して登録を完了します。README.zh.md の原文：「レジストリは ctx.systemPrompt.tools() を通じて、ツールスキーマを自動的にシステムプロンプトの組み立てに送り込む」。登録は副作用ベース：プラグインの fiber が dispose されるとツールも登録解除され、ゴーストツールは残りません。",
+        "inject: ['tools'] でツールレジストリの準備完了を待ち、ctx.tools.register(defineTool({ ... })) を呼び出して登録を完了します。packages/core/tools/README.zh.md の原文：「ツールプラグインは ctx.tools.register() を呼び出し、そのスキーマは選択されたルートレジストリを経由してプロンプトの組み立てに流れ込む」（実装上は ctx.systemPrompt.tools() を経て注入されます）。登録は副作用ベース：プラグインの fiber が dispose されるとツールも登録解除され、ゴーストツールは残りません。",
     },
     {
       question: "ツールの parameters スキーマについて、正しい説明はどれですか？",
@@ -272,7 +275,7 @@ Use the greet tool to greet Ada.
       ],
       answer: 1,
       explanation:
-        "packages/core/tools/README.zh.md を参照：エージェントループは各呼び出しを順に tools/pre-execute（拡張可能な許可/拒否ゲート）→ 登録済みの単調ガード → tools/execute（タイムアウト/リトライ/メトリクスプラグインのためのラッピングディスパッチ層）→ tools/post-execute（結果の検査/置き換え、コンテキストの付加）→ 定義が所有する finalizeContent 境界 → 観測専用の tools/result 通知を通過させます。権限、承認、タイムアウト、リトライはすべてこれらのイベントにフックし、ツール自体の execute は変更しません。",
+        "packages/core/tools/README.zh.md を参照：組み込みレジストリは共有パイプライン tools/pre-execute（拡張可能な許可/拒否/確認）→ 登録済みの単調ガード → tools/execute（ラッピングディスパッチ層）→ tools/post-execute（検査/置き換え、コンテキストの付加）→ 定義が保持する finalizeContent → 観測専用の tools/result イベントを再利用します。権限、承認、タイムアウト、リトライはすべてこれらのイベントにフックし、ツール自体の execute は変更しません。",
     },
   ]}
 />

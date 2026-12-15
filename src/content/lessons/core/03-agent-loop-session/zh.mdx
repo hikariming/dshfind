@@ -71,7 +71,7 @@ agent-lifecycle 文档一句话点破了分工（来源：`docs/agent-lifecycle.
 
 也就是说：**日志管「发生了什么」，事件管「现在怎么样」。** 前者可以精确回放，后者负责实时驱动（比如 `running` / `idle` 状态、收件箱队列）。
 
-一个轮次里往往有好几个步骤：模型说「我要读文件」→ 工具执行 → 结果返回 → 模型再说「我要改文件」→ 工具执行 → ……直到模型认为任务完成，轮次才闭合。**只有闭合的轮次，才构成稳定的 fork / 检查点边界。**
+一个轮次里往往有好几个步骤：模型说「我要读文件」→ 工具执行 → 结果返回 → 模型再说「我要改文件」→ 工具执行 → ……直到模型认为任务完成，轮次才闭合。闭合的轮次是最自然的检查点；在一半的轮次上分叉也可以，但框架得先替你把没收尾的轮次「补上结尾」——下一节的 fork 就是这么做的。
 
 ---
 
@@ -79,25 +79,28 @@ agent-lifecycle 文档一句话点破了分工（来源：`docs/agent-lifecycle.
 
 ### 恢复：resumeSessionId 续跑
 
-DSH 的智能体循环驱动器（dsh-agent-loop）提供两条进入会话的路径：
+DSH 的智能体循环驱动器（dsh-agent-loop）在 `ctx.agents` 上提供进入会话的路径（来源：`packages/core/agent-loop/README.zh.md`）：
 
-- **创建**：`ctx.agents.create(...)`——用新的 `sessionId` 从零开始；
-- **恢复**：`ctx.agents.resume({ resumeSessionId, ... })`——加载一份**已经存在**的持久化会话接着跑。
+- **创建**：`ctx.agents.create({ sessionId, agentOptions, setup? })`——用新的 `sessionId` 从零开始；
+- **恢复**：`ctx.agents.resume({ resumeSessionId, agentOptions?, setup?, signal? })`——加载一份**已经存在**的持久化会话，用同一个 id 重建 agent 接着跑；
+- **从数据创建**：`ctx.agents.createFromData(data, ...)`——调用方先从 `ctx.sessionData` 拿到会话数据（比如下面 fork 出来的子数据），再交给循环。
 
-agent-loop 文档这样描述恢复（来源：`packages/core/agent-loop/README.zh.md`）：
+三条路径都返回一个 `AgentHandle`，它的 `dispose()` 负责精确拆除这个 agent。恢复还有一个细节：它会沿用会话里已记录的模型选择，单单传入新的 `agentOptions` 不会改写已保存的历史。
 
-> `ctx.agents.resume({ resumeSessionId, agentOptions?, setup?, signal? })`：通过 `ctx.sessionPersistence` 加载持久化会话，使用同一 id 注册 agent，重建历史……轮次编号和派生历史从已加载日志继续。此操作要求存在会话持久化后端；缺少持久化时，`resume` 会以明确错误拒绝。
+如果组合里没挂会话持久化后端，`resume` 会直接抛错：`cannot resume: session persistence is not configured`（来源：`packages/core/agent-loop/src/index.ts`）。
 
 三个要点：恢复**不是从头重放**，而是**接着编号续跑**（轮次编号和派生历史从已加载日志继续）；恢复要求会话真的持久化过；如果压根没配持久化后端，它会直接报错而不是假装成功——宁可不支持，也不给你一份「看起来一样、其实丢了上下文」的假恢复。
 
 ### fork：复制边界
 
-想「换条路试试」？用 `ctx.sessions.fork(source, boundary?, childSessionId?)`。它的语义（来源：`packages/core/session/README.zh.md`）：
+想「换条路试试」？在会话数据上调用 `data.fork(childId, { at, meta? })`。它的语义（来源：`packages/core/session-store/README.zh.md`）：
 
-> 解析实时会话对象或 id，选取截至 `boundary` 事件序号（含该事件）的种子（默认为当前最后一个事件），要求所选前缀结束时没有开放轮次，再创建带谱系元数据的实时子会话。
+> `at` 是必填的包含端点源事件序号：子数据继承 `[0..at]`，获得带标记的继承事件，并以 fork 工具结果及 step/turn 结束事件关闭开放尾部。
 
-- **复制边界**：默认取当前最后一个事件，也可以显式指定 `boundary`，但所选前缀的**结尾必须是闭合的轮次**——不能在一半的轮次上 fork；
-- **谱系元数据**：子会话会记录 `parentSession` 等信息，谁是复制品一查便知；
+拿到子数据后，交给 `ctx.agents.createFromData(child, ...)`，一个平行的 agent 就从这个分叉点跑起来了。
+
+- **复制边界**：`at` 指定截到哪个事件（含该事件）。如果那里正好有一个没收尾的轮次，fork 会追加 fork 工具结果和 step/turn 结束事件，**把开放的尾巴补成闭合**——所以子会话的历史永远是完整、合法的；
+- **谱系元数据**：子会话头部会记录 `parentSession`，谁是复制品一查便知；
 - **原会话无损**：fork 只是「读日志 + 派生新会话」，源会话一点没动。
 
 ### 检索：session-query 全文检索
@@ -120,7 +123,7 @@ agent-loop 文档这样描述恢复（来源：`packages/core/agent-loop/README.
 1. **运行可重建**是 DSH 的承诺：一切模型可见的内容都记录在权威会话日志里——**模型可见 ⟺ 已记录**。
 2. **会话 = append-only 事件流**：事件只能追加、不能改写；模型消息历史和 UI transcript 都是从日志派生的投影，日志是唯一真源。
 3. **三层结构**：会话 → 轮次 → 步骤。轮次领取一条消息并闭合；步骤 = 一次模型请求 + 它的工具。
-4. **恢复与 fork**：`resumeSessionId` 从持久化日志接着编号续跑；`fork(source, boundary)` 在闭合轮次的稳定边界复制平行会话，原会话无损。
+4. **恢复与 fork**：`ctx.agents.resume({ resumeSessionId })` 从持久化日志接着编号续跑；`data.fork(childId, { at })` 截到指定事件复制出平行会话，没收尾的轮次会被自动补上结尾，原会话无损。
 5. **全文检索**：session-query 让日志可搜索（`searchSessions` / `searchEvents`），且独立于压缩——被替换掉的旧上下文也查得到。
 
 > 🚀 下一课预告：模型光有「记忆」还不够，它得能**动手**。第 3 课我们讲「工具与执行」——智能体是怎么把「调用一个函数」变成一次有权限、有沙箱、有记录的真正行动。
@@ -146,11 +149,11 @@ agent-loop 文档这样描述恢复（来源：`packages/core/agent-loop/README.
         "轮次领取一条消息并闭合；步骤 = 一次模型请求 + 它的工具；会话是整段交互的 append-only 事件流",
         "步骤领取一条消息，轮次 = 一次模型请求 + 它的工具",
         "会话、轮次、步骤是三个互不相干的数据表，之间没有包含关系",
-        "可以在任意轮次中间 fork，不需要闭合边界",
+        "会话、轮次、步骤可以互相嵌套，步骤里也能再开轮次",
       ],
       answer: 0,
       explanation:
-        "三层结构逐级包含：会话（Session）是整段交互历史的仅追加真源，事件只能追加不能改写；轮次（Turn）由 turn/start 与 turn/end 包围，领取一条消息后闭合；步骤（Step）由 step/start 与 step/end 包围，等于一次模型请求加上它引发的工具调用。而 fork 只能在闭合轮次的稳定边界进行，不能半轮次切分，所以第四项也错了。",
+        "三层结构逐级包含：会话（Session）是整段交互历史的仅追加真源，事件只能追加不能改写；轮次（Turn）由 turn/start 与 turn/end 包围，领取一条消息后闭合；步骤（Step）由 step/start 与 step/end 包围，等于一次模型请求加上它引发的工具调用。步骤是轮次的组成部分，轮次不会嵌套进步骤，所以第四项也错了。",
     },
     {
       question: "关于会话恢复（resume），哪个说法正确？",
@@ -162,19 +165,19 @@ agent-loop 文档这样描述恢复（来源：`packages/core/agent-loop/README.
       ],
       answer: 2,
       explanation:
-        "恢复由 ctx.agents.resume 完成：通过 ctx.sessionPersistence 加载持久化会话、重建历史，轮次编号和派生历史从已加载日志继续——是「接着编号续跑」而不是重放。同时它要求存在会话持久化后端，缺少时会以明确错误拒绝，而不是给出一份假恢复。它与创建（create）是两条互斥的路径。",
+        "恢复由 ctx.agents.resume 完成：从持久化后端加载会话、用同一 id 重建 agent，轮次编号和派生历史从已加载日志继续——是「接着编号续跑」而不是重放。同时它要求挂载会话持久化后端，缺少时会以明确错误拒绝，而不是给出一份假恢复。它与创建（create）是两条互斥的路径。",
     },
     {
       question: "关于 fork 与全文检索，哪个说法正确？",
       options: [
-        "fork 可以在一半的轮次上进行，方便从任意点继续",
+        "fork 出来的子会话可能停在一半的轮次上，需要手工补齐",
         "fork 会修改原始会话的日志",
         "会话被压缩后原始日志会被删除，全文检索再也搜不到",
-        "fork 只在闭合轮次的稳定边界复制，源会话无损；session-query 的检索独立于压缩",
+        "fork 截到指定事件复制，没收尾的轮次会被自动补上结尾，源会话无损；session-query 的检索独立于压缩",
       ],
       answer: 3,
       explanation:
-        "fork 的语义是「选取截至 boundary 事件序号的种子，且所选前缀结束时没有开放轮次」——只能在闭合轮次的稳定边界切分，源会话毫发无损。session-query 家族「提供经过授权的实时与持久会话日志检索，且独立于压缩」：即使上下文被压缩替换，原始日志仍在，searchSessions 与 searchEvents 依然能命中。",
+        "fork 的语义是「子数据继承 [0..at]，并以 fork 工具结果及 step/turn 结束事件关闭开放尾部」——截到哪里都行，没收尾的轮次由框架补上结尾，子会话历史始终合法，源会话毫发无损。session-query 家族「提供经过授权的实时与持久会话日志检索，且独立于压缩」：即使上下文被压缩替换，原始日志仍在，searchSessions 与 searchEvents 依然能命中。",
     },
   ]}
 />

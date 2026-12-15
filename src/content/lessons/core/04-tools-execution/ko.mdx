@@ -17,8 +17,8 @@ import { Quiz } from "@/components/quiz";
 {
   "name": "bash",
   "arguments": {
-    "command": "git log --oneline -3",
-    "description": "Show last 3 commits"
+    "description": "Show last 3 commits",
+    "command": "git log --oneline -3"
   }
 }
 ```
@@ -71,17 +71,17 @@ started background job <id>
 {
   "type": "object",
   "properties": {
-    "command": {
-      "type": "string",
-      "description": "The bash command to execute."
-    },
     "description": {
       "type": "string",
       "description": "Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: \"ls\" → \"List files in current directory\"; \"git status\" → \"Show working tree status\"; \"npm install\" → \"Install package dependencies\"."
     },
+    "command": {
+      "type": "string",
+      "description": "The bash command to execute."
+    },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; on expiry the command moves to the background as a job instead of being killed."
     },
     "workdir": {
       "type": "string",
@@ -93,31 +93,35 @@ started background job <id>
     }
   },
   "required": [
-    "command",
-    "description"
+    "description",
+    "command"
   ]
 }
 ```
 
 (출처: `docs/tool-catalog.zh.md` 의 bash 도구 장, schema는 `packages/shell/tool-bash/src/index.ts` 에서 생성)
 
-`required` 에는 `command` 와 `description` 만 있다는 점에 주목하세요——모델은 최소한 「무엇을 실행할지」와 「이것이 무엇을 하는지에 대한 한 줄 설명」을 명확히 말해야 하며, 나머지 인자(타임아웃, 작업 디렉터리, 백그라운드 실행)는 모두 선택 사항입니다.
+`required` 에는 `description` 과 `command` 만 있다는 점에 주목하세요——모델은 최소한 「이것이 무엇을 하는지에 대한 한 줄 설명」과 「무엇을 실행할지」를 명확히 말해야 하며(도구 설명은 `description` 을 먼저, `command` 를 나중에 주도록 요구합니다), 나머지 인자(타임아웃, 작업 디렉터리, 백그라운드 실행)는 모두 선택 사항입니다.
+
+> ⚠️ **DSH 0.3 변경 사항**: 포그라운드 명령이 `timeoutMs` 에 도달하면 기본적으로 더 이상 종료되지 않고 **백그라운드 job으로 전환**되어 계속 실행됩니다(결과에 `[still running after …ms; moved to background job …]` 가 나타납니다). 이는 `dsh-tool-bash` 의 `promoteOnTimeout` 설정(기본값 `true`)으로 제어되며, 백그라운드 기능을 끄거나 job 레지스트리가 없을 때만 「시간이 되면 종료」로 돌아갑니다. 또한 `enableRunInBackground` 를 끄거나 조합에 job 레지스트리가 없으면 schema에 `run_in_background` 자체가 나타나지 않습니다(출처: `packages/shell/tool-bash/src/index.ts`).
 
 ### 2.2 레지스트리 그 자체: ctx.tools
 
 DSH에서 레지스트리는 컨텍스트 안의 `ctx.tools` 서비스이며, 몇 가지 핵심 작업을 제공합니다:
 
 - `ctx.tools.register(definition)`: 도구를 등록합니다——「설명서」(schema)와 「실행기」(execute 함수)를 묶습니다;
-- `ctx.tools.schemas(scope)`: 현재 스코프에서 보이는 모든 schema를 반환합니다——이것이 모델이 매 요청마다 보는 「설명서 모음」입니다;
-- `ctx.tools.guard(guard)`: 가드를 등록합니다——호출이 실제로 실행되기 전에 허용/거부 판단을 합니다.
+- `ctx.tools.getAll(scope)`: 조회하는 쪽의 스코프에 따라 현재 보이는 도구 정의를 반환합니다——agent loop가 매 스텝 전에 이를 캡처해 모델에 선언하며, 이것이 모델이 매 요청마다 보는 「설명서 모음」입니다;
+- `ctx.tools.guard(guard)`: 단조 가드를 등록합니다——`tools/pre-execute` 이후에 최종 거부 판단을 하며, 이후의 리스너가 뒤집을 수 없습니다.
 
-도구 플러그인이 등록되면 schema가 시스템 프롬프트 조립에 자동으로 흘러 들어가고, 모델은 다음 요청 라운드에서 그것을 보고 호출할 수 있게 됩니다.
+도구 플러그인이 등록되면 schema가 선택된 **루트 레지스트리**를 거쳐 시스템 프롬프트 조립에 흘러 들어가고, 모델은 다음 스텝의 요청에서 그것을 보고 호출할 수 있게 됩니다.
+
+> ⚠️ **DSH 0.3 변경 사항**: 도구 실행은 「루트 레지스트리」가 담당하게 되었으며, 배포에서는 `@deepseek-ai/dsh-tools` 외에 루트 레지스트리를 하나 더 마운트해야 합니다: 기본값인 `@deepseek-ai/dsh-tool-registry-native` 는 보이는 각 도구를 모델에 직접 선언합니다(병렬 안전한 호출은 겹칠 수 있고, 독점 호출은 배리어를 형성합니다). 선택 사항인 `@deepseek-ai/dsh-tool-registry-ptc` 는 모델에 `run_code` 하나만 제공하고 나머지 도구를 TypeScript SDK로 생성해 모델이 프로그램을 작성해 호출하게 합니다(예전 이름은 Code Mode, 현재는 PTC). `dsh-base` 는 기본적으로 native를 마운트하고 PTC는 기본 비활성화되어 있습니다(출처: `packages/core/tools/README.zh.md`, `packages/core/tool-registry-native/README.zh.md`, `packages/core/tool-registry-ptc/README.zh.md`, `packages/bundle/base/cordis.patch.yml`).
 
 ### 2.3 실행 파이프라인: 한 번의 호출의 일생
 
 도구 호출은 「바로 실행」처럼 단순하지 않고, **하나의 파이프라인 전체를 거칩니다**. 저장소 문서의 원문:
 
-> 「도구 플러그인은 각자의 schema와 실행기를 등록한다; agent loop(에이전트 루프)는 각 호출을 차례로 `tools/pre-execute`(확장 가능한 허용/거부 게이트) → 등록된 단조 가드 → `tools/execute`(타임아웃/재시도/메트릭 플러그인을 위한 래핑 디스패치 계층) → `tools/post-execute`(결과 검사/교체, 컨텍스트 첨부) → 정의가 소유한 `finalizeContent` 경계 → 관측 전용 `tools/result` 알림을 거치게 한다.」
+> 「내장 레지스트리는 공유 파이프라인을 재사용한다: `tools/pre-execute`(확장 가능한 허용/거부/확인) → 등록된 단조 가드 → `tools/execute`(래핑 디스패치 계층) → `tools/post-execute`(검사/교체, 컨텍스트 첨부) → 정의가 소유한 `finalizeContent` → 관측 전용 `tools/result` 이벤트.」
 >
 > —— 출처: `packages/core/tools/README.zh.md`
 
@@ -144,30 +148,30 @@ DSH에서 레지스트리는 컨텍스트 안의 `ctx.tools` 서비스이며, �
 
 ### 3.1 bash: 포그라운드와 백그라운드
 
-`ctx.shell` 은 bash 실행기 심(이음매)의 표준 규약이며, 모델 측의 `bash` 도구는 이 심에 등록되어 있습니다:
+`ctx.shell` 은 bash 실행기 심(이음매)의 표준 규약입니다. 모델 측의 `bash` 도구는 `@deepseek-ai/dsh-tool-bash` 가 `ctx.tools` 에 등록하며, 이 심을 모델 쪽에서 소비하는 주체입니다:
 
-- **포그라운드**: 명령이 끝날 때까지 기다렸다가 stdout/stderr와 종료 코드를 가져옵니다. bash 도구의 규약은 「매 호출이 새 셸에서 실행된다: 호출 사이에 어떤 상태(cwd, 변수, 함수)도 보존되지 않는다. `workdir` 를 전달하고 `cd` 는 사용하지 말 것」(출처: `docs/tool-catalog.zh.md`)입니다;
+- **포그라운드**: 명령이 끝날 때까지 기다렸다가 stdout/stderr와 종료 코드를 가져옵니다. bash 도구의 규약은 「매 호출이 새 셸에서 실행된다; `workdir` 를 전달하고 `cd` 는 사용하지 말 것」(출처: `docs/tool-catalog.zh.md`)입니다;
 - **백그라운드**: `run_in_background: true`, 즉시 job id를 반환하고 범용 작업 런타임 `ctx.jobs` 가 이어받습니다.
 
-실행기는 누구일까요? 배포 설정을 볼 일입니다: `dsh-bash-local` 은 로컬 subprocess로 실행하고, `dsh-bash-sandbox` 는 먼저 샌드박스를 한 겹 씌운 뒤 실행하고, `pwsh-local` 은 PowerShell 의미 체계로 실행합니다. **실행기를 바꿔도 모델 측의 그 무엇도 바꿀 필요가 없습니다.**
+실행기는 누구일까요? 배포 설정을 볼 일입니다: `dsh-bash-local` 은 로컬 subprocess로 실행하고, `dsh-bash-sandbox` 는 먼저 샌드박스를 한 겹 씌운 뒤 실행하고(`dsh-base` 가 기본으로 마운트하는 것이 바로 이것입니다), `dsh-pwsh-local` 은 Windows 조합의 `pwsh` 도구에 PowerShell 실행기를 제공합니다. **실행기를 바꿔도 모델 측의 그 무엇도 바꿀 필요가 없습니다.**
 
 ### 3.2 pty: 소유자로 격리된 영속 터미널
 
-`ctx.terminals` 는 **영속적이고 소유자 범위로 한정된** 터미널 세션을 제공합니다. 저장소 문서의 원문:
+`ctx.terminals` 는 **영속적이고 소유자 범위로 한정된** 터미널 세션(PTY, Pseudo-Terminal, 유사 터미널)을 제공합니다. 저장소 문서의 원문:
 
-> 「PTY는 Pseudo-Terminal(유사 터미널)의 약자입니다. 이 기능은 영속적이고 소유자 범위로 한정된 터미널 세션을 제공하며, 도구 호출을 넘나들어 상태를 보존해야 하거나 대화형 stdin을 사용하는 워크플로에 적합합니다.」
+> 「`terminal/` 패밀리는 agent(에이전트)의 대화형 셸과 REPL 세션이 도구 호출을 넘나들어 지속되게 하며, 작업 디렉터리, 환경 변수, 실행 중인 자식 프로세스까지 포함한다. ……작업에 대화형 입력이 필요하거나 단발 bash 명령으로는 저장할 수 없는 상태를 보존해야 할 때 이 패밀리를 선택한다. 세션은 하나의 harness 프로세스 안에서만 존재하며, 재시작 후에는 복원되지 않는다.」
 >
 > —— 출처: `packages/terminal/README.zh.md`
 
-모델에 6개의 도구를 공개합니다: `terminal_open`, `terminal_send`, `terminal_read`, `terminal_signal`, `terminal_close`, `terminal_list`. 특히 주의해야 할 것은 **소유권 격리**입니다: 모든 작업에서 완전히 동일한 발기 Agent(에이전트)를 요구합니다——모델이 다른 agent의 터미널 id를 알게 되더라도 그 터미널을 조작할 수 없습니다.
+모델 측의 6개 도구는 `@deepseek-ai/dsh-tool-terminal` 이 제공합니다: `terminal_open`, `terminal_send`, `terminal_read`, `terminal_signal`, `terminal_close`, `terminal_list`——0.3에서 이 패키지는 `packages/experimental/tool-terminal` 에 있으며 **선택해서 활성화해야 합니다**(출처: `docs/tool-catalog.zh.md`). 특히 주의해야 할 것은 **소유권 격리**입니다: 각 세션은 그것을 연 바로 그 agent가 소유하며, 호출자가 그 agent가 아니면 거부됩니다——모델이 다른 agent의 세션 id를 알게 되더라도 그 터미널을 조작할 수 없습니다(출처: `packages/terminal/terminal/README.zh.md`).
 
 PTY는 단발 bash와 파일 시스템 도구의 **보완**이며, 후자의 더 엄격한 작업 단위 규약을 대체하지 않습니다: 일회성의 작은 작업에는 bash를 쓰고, 영속적인 현장이 필요한 워크플로에만 터미널을 엽니다.
 
 ### 3.3 subprocess: 관리되는 프로세스 트리
 
-`ctx.subprocess` 는 더 낮은 계층의 공유 프로세스 기반입니다: 실행 파일 탐색, 명확한 명세를 가진 관리되는 자식 프로세스 트리, 그리고 PTY 할당과 포그라운드 프로세스 그룹을 담당하는 저수준 터미널 프로세스 프리미티브. bash 실행기와 PTY 셸 백엔드는 모두 그 위에 구축되어 있습니다.
+`ctx.subprocess` 는 더 낮은 계층의 공유 프로세스 기반입니다: 실행 파일 탐색, 명시적으로 지정한 자식 프로세스나 실제 터미널 세션의 시작(`spawnTerminal` 은 실제 PTY를 할당하고, 포그라운드 프로세스 그룹을 검사하고 시그널을 보낼 수 있음), 출력의 상한 있는 수집, 그리고 관리되는 프로세스 범위 전체의 종료. bash 실행기, LSP 호스트, PTY 셸 백엔드, 프로세스 외부 subagent 백엔드가 모두 이를 거쳐 spawn합니다(출처: `packages/subprocess/subprocess/README.zh.md`).
 
-「관리된다」는 것이 무슨 뜻일까요? 프로세스의 생명주기를 서비스가 관리합니다——spawn된 프로세스 트리, 핸들 수명, 시그널 전송, 먼저 종료하고 기다리는 리소스 해제까지 모두 명확한 규약이 있습니다. 소비자는 「프로세스의 의미」(예: 「bash 명령 하나」)만 정의하면 되고, 바퀴를 다시 발명할 필요가 없습니다.
+「관리된다」는 것이 무슨 뜻일까요? 프로세스의 생명주기를 서비스가 관리합니다——spawn된 프로세스 범위, 출력 수집, 시그널 전송, 종료 후 세션 구성원이 완전히 멈출 때까지 기다리는 것까지 모두 명확한 규약이 있습니다. 자식 프로세스 환경에서는 자격 증명과 `DSH_*` 값도 먼저 제거됩니다. 소비자는 「프로세스의 의미」(예: 「bash 명령 하나」)만 정의하면 되고, 바퀴를 다시 발명할 필요가 없습니다.
 
 ### 3.4 왜 「심」이라고 부르는가
 
@@ -184,21 +188,21 @@ PTY는 단발 bash와 파일 시스템 도구의 **보완**이며, 후자의 더
 3. 결과는 텍스트 형태로 모델 컨텍스트에 들어갑니다: 명령 출력, `[exit code: N]` 표시, 가능한 잘림이나 오류 메시지;
 4. 모델은 결과를 다 읽고 새로운 「생각」 라운드를 시작합니다——요약할 수도 있고, **다시 도구 호출을 발행**할 수도 있습니다.
 
-2과의 단계 구조를 기억하시나요? **생각 → 행동 → 관찰 → 다시 생각**. 도구 호출은 「행동 + 관찰」이라는 한 쌍의 동작이 프레임워크에 구현된 모습입니다: 행동 = 레지스트리가 호출을 실행 백엔드로 넘기는 것, 관찰 = 결과가 컨텍스트로 돌아오는 것. 한 번의 루프가 끝나고 다음 루프가 시작됩니다——여러 단계의 작업은 바로 이렇게 한 걸음씩 완료됩니다.
+3과의 단계 구조를 기억하시나요? **생각 → 행동 → 관찰 → 다시 생각**. 도구 호출은 「행동 + 관찰」이라는 한 쌍의 동작이 프레임워크에 구현된 모습입니다: 행동 = 레지스트리가 호출을 실행 백엔드로 넘기는 것, 관찰 = 결과가 컨텍스트로 돌아오는 것. 한 번의 루프가 끝나고 다음 루프가 시작됩니다——여러 단계의 작업은 바로 이렇게 한 걸음씩 완료됩니다.
 
-그렇기 때문에 **매 라운드가 안전하고 제어 가능해야 합니다**: 누가 어떤 도구를 호출할 수 있는지, 명령이 샌드박스 밖의 파일을 건드릴 수 있는지, 먼저 사용자에게 물어봐야 하는지……이것이 바로 다음 과인 「샌드박스와 보안」에서 다룰 문제입니다.
+그렇기 때문에 **매 라운드가 안전하고 제어 가능해야 합니다**: 누가 어떤 도구를 호출할 수 있는지, 명령이 샌드박스 밖의 파일을 건드릴 수 있는지, 먼저 사용자에게 물어봐야 하는지……이것이 바로 5과 「샌드박스와 보안」에서 다룰 문제입니다.
 
 ---
 
 ## 핵심 정리
 
 - **모델은 선언만 하고, 프레임워크가 손을 움직인다**: 모델은 도구 호출 선언(도구 이름 + 인자)을 발행하고, 레지스트리가 디스패치하며, 실행 백엔드가 실제로 실행합니다.
-- **레지스트리 ctx.tools**: 각 도구를 JSON Schema 「설명서」로 번역합니다. register로 등록, schemas로 모델에 제공, guard로 가드를 설정합니다.
+- **레지스트리 ctx.tools**: 각 도구를 JSON Schema 「설명서」로 번역합니다. register로 등록, getAll로 스코프별로 보이는 도구를 꺼내고, guard로 가드를 설정합니다. 0.3부터는 루트 레지스트리(기본 native, 선택 PTC)가 모델이 직접 호출할지 프로그램을 작성해 호출할지를 결정합니다.
 - **실행 파이프라인**: `tools/pre-execute` → 가드 → `tools/execute` → `tools/post-execute` → `finalizeContent` → `tools/result`. 권한, 승인, 타임아웃, 재시도가 모두 고정된 심에 매달려 있습니다.
 - **백엔드는 모두 교체 가능한 심**: bash(포그라운드/백그라운드), pty(소유자로 격리된 영속 터미널), subprocess(관리되는 프로세스 트리). 구현을 바꿔도 모델 측에는 영향이 없습니다.
 - **결과는 컨텍스트로 돌아온다**: `tool/result` 가 모델이 보는 유일한 결과가 되어 다음 「생각 → 행동 → 관찰」 라운드를 촉발하고, 여러 단계의 작업이 이로써 완료됩니다.
 
-> 🚀 다음 과(4과)에서는 「샌드박스와 보안」을 다룹니다: 명령이 어떤 파일을 건드릴 수 있는지, 언제 사용자에게 권한을 요청해야 하는지——에이전트가 「손을 움직일 수 있으면서」 동시에 「함부로 움직이지 않게」 하는 이야기입니다.
+> 🚀 다음 과(5과)에서는 「샌드박스와 보안」을 다룹니다: 명령이 어떤 파일을 건드릴 수 있는지, 언제 사용자에게 권한을 요청해야 하는지——에이전트가 「손을 움직일 수 있으면서」 동시에 「함부로 움직이지 않게」 하는 이야기입니다.
 
 <Quiz
   title="셀프 테스트 · 도구와 실행"
@@ -213,7 +217,7 @@ PTY는 단발 bash와 파일 시스템 도구의 **보완**이며, 후자의 더
       ],
       answer: 1,
       explanation:
-        "모델이 담당하는 것은 「호출 선언」뿐입니다: 도구 이름 bash와 인자(command, description)를 출력합니다. 실제로 손을 움직이는 것은 실행 백엔드입니다——레지스트리가 호출을 파이프라인(pre-execute → guards → execute → post-execute)에 넣고, bash 실행기가 bash -c 로 명령을 실행한 뒤, stdout/stderr와 종료 코드를 결과 텍스트로 묶어 모델 컨텍스트로 돌려보냅니다. 이것이 「모델은 선언만 하고 프레임워크가 손을 움직인다」입니다.",
+        "모델이 담당하는 것은 「호출 선언」뿐입니다: 도구 이름 bash와 인자(description, command)를 출력합니다. 실제로 손을 움직이는 것은 실행 백엔드입니다——레지스트리가 호출을 파이프라인(pre-execute → guards → execute → post-execute)에 넣고, bash 실행기가 bash -c 로 명령을 실행한 뒤, stdout/stderr와 종료 코드를 결과 텍스트로 묶어 모델 컨텍스트로 돌려보냅니다. 이것이 「모델은 선언만 하고 프레임워크가 손을 움직인다」입니다.",
     },
     {
       question: "bash 도구의 run_in_background 인자를 true로 설정하면 어떻게 되나요?",
@@ -225,7 +229,7 @@ PTY는 단발 bash와 파일 시스템 도구의 **보완**이며, 후자의 더
       ],
       answer: 1,
       explanation:
-        "백그라운드 모드에는 타임아웃이 적용되지 않으며, 호출은 started background job 과 job id를 즉시 반환합니다. 작업은 범용 ctx.jobs 백그라운드 잡 런타임에 등록되고 소유권과 정리 기록이 남습니다: job_output 으로 증분 출력을 읽고, job_list 로 작업 목록을 보고, job_kill 로 더 이상 필요 없는 작업을 멈춥니다——아무도 관리하지 않는 고아 프로세스가 생기지 않습니다.",
+        "백그라운드 모드에는 타임아웃이 적용되지 않으며, 호출은 started background job 과 job id를 즉시 반환합니다(0.3부터는 포그라운드 명령도 타임아웃 시 종료되지 않고 기본적으로 백그라운드 job으로 전환됩니다). 작업은 범용 ctx.jobs 백그라운드 잡 런타임에 등록되고 소유권과 정리 기록이 남습니다: job_output 으로 증분 출력을 읽고, job_list 로 작업 목록을 보고, job_kill 로 더 이상 필요 없는 작업을 멈춥니다——아무도 관리하지 않는 고아 프로세스가 생기지 않습니다.",
     },
     {
       question: "DSH의 PTY(영속 터미널) 기능에 대한 설명으로 올바른 것은 무엇인가요?",
@@ -237,7 +241,7 @@ PTY는 단발 bash와 파일 시스템 도구의 **보완**이며, 후자의 더
       ],
       answer: 1,
       explanation:
-        "packages/terminal/README.zh.md 의 원문: PTY는 「영속적이고 소유자 범위로 한정된 터미널 세션을 제공하며, 도구 호출을 넘나들어 상태를 보존해야 하거나 대화형 stdin을 사용하는 워크플로에 적합하다」고 합니다. terminal_open, terminal_send, terminal_read, terminal_signal, terminal_close, terminal_list 여섯 개의 도구로 조작합니다; 모든 작업에서 완전히 동일한 발기 Agent를 요구합니다——모델이 다른 agent의 터미널 id를 알더라도 조작할 수 없습니다(owner 격리). PTY는 단발 bash의 보완이며, 후자의 작업 단위 규약을 대체하지 않습니다.",
+        "packages/terminal/README.zh.md: terminal/ 패밀리는 agent의 대화형 셸과 REPL 세션이 도구 호출을 넘나들어 지속되게 하며, 대화형 입력이 필요하거나 단발 bash로는 저장할 수 없는 상태를 보존해야 하는 작업에 적합합니다. terminal_open, terminal_send, terminal_read, terminal_signal, terminal_close, terminal_list 여섯 개의 도구로 조작합니다(0.3에서는 실험적인 dsh-tool-terminal 이 제공하며 선택해서 활성화해야 함); 각 세션은 그것을 연 바로 그 agent가 소유합니다——모델이 다른 agent의 세션 id를 알더라도 조작할 수 없습니다(owner 격리). PTY는 단발 bash의 보완이며, 후자의 작업 단위 규약을 대체하지 않습니다.",
     },
     {
       question: "DSH에서 한 번의 도구 호출이 거치는 실행 파이프라인의 올바른 순서는 무엇인가요?",
@@ -249,7 +253,7 @@ PTY는 단발 bash와 파일 시스템 도구의 **보완**이며, 후자의 더
       ],
       answer: 1,
       explanation:
-        "packages/core/tools/README.zh.md 참조: agent loop는 각 호출을 차례로 tools/pre-execute(확장 가능한 허용/거부 게이트) → 등록된 단조 가드 → tools/execute(타임아웃/재시도/메트릭 플러그인을 위한 래핑 디스패치 계층) → tools/post-execute(결과 검사/교체, 컨텍스트 첨부) → 정의가 소유한 finalizeContent 경계 → 관측 전용 tools/result 알림을 거치게 합니다. 권한, 승인, 타임아웃, 재시도가 모두 이러한 고정된 단계에 매달려 있고, 도구 본체는 그것들을 신경 쓸 필요가 없습니다.",
+        "packages/core/tools/README.zh.md 참조: 내장 레지스트리는 공유 파이프라인을 재사용합니다——tools/pre-execute(확장 가능한 허용/거부/확인) → 등록된 단조 가드 → tools/execute(래핑 디스패치 계층, 타임아웃/재시도/메트릭용) → tools/post-execute(검사/교체, 컨텍스트 첨부) → 정의가 소유한 finalizeContent → 관측 전용 tools/result 이벤트. 권한, 승인, 타임아웃, 재시도가 모두 이러한 고정된 단계에 매달려 있고, 도구 본체는 그것들을 신경 쓸 필요가 없습니다.",
     },
   ]}
 />

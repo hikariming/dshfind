@@ -49,9 +49,9 @@ Cordis 入門チュートリアルはもっと率直に言っています（出�
 公式チュートリアルによる「サービスを書く」完全なデモ——greeter サービス（出典：`docs/cordis-tutorial/03-services.zh.md`）：
 
 ```ts
-import { Service, type Context } from 'cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 
-declare module 'cordis' {
+declare module '@deepseek-ai/cordis' {
   interface Context {
     greeter: GreeterService
   }
@@ -82,11 +82,11 @@ export function apply(ctx: Context) {
 
 1. サービスの名前は何か——`greeter`（`super(ctx, 'greeter')` の中のあの名前）；
 2. どんな公開メソッドを提供するか——`greet(who: string)`；
-3. 消費側が受け取る型は何か——`declare module 'cordis'` が `greeter` を `Context` インターフェースに追加し、これ以降 `ctx.greeter` に型が付く。
+3. 消費側が受け取る型は何か——`declare module '@deepseek-ai/cordis'` が `greeter` を `Context` インターフェースに追加し、これ以降 `ctx.greeter` に型が付く。
 
 Definition は「契約」を定めるだけで、何の仕事もしません。公式チュートリアルの原文（出典：`docs/cordis-tutorial/03-services.zh.md`）：
 
-> コンパイル時：`declare module 'cordis'` ブロックは TypeScript の宣言マージを使って `greeter` を `Context` インターフェースに追加し、`ctx.greeter` がどこでも型チェックを通るようにします。コードは生成されません。この宣言がなくてもサービスは実行時に動作しますが、消費側は型安全性を失います。
+> コンパイル時：`declare module '@deepseek-ai/cordis'` ブロックは TypeScript の宣言マージを使って `greeter` を `Context` インターフェースに追加し、`ctx.greeter` がどこでも型チェックを通るようにします。コードは生成されません。この宣言がなくてもサービスは実行時に動作しますが、消費側は型安全性を失います。
 
 ### 2.2 Service Provider：実装——誰が働くか
 
@@ -99,7 +99,7 @@ Definition は「契約」を定めるだけで、何の仕事もしません。
 消費側は提供者をまったく import せず、たった二行書くだけです（出典：`docs/cordis-tutorial/03-services.zh.md`）：
 
 ```ts
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 export const name = 'consumer'
 export const inject = ['greeter']
@@ -186,15 +186,13 @@ export function apply(ctx: Context) {
 
 これが「シーム（seam）」です：**定義と実装の間のその継ぎ目こそ、差し替えが起きる場所です**。能力一覧ドキュメントの原文（出典：`docs/capability-seams.zh.md`）：
 
-> サービスは、コアの基幹サービスにも、差し替え可能な能力 seam にも、コンポジションパッケージ／コンポジションポイントにもなり得ます。
+> サービスは、コアの基幹サービスにも、差し替え可能な能力 seam にも、コンポジションパッケージ／コンポジションポイントにも、独立したサービスにもなり得ます。
 
-リポジトリ実践マニュアルのパッケージ構成に関するアドバイス（出典：`docs/cookbook/adding-a-package.md`。原文は英語、ここに訳出）：
+リポジトリ実践マニュアルのパッケージ構成に関するアドバイス（出典：`docs/cookbook/adding-a-package.zh.md`）：
 
-> 差し替え可能な能力については、Service Definition／Service provider／Consumer の各役割が独立して進化する必要がある場合、それらを別々のパッケージに分けましょう——bash 三兄弟がテンプレートです。
+> 差し替え可能な能力については、Service Definition／Service Provider／Consumer の各役割が独立して進化する必要がある場合、それらを別々のパッケージに分けましょう（……shell 三兄弟がテンプレートです）。単一用途のプラグインは一つのパッケージのままにします。
 
-（英語原文：For a swappable capability, separate Service Definition / Service provider / Consumer roles into packages when they evolve independently … the bash trio is the template.）
-
-本番リポジトリでは、`bash` ファミリーがこのテンプレートの生きた標本です（出典：`docs/capability-seams.zh.md`）：
+本番リポジトリでは、`shell` ファミリー（bash 実行器一式）がこのテンプレートの生きた標本です（出典：`docs/capability-seams.zh.md`）：
 
 | 役割 | パッケージ | 責務 |
 |---|---|---|
@@ -223,10 +221,10 @@ export function apply(ctx: Context) {
 ## 要点の振り返り
 
 - **サービスとは、あるプラグインが他のプラグインに公開する能力**：`ctx` にマウントされた名前付きの能力（`tools`、`llm`、`agents` はすべてサービス）。消費側は名前を指定するだけで、提供者を import しません。
-- **三役割**：Service Definition（能力の契約：名前、メソッドシグネチャ、`declare module 'cordis'` 型宣言）、Service Provider（実装：`Service` サブクラス + `super(ctx, 'greeter')` による登録 + `ctx.plugin(...)` によるマウント）、Consumer（使用者：`export const inject = ['greeter']`、`apply` の中で `ctx.greeter` を直接使用）。
+- **三役割**：Service Definition（能力の契約：名前、メソッドシグネチャ、`declare module '@deepseek-ai/cordis'` 型宣言）、Service Provider（実装：`Service` サブクラス + `super(ctx, 'greeter')` による登録 + `ctx.plugin(...)` によるマウント）、Consumer（使用者：`export const inject = ['greeter']`、`apply` の中で `ctx.greeter` を直接使用）。
 - **ctx への登録の実際の書き方**：低レベルでは `ctx.provide(name, value)`（提供。取り消し関数を返す）、`ctx.get(name)`（名前で取得。null になり得る）、`ctx.set(name, value)`（提供済みの値を上書き）。`super(ctx, name)` は `provide` のラッパーです。
 - **必須依存とオプション依存**：`inject` は必須を宣言（準備ができていなければ PENDING で待機）。inject を省略して `ctx.get()` でオプション依存を探る。サービスが消えれば自動的に dispose、再び現れれば自動的に再ロード。
-- **三役割の分離 = 差し替え可能な seam**：提供者の差し替え（`storage-json` を `storage-sqlite` に、`bash-local` を `bash-sandbox` に）はどの消費者にも影響しません。リポジトリは「Definition／Provider／Consumer を独立したパッケージに」という形で構成され、bash 三兄弟がテンプレートです。
+- **三役割の分離 = 差し替え可能な seam**：提供者の差し替え（`storage-json` を `storage-sqlite` に、`bash-local` を `bash-sandbox` に）はどの消費者にも影響しません。リポジトリは「Definition／Provider／Consumer を独立したパッケージに」という形で構成され、shell 三兄弟がテンプレートです。
 - **本質はコエフェクト**：消費側の「依存宣言」こそ第2章 3.2 のコエフェクトです——システムが自動的に注入し、依存が揃えば自動的にアクティブ化。提供側の「サービス登録」はロールバック可能なエフェクトです——アンロードすれば元に戻る。サービス = 契約 + エフェクト + コエフェクト。
 
 > 🚀 サービスはプラグイン同士を「名前越しに協調」させます。ではプラグイン同士を「イベント越しに協調」させたい場合はどうするでしょう？次は第4課「イベントを監視する：プラグイン間の疎結合な通信」——`ctx.on` でメッセージを送れば、サービスを共有する必要すらありません。
@@ -244,7 +242,7 @@ export function apply(ctx: Context) {
       ],
       answer: 0,
       explanation:
-        "三役割とは：Service Definition は能力がどんな形かを定義します（名前、公開メソッド、`declare module 'cordis'` 型宣言）。Service Provider が実際に働きます（`Service` サブクラスがメソッドを実装し、`super(ctx, name)` で登録、`ctx.plugin(...)` でマウント）。Consumer は必要なものを宣言するだけです（`inject` にサービス名を列挙し、`apply` の中で `ctx.greeter` を直接使用）。三者は契約を隔てて協調するだけで、誰も他人の実装を import しません。",
+        "三役割とは：Service Definition は能力がどんな形かを定義します（名前、公開メソッド、`declare module '@deepseek-ai/cordis'` 型宣言）。Service Provider が実際に働きます（`Service` サブクラスがメソッドを実装し、`super(ctx, name)` で登録、`ctx.plugin(...)` でマウント）。Consumer は必要なものを宣言するだけです（`inject` にサービス名を列挙し、`apply` の中で `ctx.greeter` を直接使用）。三者は契約を隔てて協調するだけで、誰も他人の実装を import しません。",
     },
     {
       question: "なぜ三役割の分離で能力が「差し替え可能」になるのですか？",

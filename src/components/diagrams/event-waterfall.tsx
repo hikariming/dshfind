@@ -8,7 +8,7 @@ export function EventWaterfall() {
         {/* 事件源 */}
         <rect x="16" y="90" width="100" height="60" rx="12" fill="#f59e0b" />
         <text x="66" y="116" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">事件</text>
-        <text x="66" y="134" textAnchor="middle" fill="rgba(255,255,255,0.9)" fontSize="10">如 agent/request</text>
+        <text x="66" y="134" textAnchor="middle" fill="rgba(255,255,255,0.9)" fontSize="10">如 agent/pre-step</text>
 
         {/* 监听器链 */}
         {[
