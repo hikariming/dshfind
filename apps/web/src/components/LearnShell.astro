@@ -24,9 +24,16 @@ const total = allItems.filter((it) => it.href).length;
 ---
 
 <div class="flex w-full">
+  <!-- 窄屏（< lg）没有侧栏：用抽屉打开同一份目录，否则手机上进不了下一章（#13） -->
+  <div
+    id="learn-nav-backdrop"
+    class="fixed inset-0 top-14 z-30 hidden bg-black/40 data-open:block lg:hidden"
+    aria-hidden="true"
+  >
+  </div>
   <aside
     id="learn-nav"
-    class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto border-r border-border/60 bg-background/40 px-4 py-6 lg:block"
+    class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto border-r border-border/60 bg-background/40 px-4 py-6 data-open:fixed data-open:left-0 data-open:z-40 data-open:block data-open:bg-background data-open:shadow-xl lg:block"
   >
     <nav class="space-y-0.5">
       <div class="flex items-center gap-2 px-2 pb-3 text-sm font-semibold text-muted-foreground">
@@ -116,6 +123,16 @@ const total = allItems.filter((it) => it.href).length;
   <div class="min-w-0 flex-1 px-6 py-8 sm:px-8 lg:px-10">
     <!-- 宽屏下限制正文宽度并居中，保证阅读行长舒适 -->
     <div class="mx-auto w-full max-w-3xl">
+      <button
+        type="button"
+        id="learn-nav-toggle"
+        aria-controls="learn-nav"
+        aria-expanded="false"
+        class="mb-6 flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+      >
+        <Icon name="list" class="size-4 shrink-0" />
+        {t("Learn.courseNav")}
+      </button>
       <slot />
     </div>
   </div>
@@ -142,6 +159,24 @@ const total = allItems.filter((it) => it.href).length;
 
     // 当前课滚到导航可视区中间（老站同款行为）
     const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
-    if (active) nav.scrollTop = active.offsetTop - nav.clientHeight / 2 + 24;
+    const centerActive = () => {
+      if (active) nav.scrollTop = active.offsetTop - nav.clientHeight / 2 + 24;
+    };
+    centerActive();
+
+    // 窄屏抽屉：按钮开关，点遮罩 / Esc 关闭
+    const toggle = document.getElementById("learn-nav-toggle");
+    const backdrop = document.getElementById("learn-nav-backdrop");
+    const setOpen = (open: boolean) => {
+      flag(nav, "open", open);
+      if (backdrop) flag(backdrop, "open", open);
+      toggle?.setAttribute("aria-expanded", String(open));
+      if (open) centerActive();
+    };
+    toggle?.addEventListener("click", () => setOpen(!nav.hasAttribute("data-open")));
+    backdrop?.addEventListener("click", () => setOpen(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && nav.hasAttribute("data-open")) setOpen(false);
+    });
   }
 </script>

@@ -102,16 +102,8 @@ jobs:
           D1_INTERNAL_URL: https://dshfind.com/api/internal/db
           D1_INTERNAL_TOKEN: ${{ secrets.D1_INTERNAL_TOKEN }}
 
-      - name: Deploy api-edge worker (verify + auto-rollback)
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: node scripts/deploy-api-edge.mjs
-
-      - name: Warn when the api-edge deploy credentials are missing
-        if: env.CLOUDFLARE_API_TOKEN == ''
-        run: |
-          echo "::warning::CLOUDFLARE_API_TOKEN 未配置，api-edge 产物没有部署——桌面端目录仍是旧版。" \
-               "建 Workers Scripts:Edit 权限的 token 后 gh secret set CLOUDFLARE_API_TOKEN"
-
+      # 快照提交与站点发布排在 api-edge 部署之前：边缘部署失败时（2026-10-21 起连红十轮，#60）
+      # 站点数据照样落地；边缘部署那步仍会让本次运行变红，不会被悄悄吞掉。
       - name: Commit refreshed snapshots to trigger a frontend build
         id: commit
         run: |
@@ -141,6 +133,16 @@ jobs:
       - name: Deploy Astro site with refreshed snapshots
         if: steps.commit.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: pnpm --filter @dshfind/web run cf:deploy
+
+      - name: Deploy api-edge worker (verify + auto-rollback)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: node scripts/deploy-api-edge.mjs
+
+      - name: Warn when the api-edge deploy credentials are missing
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: |
+          echo "::warning::CLOUDFLARE_API_TOKEN 未配置，api-edge 产物没有部署——桌面端目录仍是旧版。" \
+               "建 Workers Scripts:Edit 权限的 token 后 gh secret set CLOUDFLARE_API_TOKEN"
 
   # token-only job：只查询候选并上传 JSON；不 npm pack、不跑 checker、不加载
   # 第三方包。checker 在下一个无 secret job 里运行。

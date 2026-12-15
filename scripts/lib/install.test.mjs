@@ -15,11 +15,13 @@ import {
   npmDshRequires,
   npmIndexPrerelease,
   npmRepoBacklink,
+  npmRepoForeign,
   npmRepoSubdirectory,
   pickBundleSubpackage,
   retryableStatus,
   selectReleaseTarball,
   sortWorkspaceExpansions,
+  treeSubpackageDirs,
   workspaceGlobsFromManifest,
   workspaceGlobsFromPnpmYaml,
 } from "./install.mjs";
@@ -501,37 +503,22 @@ test("desktopPreviewVerdict requires a safe dsh.bundle.patch", () => {
   }
 });
 
-test("desktopPreviewVerdict enforces runtime compatibility", () => {
+test("desktopPreviewVerdict 只拒 legacy cordis，不再复核运行时版本范围", () => {
   // legacy cordis 出现在任意一种依赖里都直接拒
   for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
     const v = desktopPreviewVerdict(desktopDoc({ [field]: { cordis: "^3.0.0" } }), FULL_NAME);
     assert.ok(v.reasons.includes("legacy-cordis"), field);
   }
-  // @deepseek-ai/cordis range 必须覆盖运行时 4.0.1
-  assert.ok(
-    verdictReasons(desktopDoc({ dependencies: { "@deepseek-ai/cordis": "^3.0.0" } })).includes(
-      "runtime-range:@deepseek-ai/cordis",
-    ),
-  );
-  // @deepseek-ai/dsh* range 必须覆盖运行时 0.1.0-rc.7（includePrerelease）
-  assert.equal(
-    desktopPreviewVerdict(
-      desktopDoc({ dependencies: { "@deepseek-ai/dsh-plugin": "^0.1.0-rc.1" } }),
-      FULL_NAME,
-    ).ok,
-    true,
-  );
-  assert.ok(
-    verdictReasons(desktopDoc({ dependencies: { "@deepseek-ai/dsh": "^0.0.9" } })).includes(
-      "runtime-range:@deepseek-ai/dsh",
-    ),
-  );
-  // 非法 range 按不兼容处理
-  assert.ok(
-    verdictReasons(desktopDoc({ dependencies: { "@deepseek-ai/cordis": "not-a-range" } })).includes(
-      "runtime-range:@deepseek-ai/cordis",
-    ),
-  );
+  // 桌面端不再按 @deepseek-ai/cordis / dsh* 的版本范围决定能否安装（#52）：
+  // 无论范围新旧、甚至写坏，都不再因此拒
+  for (const deps of [
+    { "@deepseek-ai/dsh-plugin": "^0.1.0-rc.1" },
+    { "@deepseek-ai/dsh-llm": ">=0.1.5-0" },
+    { "@deepseek-ai/dsh": "^0.0.9" },
+    { "@deepseek-ai/cordis": "^3.0.0" },
+  ]) {
+    assert.equal(desktopPreviewVerdict(desktopDoc({ peerDependencies: deps }), FULL_NAME).ok, true, JSON.stringify(deps));
+  }
   // 与桌面端运行时无关的依赖不检查
   assert.equal(
     desktopPreviewVerdict(desktopDoc({ dependencies: { lodash: "^4.17.21" } }), FULL_NAME).ok,
@@ -849,4 +836,52 @@ test("npmDshRequires：只摘 engines.dsh 与 DSH peer，没有版本文档是�
     JSON.stringify({ engines: { dsh: "^0.2.0" }, peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*" } }),
   );
   assert.equal(npmDshRequires({ engines: { dsh: "x".repeat(3000) } }), null);
+});
+
+test("npmRepoForeign 只把指向别的作者仓库的 npm 包判为撞车", () => {
+  // #69：dsh-browser 是 ben7am1n 的包，CJYLZS/dsh-browser 不能拿它的名字出安装命令
+  assert.equal(npmRepoForeign("CJYLZS/dsh-browser", { url: "git+https://github.com/ben7am1n/dsh-browser.git" }), true);
+  // 回链本仓库、同作者改名后的旧仓库名、缺失或非 GitHub 都不算撞车
+  assert.equal(npmRepoForeign("CJYLZS/dsh-browser", "github:cjylzs/dsh-browser"), false);
+  assert.equal(npmRepoForeign("lamost423/dsh-maze", "https://github.com/lamost423/dsh-trace-compare"), false);
+  assert.equal(npmRepoForeign("a/b", null), false);
+  assert.equal(npmRepoForeign("a/b", "https://gitlab.com/c/b"), false);
+});
+
+test("treeSubpackageDirs 挑出非 workspace 子目录里的子包，跳过依赖与夹具", () => {
+  const blob = (path) => ({ type: "blob", path });
+  const dirs = treeSubpackageDirs([
+    blob("package.json"),
+    blob("bot/package.json"),
+    blob("docs/package.json"),
+    blob("examples/dsh-memory-plugin/package.json"),
+    blob("examples/hermes-plugin/node_modules/x/package.json"),
+    blob("test/fixtures/a/package.json"),
+    blob(".github/actions/x/package.json"),
+    blob("a/b/c/d/e/package.json"),
+    blob("adapters/dsh/plugin/package.json"),
+    { type: "tree", path: "plugin" },
+    blob("README.md"),
+  ]);
+  // 带 dsh 的排最前，同分按深度
+  assert.deepEqual(dirs, ["examples/dsh-memory-plugin", "adapters/dsh/plugin", "bot", "docs"]);
+  assert.deepEqual(treeSubpackageDirs(undefined), []);
+});
+
+test("deriveInstall 在 npm 判为未发布（撞车）时不出 npm 命令", () => {
+  const facts = {
+    fullName: "WhitePlusMS/dsh-git-graph",
+    pkgName: "dsh-git-graph",
+    pkgVersion: "0.5.3",
+    pkgPrivate: false,
+    hasBundle: true,
+    hasPrepare: false,
+    entryNeedsBuild: false,
+    entryCommitted: true,
+    npmPublished: false,
+    readmeCmd: null,
+  };
+  const derived = deriveInstall(facts);
+  assert.notEqual(derived.kind, "npm");
+  assert.ok(!String(derived.cmd ?? "").includes("add dsh-git-graph"));
 });
