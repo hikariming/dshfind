@@ -358,12 +358,15 @@ export function npmRepoSubdirectory(versionDoc) {
 }
 
 const DSH_PEER = /^@deepseek-ai\/dsh(?:-|$)/u;
-/** 入库上限：正常清单只有几十个字符，超长的多半是异常包。 */
-const DSH_REQUIRES_MAX = 2_000;
+/**
+ * 入库上限。正常清单只有几十个字符，但不少包把每个 peer 写成十几段 `||` 的长范围，
+ * 去重后仍可能上千字符；再长的多半是异常包。
+ */
+const DSH_REQUIRES_MAX = 8_000;
 
 /**
- * npm 版本文档对 DSH 版本的要求，原样摘出来入库（JSON 文本）：自己的 `engines.dsh`，
- * 加上 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 的 peer 范围。DSH 索引源的
+ * npm 版本文档对 DSH 版本的要求，摘出来入库（JSON 文本）：有 `engines.dsh` 时只存它；
+ * 否则存 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 的 peer 范围（同一范围只留一个包名）。DSH 索引源的
  * `versions[].engines.dsh` 由它算出（dsh-index.mjs 的 dshRange）。
  *
  * 存原料而不是算好的范围：上游合并规则变了只需重新生成索引，不用全库重探。
@@ -372,12 +375,24 @@ const DSH_REQUIRES_MAX = 2_000;
 export function npmDshRequires(versionDoc) {
   const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
   if (!isObject(versionDoc)) return null;
-  const requires = {};
+  // 上游规则（dshRange / evaluatePluginCompatibility）：有 engines.dsh 就只看它，peer 一概不看。
+  // peer 只按「不同的范围」参与交集，同一范围只留第一个包名。不这么收的话，
+  // 把十几个 peer 各写一长串 `||` 的包（dsh-tui、dsh-auto-review……）会超出上限被记成
+  // 未知，索引里就不写范围，DSH 0.3 的插件市场会把它们误标成「兼容任意版本」。
   if (isObject(versionDoc.engines) && typeof versionDoc.engines.dsh === "string") {
-    requires.engines = { dsh: versionDoc.engines.dsh };
+    const text = JSON.stringify({ engines: { dsh: versionDoc.engines.dsh } });
+    return text.length <= DSH_REQUIRES_MAX ? text : null;
   }
+  const requires = {};
+  const seenRanges = new Set();
   const peers = Object.entries(isObject(versionDoc.peerDependencies) ? versionDoc.peerDependencies : {}).filter(
-    ([name, range]) => DSH_PEER.test(name) && typeof range === "string",
+    ([name, range]) => {
+      if (!DSH_PEER.test(name) || typeof range !== "string") return false;
+      const key = range.trim();
+      if (seenRanges.has(key)) return false;
+      seenRanges.add(key);
+      return true;
+    },
   );
   if (peers.length > 0) requires.peerDependencies = Object.fromEntries(peers);
   const text = JSON.stringify(requires);
