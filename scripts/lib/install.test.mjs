@@ -833,9 +833,28 @@ test("npmDshRequires：只摘 engines.dsh 与 DSH peer，没有版本文档是�
       engines: { node: ">=20", dsh: "^0.2.0" },
       peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*", "@deepseek-ai/dshx": "1", "@deepseek-ai/cordis": "^4", "@deepseek-ai/dsh-bad": 1 },
     }),
-    JSON.stringify({ engines: { dsh: "^0.2.0" }, peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*" } }),
+    // 有 engines.dsh 时上游只看它，peer 不入库
+    JSON.stringify({ engines: { dsh: "^0.2.0" } }),
   );
-  assert.equal(npmDshRequires({ engines: { dsh: "x".repeat(3000) } }), null);
+  assert.equal(
+    npmDshRequires({
+      peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*", "@deepseek-ai/dshx": "1", "@deepseek-ai/cordis": "^4", "@deepseek-ai/dsh-bad": 1 },
+    }),
+    JSON.stringify({ peerDependencies: { "@deepseek-ai/dsh": "^0.2.0", "@deepseek-ai/dsh-plugin": "workspace:*" } }),
+  );
+  assert.equal(npmDshRequires({ engines: { dsh: "x".repeat(9000) } }), null);
+});
+
+test("npmDshRequires：十几个 peer 共用同一长范围时按范围去重，不因超长记成未知", () => {
+  // dsh-tui / dsh-auto-review 这类包：每个 peer 都是同一串十几段 `||` 的范围，原样存会超上限
+  const long = Array.from({ length: 9 }, (_, i) => `>=0.${i}.0-0 <0.4.0-0`).join(" || ");
+  const peers = Object.fromEntries(
+    ["dsh-llm", "dsh-agent", "dsh-tools", "dsh-session", "dsh-commands", "dsh-subagent", "dsh-brand", "dsh-client-locale",
+      "dsh-client-ui-slots", "dsh-user-approval", "dsh-client-connection", "dsh-session-projection"].map((n) => [`@deepseek-ai/${n}`, long]),
+  );
+  peers["@deepseek-ai/dsh-shell"] = "^0.3.0";
+  const text = npmDshRequires({ peerDependencies: peers });
+  assert.deepEqual(JSON.parse(text), { peerDependencies: { "@deepseek-ai/dsh-llm": long, "@deepseek-ai/dsh-shell": "^0.3.0" } });
 });
 
 test("npmRepoForeign 只把指向别的作者仓库的 npm 包判为撞车", () => {
