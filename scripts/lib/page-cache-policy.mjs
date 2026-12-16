@@ -20,9 +20,9 @@ export function cacheTtl(pathname, phase = 'all') {
   if (/^\/sitemap\/[^/]+$/.test(pathname)) return 43200;
   if (pathname === '/llms.txt' || pathname === '/llms-full.txt') return 43200;
   if (/^\/md\/plugins\/[^/]+\/[^/]+\.md$/.test(pathname)) return 43200;
-  if (/^\/md\/docs\/(?:zh|en|ja|ko)\/[^/]+(?:\/[^/]+)*\.md$/.test(pathname)) return 43200;
+  if (/^\/md\/docs\/(?:zh|en|ja|ko|es|de|pt|fr|ru)\/[^/]+(?:\/[^/]+)*\.md$/.test(pathname)) return 43200;
 
-  const locale = pathname.match(/^\/(?:zh|en|ja|ko)(\/.*)?$/);
+  const locale = pathname.match(/^\/(?:zh|en|ja|ko|es|de|pt|fr|ru)(\/.*)?$/);
   if (!locale) return 0;
   const path = locale[1] || '';
   if (path === '/bbs' || /^\/bbs\/t\/[^/]+$/.test(path)) return 60;
@@ -75,8 +75,8 @@ export function applyPageCachePolicy(request, response, env = {}) {
   // Explicit locale URLs determine page language. Permit only this single
   // preference cookie; unknown, duplicate and session cookies stay private.
   const cookie = request.headers.get('cookie');
-  const safeLocaleCookie = (/^\/(?:zh|en|ja|ko)(?:\/|$)/.test(pathname) || pathname === '/api/plugins-data')
-    && /^[\t ]*NEXT_LOCALE=(?:zh|en|ja|ko)[\t ]*$/.test(cookie ?? '');
+  const safeLocaleCookie = (/^\/(?:zh|en|ja|ko|es|de|pt|fr|ru)(?:\/|$)/.test(pathname) || pathname === '/api/plugins-data')
+    && /^[\t ]*NEXT_LOCALE=(?:zh|en|ja|ko|es|de|pt|fr|ru)[\t ]*$/.test(cookie ?? '');
   const unsafe = env.AUTH_GATE === '1'
     || !['GET', 'HEAD'].includes(request.method)
     || (cookie !== null && !safeLocaleCookie && !readmeImage)

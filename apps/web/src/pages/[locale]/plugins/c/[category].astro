@@ -4,6 +4,7 @@ import type { GetStaticPaths } from "astro";
 
 import type { PluginCategory } from "@/lib/categories";
 import { buildCategoryGuide } from "@/lib/category-guides";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { formatDownloads } from "@/lib/downloads";
 import { categoryHub, HUB_LIST_LIMIT, listCategories } from "@/lib/plugin-hubs";
 import { localizePluginDescription } from "@/lib/plugin-i18n";
@@ -43,8 +44,9 @@ const top5Full = hub.plugins
 const guide = buildCategoryGuide(category, locale, name, hub.total, top5Full);
 const cards = hub.plugins.map((p) => ({ ...p, description: localizePluginDescription(p.fullName, locale, p.description) }));
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
 const UI_COPY: Record<
-  Locale,
+  CoreLocale,
   {
     guideTitle: string;
     topTableTitle: string;
@@ -112,7 +114,22 @@ const UI_COPY: Record<
     faqTitle: "자주 묻는 질문 (FAQ)",
   },
 };
-const ui = UI_COPY[locale];
+const extra = getExtraLocale(locale);
+const ui = extra
+  ? {
+      guideTitle: extra.ui.guideTitle,
+      topTableTitle: fmtTpl(extra.ui.topTableTitle, { name }),
+      colPlugin: extra.ui.colPlugin,
+      colStars: extra.ui.colStars,
+      colDownloads: extra.ui.colDownloads,
+      colScore: extra.ui.colScore,
+      colLang: extra.ui.colLang,
+      colSummary: extra.ui.colSummary,
+      bestGuideCta: extra.ui.bestGuideCta,
+      compareCta: extra.ui.compareCta,
+      faqTitle: extra.ui.faqTitle,
+    }
+  : UI_COPY[locale as CoreLocale];
 const countLine =
   hub.total > HUB_LIST_LIMIT
     ? t("Plugins.hub.showingTop", { shown: hub.plugins.length, total: hub.total })

@@ -37,7 +37,7 @@ const searchLabels = {
   featured: t("Plugins.featured"),
 };
 // build.format "file" 下预渲染期的 pathname 带 .html 后缀，要去掉，否则语言链接多一跳 307
-const rest = Astro.url.pathname.replace(/^\/(zh|en|ja|ko)/, "").replace(/\.html$/, "");
+const rest = Astro.url.pathname.replace(/^\/(zh|en|ja|ko|es|de|pt|fr|ru)/, "").replace(/\.html$/, "");
 ---
 
 <header class="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">

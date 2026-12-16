@@ -29,9 +29,9 @@ const t = translator(locale);
 const id = chapterId(entry.chapter);
 // i18n 缺章节标题时退回目录名——宁可粗糙，也不要空字符串进结构化数据
 const chapterName = id ? t(`Learn.chapters.${id}.title`) : entry.chapter;
-// 回落到中文时，标题也用中文的——展示什么就声明什么
-const title = entry.titles[locale] ?? entry.titles.zh;
-const description = entry.summaries[locale] ?? entry.summaries.zh;
+// 缺原生译文时优先回落英文，其次中文——展示什么就声明什么
+const title = entry.titles[locale] ?? entry.titles.en ?? entry.titles.zh;
+const description = entry.summaries[locale] ?? entry.summaries.en ?? entry.summaries.zh;
 const crumbs = lessonCrumbs(entry.chapter, entry.slug, locale, t("Learn.learningCenter"), chapterName);
 const lessonLd = lessonJsonLd(entry.chapter, entry.slug, locale, chapterName);
 

@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { openDb } from "./lib/db.mjs";
 
-const LOCALES = ["zh", "en", "ja", "ko"];
+const LOCALES = ["zh", "en", "ja", "ko", "es", "de", "pt", "fr", "ru"];
 
 const client = openDb();
 

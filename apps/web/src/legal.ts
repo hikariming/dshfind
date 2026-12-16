@@ -5,6 +5,7 @@
  * GitHub 登录、论坛内容，以及 Google AdSense 第三方广告 cookie（AdSense 计划政策要求披露）。
  * 站点行为变了（加了新的统计/广告/登录方式）记得同步这里并更新 UPDATED。
  */
+import { extraLocales } from "@/i18n/extra";
 import type { Locale } from "~/i18n";
 
 export const LEGAL_UPDATED = "2026-10-16";
@@ -35,6 +36,11 @@ export const footerLabels: Record<Locale, Record<LegalSlug, string>> = {
   en: { about: "About", contact: "Contact", privacy: "Privacy Policy" },
   ja: { about: "運営者情報", contact: "お問い合わせ", privacy: "プライバシーポリシー" },
   ko: { about: "소개", contact: "문의", privacy: "개인정보 처리방침" },
+  es: { about: extraLocales.es.footer.about, contact: extraLocales.es.footer.contact, privacy: extraLocales.es.footer.privacy },
+  de: { about: extraLocales.de.footer.about, contact: extraLocales.de.footer.contact, privacy: extraLocales.de.footer.privacy },
+  pt: { about: extraLocales.pt.footer.about, contact: extraLocales.pt.footer.contact, privacy: extraLocales.pt.footer.privacy },
+  fr: { about: extraLocales.fr.footer.about, contact: extraLocales.fr.footer.contact, privacy: extraLocales.fr.footer.privacy },
+  ru: { about: extraLocales.ru.footer.about, contact: extraLocales.ru.footer.contact, privacy: extraLocales.ru.footer.privacy },
 };
 
 export const updatedLabel: Record<Locale, string> = {
@@ -42,6 +48,11 @@ export const updatedLabel: Record<Locale, string> = {
   en: "Last updated",
   ja: "最終更新日",
   ko: "최종 업데이트",
+  es: extraLocales.es.footer.updated,
+  de: extraLocales.de.footer.updated,
+  pt: extraLocales.pt.footer.updated,
+  fr: extraLocales.fr.footer.updated,
+  ru: extraLocales.ru.footer.updated,
 };
 
 export const legalDocs: Record<Locale, Record<LegalSlug, LegalDoc>> = {
@@ -444,4 +455,9 @@ export const legalDocs: Record<Locale, Record<LegalSlug, LegalDoc>> = {
       ],
     },
   },
+  es: extraLocales.es.legal,
+  de: extraLocales.de.legal,
+  pt: extraLocales.pt.legal,
+  fr: extraLocales.fr.legal,
+  ru: extraLocales.ru.legal,
 };

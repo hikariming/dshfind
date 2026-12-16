@@ -4,6 +4,7 @@
  * 严格避免低质量笛卡尔积薄页，全部构建期预渲染进 CF Assets。
  */
 import type { Locale } from "@/i18n/config";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { PLUGIN_CATEGORIES, type PluginCategory } from "./categories";
 import { formatDownloads } from "./downloads";
 import { isPolicyExcluded } from "./plugin-indexing";
@@ -137,6 +138,42 @@ export function buildCompareVerdict(pair: ComparePair, locale: Locale, catLabel:
           ? b
           : null;
   const fresher = a.pushedAt >= b.pushedAt ? a : b;
+
+  const extra = getExtraLocale(locale);
+  if (extra) {
+    const ui = extra.ui;
+    const summary = fmtTpl(ui.compareVerdictTpl, {
+      a: a.name,
+      b: b.name,
+      starsA: a.stars.toLocaleString("en-US"),
+      starsB: b.stars.toLocaleString("en-US"),
+      cat: catLabel,
+      starWinner: starWinner.name,
+      fresher: fresher.name,
+    });
+    return {
+      summary,
+      chooseA: fmtTpl(ui.compareChooseA, { a: a.name, lang: a.language || "DSH" }),
+      chooseB: fmtTpl(ui.compareChooseB, { b: b.name, lang: b.language || "DSH" }),
+      faqs: [
+        { question: fmtTpl(ui.compareFaqQ1, { a: a.name, b: b.name }), answer: summary },
+        {
+          question: fmtTpl(ui.compareFaqQ2, { a: a.name, b: b.name }),
+          answer: fmtTpl(ui.compareFaqA2, {
+            a: a.name,
+            b: b.name,
+            dateA: a.pushedAt.slice(0, 10) || "-",
+            dateB: b.pushedAt.slice(0, 10) || "-",
+            fresher: fresher.name,
+          }),
+        },
+        {
+          question: fmtTpl(ui.compareFaqQ3, { a: a.name, b: b.name }),
+          answer: fmtTpl(ui.compareFaqA3, { cat: catLabel }),
+        },
+      ],
+    };
+  }
 
   const dlSummaryEn = dlWinner
     ? `${dlWinner.name} leads tracked downloads (${formatDownloads(dlWinner.downloads!.total)}).`

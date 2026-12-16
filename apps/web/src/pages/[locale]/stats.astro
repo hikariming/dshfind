@@ -6,6 +6,7 @@
  */
 import type { GetStaticPaths } from "astro";
 
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { CATEGORY_BEST_SLUG } from "@/lib/category-guides";
 import { PLUGIN_CATEGORIES } from "@/lib/categories";
 import { formatDownloads } from "@/lib/downloads";
@@ -81,8 +82,9 @@ const topGrowth = [...clean]
   .sort((a, b) => b.starGrowth - a.starGrowth || b.stars - a.stars)
   .slice(0, 10);
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
 const COPY: Record<
-  Locale,
+  CoreLocale,
   {
     metaTitle: string;
     metaDesc: string;
@@ -231,7 +233,46 @@ const COPY: Record<
   },
 };
 
-const ui = COPY[locale];
+const extra = getExtraLocale(locale);
+const ui = extra
+  ? {
+      metaTitle: extra.ui.statsMetaTitle,
+      metaDesc: fmtTpl(extra.ui.statsMetaDesc, {
+        total: totalPlugins.toLocaleString("en-US"),
+        authors: authorCount.toLocaleString("en-US"),
+      }),
+      crumbSelf: extra.ui.statsCrumb,
+      heading: extra.ui.statsHeading,
+      subtitle: fmtTpl(extra.ui.statsSubtitle, { date: latestDate }),
+      kTotal: extra.ui.statsKTotal,
+      kAuthors: extra.ui.statsKAuthors,
+      kQuality: extra.ui.statsKQuality,
+      kDownloads: extra.ui.statsKDownloads,
+      secCat: extra.ui.statsSecCat,
+      secLang: extra.ui.statsSecLang,
+      secDl: extra.ui.statsSecDl,
+      secGrowth: extra.ui.statsSecGrowth,
+      secMethod: extra.ui.statsSecMethod,
+      methodBody: fmtTpl(extra.ui.statsMethodBody, {
+        total: totalPlugins.toLocaleString("en-US"),
+        scored: scoredPlugins.length,
+        sGrade: sGradeCount,
+        aGrade: aGradeCount,
+      }),
+      colCat: extra.ui.statsColCat,
+      colCount: extra.ui.statsColCount,
+      colShare: extra.ui.statsColShare,
+      colLeader: extra.ui.statsColLeader,
+      colGuide: extra.ui.statsColGuide,
+      colLang: extra.ui.colLang,
+      colPlugin: extra.ui.colPlugin,
+      colStars: "Stars",
+      colDownloads: extra.ui.colDownloads,
+      colGrowth: extra.ui.statsColGrowth,
+      colScore: extra.ui.colScore,
+      guideLink: extra.ui.statsGuideLink,
+    }
+  : COPY[locale as CoreLocale];
 const crumbs = [
   { name: "dshfind", path: "" },
   { name: ui.crumbSelf, path: "/stats" },

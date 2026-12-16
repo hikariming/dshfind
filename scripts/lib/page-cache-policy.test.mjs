@@ -23,7 +23,7 @@ test('exports the route and response policies', () => {
 });
 
 test('all phase explicitly allows public routes with their TTLs', () => {
-  for (const locale of ['en', 'zh', 'ja', 'ko']) {
+  for (const locale of ['en', 'zh', 'ja', 'ko', 'es', 'de', 'pt', 'fr', 'ru']) {
     for (const suffix of ['', '/plugins', '/plugins/browse', '/plugins/all/1', '/plugins/all/123', '/plugins/c/tools', '/plugins/t/test', '/plugins/lang/rust', '/plugins/owner/repo', '/docs', '/docs/start/install', '/learn', '/learn/guide', '/best', '/best/mcp', '/compare', '/compare/a-vs-b', '/stats']) {
       assert.equal(policy.cacheTtl(`/${locale}${suffix}`), 43200, suffix);
     }
@@ -40,7 +40,7 @@ test('all phase explicitly allows public routes with their TTLs', () => {
 });
 
 test('unknown and private paths are denied including malformed reserved plugin paths', () => {
-  for (const path of ['/', '/en/login', '/en/search', '/en/bbs/new', '/en/bbs/t', '/en/bbs/t/a/b', '/api/auth', '/api/internal/jobs', '/api/other', '/fr/plugins', '/en/unknown', '/en/plugins/all/foo', '/en/plugins/all/0', '/en/plugins/all/-1', '/en/plugins/all/1.2', '/en/plugins/c', '/en/plugins/t', '/en/plugins/lang', '/en/plugins/c/a/b', '/en/plugins/a/b/c', '/sitemap/a/b', '/sitemap/']) {
+  for (const path of ['/', '/en/login', '/en/search', '/en/bbs/new', '/en/bbs/t', '/en/bbs/t/a/b', '/api/auth', '/api/internal/jobs', '/api/other', '/it/plugins', '/en/unknown', '/en/plugins/all/foo', '/en/plugins/all/0', '/en/plugins/all/-1', '/en/plugins/all/1.2', '/en/plugins/c', '/en/plugins/t', '/en/plugins/lang', '/en/plugins/c/a/b', '/en/plugins/a/b/c', '/sitemap/a/b', '/sitemap/']) {
     assert.equal(policy.cacheTtl(path), 0, path);
     bypass(apply(path));
   }
@@ -107,7 +107,7 @@ test('only successful responses and route-appropriate content types cache', () =
 });
 
 test('one valid locale preference cookie can cache explicit locale pages with Cookie variation', () => {
-  for (const locale of ['zh', 'en', 'ja', 'ko']) {
+  for (const locale of ['zh', 'en', 'ja', 'ko', 'es', 'de', 'pt', 'fr', 'ru']) {
     for (const cookie of [`NEXT_LOCALE=${locale}`, ` \tNEXT_LOCALE=${locale}\t `]) {
       const response = apply(page, { headers: { cookie } });
       assert.equal(response.headers.get('x-dshfind-cache-policy'), 'public-43200', cookie);
@@ -117,7 +117,7 @@ test('one valid locale preference cookie can cache explicit locale pages with Co
 });
 
 test('other, malformed and duplicate cookies remain private', () => {
-  for (const cookie of ['NEXT_LOCALE=fr', 'NEXT_LOCALE=EN', 'next_locale=en', 'NEXT_LOCALE="en"', 'NEXT_LOCALE=%65n', 'NEXT_LOCALE =en', 'NEXT_LOCALE= en', 'NEXT_LOCALE=en;', ';NEXT_LOCALE=en', 'NEXT_LOCALE=en; NEXT_LOCALE=en', 'NEXT_LOCALE=en, NEXT_LOCALE=en', 'NEXT_LOCALE=en; dshfind_session=secret', 'dshfind_session=secret; NEXT_LOCALE=en', 'NEXT_LOCALE=en; analytics=1']) {
+  for (const cookie of ['NEXT_LOCALE=it', 'NEXT_LOCALE=EN', 'next_locale=en', 'NEXT_LOCALE="en"', 'NEXT_LOCALE=%65n', 'NEXT_LOCALE =en', 'NEXT_LOCALE= en', 'NEXT_LOCALE=en;', ';NEXT_LOCALE=en', 'NEXT_LOCALE=en; NEXT_LOCALE=en', 'NEXT_LOCALE=en, NEXT_LOCALE=en', 'NEXT_LOCALE=en; dshfind_session=secret', 'dshfind_session=secret; NEXT_LOCALE=en', 'NEXT_LOCALE=en; analytics=1']) {
     bypass(apply(page, { headers: { cookie } }));
   }
   const headers = { cookie: 'NEXT_LOCALE=en' };

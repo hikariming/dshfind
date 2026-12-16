@@ -2,7 +2,8 @@
 /** Best 专题总索引页：/[locale]/best（4 语言预渲染），一站式直达全部 24 个高意图推荐榜。 */
 import type { GetStaticPaths } from "astro";
 
-import { listBestCollections } from "@/lib/best-collections";
+import { getBestCopy, listBestCollections } from "@/lib/best-collections";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import Base from "~/layouts/Base.astro";
@@ -13,8 +14,9 @@ export const getStaticPaths = (() => locales.map((locale) => ({ params: { locale
 const locale = Astro.params.locale as Locale;
 const collections = listBestCollections();
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
 const COPY: Record<
-  Locale,
+  CoreLocale,
   {
     metaTitle: string;
     metaDesc: string;
@@ -98,7 +100,26 @@ const COPY: Record<
   },
 };
 
-const ui = COPY[locale];
+const extra = getExtraLocale(locale);
+const ui = extra
+  ? {
+      metaTitle: extra.ui.bestMetaTitle,
+      metaDesc: extra.ui.bestMetaDesc,
+      heading: extra.ui.bestHeading,
+      subtitle: extra.ui.bestSubtitle,
+      crumbHome: "dshfind",
+      crumbSelf: extra.ui.bestCrumb,
+      groups: {
+        core: extra.ui.bestGroupCore,
+        workflow: extra.ui.bestGroupWorkflow,
+        ranking: extra.ui.bestGroupRanking,
+        stack: extra.ui.bestGroupStack,
+      },
+      pluginsCount: (n: number) => fmtTpl(extra.ui.bestPluginsCount, { n: n.toLocaleString("en-US") }),
+      ctaCompare: `${extra.ui.compareCta} →`,
+      ctaStats: `${extra.footer.stats} →`,
+    }
+  : COPY[locale as CoreLocale];
 const crumbs = [
   { name: ui.crumbHome, path: "" },
   { name: ui.crumbSelf, path: "/best" },
@@ -130,7 +151,7 @@ const groupOrder = ["core", "workflow", "ranking", "stack"] as const;
             <h2 class="text-base font-semibold tracking-tight">{ui.groups[grp]}</h2>
             <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => {
-                const c = item.spec.copy[locale];
+                const c = getBestCopy(item.spec, locale);
                 const top3 = item.plugins.slice(0, 3).map((p) => p.name).join(" · ");
                 return (
                   <li>

@@ -23,11 +23,11 @@ export interface LessonPage {
   load: () => Promise<MdxModule>;
 }
 
-/** 与老站 registry 同口径：缺语言回落中文。 */
+/** 缺原生译文时：拉丁/斯拉夫语种优先回落英文，其余回落中文；native=false 自动 noindex。 */
 export function lessonPage(entry: LessonManifestEntry, locale: Locale): LessonPage {
   const own = loader(entry.chapter, entry.slug, locale);
-  const load = own ?? loader(entry.chapter, entry.slug, "zh");
-  if (!load) throw new Error(`lesson without zh source: ${entry.chapter}/${entry.slug}`);
+  const load = own ?? loader(entry.chapter, entry.slug, "en") ?? loader(entry.chapter, entry.slug, "zh");
+  if (!load) throw new Error(`lesson without source: ${entry.chapter}/${entry.slug}`);
   return {
     entry,
     locale,

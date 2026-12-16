@@ -2,6 +2,7 @@
 /** 插件横向对比总索引页：/[locale]/compare（4 语言预渲染），按 9 大分类展示全部热门 1v1 对比页。 */
 import type { GetStaticPaths } from "astro";
 
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { PLUGIN_CATEGORIES } from "@/lib/categories";
 import { listComparePairs } from "@/lib/plugin-compare";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
@@ -15,8 +16,9 @@ const locale = Astro.params.locale as Locale;
 const t = translator(locale);
 const allPairs = listComparePairs();
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
 const COPY: Record<
-  Locale,
+  CoreLocale,
   {
     metaTitle: string;
     metaDesc: string;
@@ -65,7 +67,18 @@ const COPY: Record<
   },
 };
 
-const ui = COPY[locale];
+const extra = getExtraLocale(locale);
+const ui = extra
+  ? {
+      metaTitle: extra.ui.compareMetaTitle,
+      metaDesc: fmtTpl(extra.ui.compareMetaDesc, { n: allPairs.length }),
+      heading: extra.ui.compareHeading,
+      subtitle: fmtTpl(extra.ui.compareSubtitle, { n: allPairs.length }),
+      crumbSelf: extra.ui.compareCrumb,
+      ctaBest: `${extra.footer.best} →`,
+      ctaStats: `${extra.footer.stats} →`,
+    }
+  : COPY[locale as CoreLocale];
 const crumbs = [
   { name: "dshfind", path: "" },
   { name: ui.crumbSelf, path: "/compare" },

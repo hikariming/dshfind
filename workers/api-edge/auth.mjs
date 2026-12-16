@@ -192,7 +192,7 @@ export function validReturnTo(raw) {
 function localeFromReturnTo(returnTo) {
   const path = validReturnTo(returnTo);
   const part = path.replace(/^\//, "").split("/")[0].split("?")[0].split("#")[0];
-  return ["zh", "en", "ja", "ko"].includes(part) ? part : "zh";
+  return ["zh", "en", "ja", "ko", "es", "de", "pt", "fr", "ru"].includes(part) ? part : "zh";
 }
 
 const frontendURL = (cfg, returnTo) => new URL(validReturnTo(returnTo), cfg.webURL + "/").toString();

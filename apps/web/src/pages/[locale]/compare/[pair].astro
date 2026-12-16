@@ -5,6 +5,7 @@
  */
 import type { GetStaticPaths } from "astro";
 
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { formatDownloads } from "@/lib/downloads";
 import {
   alternativePluginsFor,
@@ -51,8 +52,9 @@ const alternatives = alternativePluginsFor(pair, 6).map((p) => ({
   language: p.language,
 }));
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
 const UI: Record<
-  Locale,
+  CoreLocale,
   {
     crumbCompare: string;
     title: string;
@@ -176,7 +178,38 @@ const UI: Record<
   },
 };
 
-const ui = UI[locale];
+const extra = getExtraLocale(locale);
+const ui = extra
+  ? {
+      crumbCompare: extra.ui.compareCrumb,
+      title: fmtTpl(extra.ui.compareTitleTpl, { a: a.name, b: b.name, cat: catLabel }),
+      metaDesc: fmtTpl(extra.ui.compareDescTpl, {
+        fullA: a.fullName,
+        starsA: a.stars,
+        fullB: b.fullName,
+        starsB: b.stars,
+      }),
+      verdictTitle: extra.ui.compareVerdictTitle,
+      matrixTitle: extra.ui.compareMatrixTitle,
+      metric: extra.ui.compareMetric,
+      stars: extra.ui.compareStars,
+      weeklyGrowth: extra.ui.compareWeeklyGrowth,
+      downloads: extra.ui.compareDownloads,
+      score: extra.ui.compareScore,
+      language: extra.ui.compareLanguage,
+      contributors: extra.ui.compareContributors,
+      updated: extra.ui.compareUpdated,
+      badges: extra.ui.compareBadges,
+      uniqueTags: extra.ui.compareUniqueTags,
+      sharedTagsLabel: extra.ui.compareSharedTags,
+      whenA: fmtTpl(extra.ui.compareWhen, { name: a.name }),
+      whenB: fmtTpl(extra.ui.compareWhen, { name: b.name }),
+      viewDetail: extra.ui.compareViewDetail,
+      viewGithub: "GitHub",
+      altTitle: fmtTpl(extra.ui.compareAltTitle, { cat: catLabel }),
+      faqTitle: extra.ui.faqTitle,
+    }
+  : UI[locale as CoreLocale];
 const crumbs = [
   { name: "dshfind", path: "" },
   { name: ui.crumbCompare, path: "/compare" },

@@ -5,7 +5,8 @@
  */
 import type { GetStaticPaths } from "astro";
 
-import { BEST_COLLECTIONS } from "@/lib/best-collections";
+import { BEST_COLLECTIONS, getBestCopy } from "@/lib/best-collections";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { formatDownloads } from "@/lib/downloads";
 import { HUB_LIST_LIMIT, listTags, tagHub } from "@/lib/plugin-hubs";
 import { localizePluginDescription } from "@/lib/plugin-i18n";
@@ -67,7 +68,11 @@ const dlLeader = [...top5Full]
   .filter((p) => (p.downloads?.total ?? 0) > 0)
   .sort((a, b) => (b.downloads?.total ?? 0) - (a.downloads?.total ?? 0))[0];
 
-const faqsByLocale: Record<Locale, FaqItem[]> = {
+type CoreLocale = "zh" | "en" | "ja" | "ko";
+const extra = getExtraLocale(locale);
+const langsText = topLangs.length ? topLangs.join(", ") : "TypeScript / JavaScript";
+
+const faqsByLocale: Record<CoreLocale, FaqItem[]> = {
   zh: [
     {
       question: `带 #${hub.name} 标签最受欢迎的 DeepSeek Harness 插件有哪些？`,
@@ -109,10 +114,21 @@ const faqsByLocale: Record<Locale, FaqItem[]> = {
     },
   ],
 };
-const faqs = faqsByLocale[locale];
+const faqs: FaqItem[] = extra
+  ? [
+      {
+        question: fmtTpl(extra.ui.tagFaqQ1, { name: hub.name }),
+        answer: fmtTpl(extra.ui.tagFaqA1, { total: hub.total.toLocaleString("en-US"), name: hub.name, top3: top3Text || "top plugins" }),
+      },
+      {
+        question: fmtTpl(extra.ui.tagFaqQ2, { name: hub.name }),
+        answer: fmtTpl(extra.ui.tagFaqA2, { langs: langsText }),
+      },
+    ]
+  : faqsByLocale[locale as CoreLocale];
 
 const UI: Record<
-  Locale,
+  CoreLocale,
   {
     summaryText: string;
     tableTitle: string;
@@ -175,7 +191,20 @@ const UI: Record<
     bestCta: "추천 큐레이션 가이드 보기 →",
   },
 };
-const ui = UI[locale];
+const ui = extra
+  ? {
+      summaryText: fmtTpl(extra.ui.tagSummary, { total: hub.total.toLocaleString("en-US"), name: hub.name, langs: langsText }),
+      tableTitle: fmtTpl(extra.ui.tagTableTitle, { name: hub.name }),
+      colPlugin: extra.ui.colPlugin,
+      colStars: extra.ui.colStars,
+      colDownloads: extra.ui.colDownloads,
+      colScore: extra.ui.colScore,
+      colLang: extra.ui.colLang,
+      colDesc: extra.ui.colSummary,
+      faqTitle: extra.ui.faqTitle,
+      bestCta: `${extra.ui.bestGuideCta} →`,
+    }
+  : UI[locale as CoreLocale];
 const cards = hub.plugins.map((p) => ({ ...p, description: localizePluginDescription(p.fullName, locale, p.description) }));
 const countLine =
   hub.total > HUB_LIST_LIMIT
@@ -201,7 +230,7 @@ const countLine =
         matchingBest && (
           <p class="mt-2 text-xs font-medium">
             <a href={`/${locale}/best/${matchingBest.slug}`} class="text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">
-              {matchingBest.copy[locale].shortTitle} · {ui.bestCta}
+              {getBestCopy(matchingBest, locale).shortTitle} · {ui.bestCta}
             </a>
           </p>
         )

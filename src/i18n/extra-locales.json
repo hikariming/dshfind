@@ -1,0 +1,2107 @@
+{
+  "pt": {
+    "footer": {
+      "best": "Guias dos Melhores",
+      "compare": "Comparar plugins",
+      "stats": "Estatísticas do ecossistema",
+      "about": "Sobre",
+      "contact": "Contato",
+      "privacy": "Política de Privacidade",
+      "updated": "Última atualização"
+    },
+    "legal": {
+      "about": {
+        "title": "Sobre o dshfind",
+        "description": "O dshfind é um site comunitário independente sobre o DeepSeek Harness (DSH): cursos, um diretório de plugins e um fórum.",
+        "sections": [
+          {
+            "heading": "Quem somos",
+            "paragraphs": [
+              "O dshfind (dshfind.com) é um site comunitário independente para desenvolvedores e usuários do DeepSeek Harness (DSH). Ele é mantido por mantenedores da comunidade, e seu código-fonte é aberto no GitHub.",
+              "O dshfind não é afiliado, endossado nem patrocinado pela DeepSeek. “DeepSeek” e “DeepSeek Harness” são nomes de seus respectivos proprietários e são usados aqui apenas para descrever o software de que trata o nosso conteúdo."
+            ]
+          },
+          {
+            "heading": "O que oferecemos",
+            "paragraphs": [
+              "Central de aprendizado: cursos originais, incluindo uma leitura detalhada do artigo do Cordis e uma introdução ao DSH que vai dos conceitos ao desenvolvimento prático de plugins.",
+              "Diretório de plugins: plugins da comunidade para o DSH, com categorias, pontuações, comandos de instalação e análises da equipe editorial. O código e os READMEs dos plugins pertencem aos seus autores; as páginas de detalhes dão o crédito e linkam para o repositório de origem.",
+              "Documentação: uma tradução comunitária não oficial da documentação do DeepSeek Harness. Cada página cita a fonte original; o original oficial é a referência definitiva.",
+              "Fórum: entre com o GitHub para participar das discussões. As postagens são escritas por membros da comunidade e podem ser denunciadas e moderadas."
+            ]
+          },
+          {
+            "heading": "Princípios editoriais",
+            "paragraphs": [
+              "As escolhas e análises da equipe editorial são escritas à mão. Projetos suspeitos (como repositórios que se passam por oficiais) recebem um aviso e ficam por último no ranking. Conteúdo patrocinado é claramente identificado e não afeta as escolhas nem as pontuações."
+            ]
+          }
+        ]
+      },
+      "contact": {
+        "title": "Contato",
+        "description": "Como relatar problemas, corrigir informações de plugins ou apresentar reclamações de direitos autorais e de conteúdo.",
+        "sections": [
+          {
+            "heading": "Entre em contato",
+            "paragraphs": [
+              "Relatos de bugs, ideias de funcionalidades e correções de informações de plugins: abra uma issue no GitHub Issues. Normalmente respondemos em alguns dias.",
+              "Discussões e ajuda da comunidade: publique no nosso fórum da comunidade."
+            ]
+          },
+          {
+            "heading": "Direitos autorais e reclamações de conteúdo",
+            "paragraphs": [
+              "Se você é o autor de um plugin ou documento e quer que a página seja alterada ou removida, ou acredita que algum conteúdo viola seus direitos, entre em contato pelo GitHub Issues com um link que comprove sua identidade (como a propriedade do repositório). Agiremos prontamente após a verificação."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Política de Privacidade",
+        "description": "Quais dados o dshfind coleta, como são usados e como terceiros, incluindo a publicidade do Google, usam cookies.",
+        "sections": [
+          {
+            "heading": "Visão geral",
+            "paragraphs": [
+              "Esta política explica quais informações o dshfind.com (“o site”) coleta e processa quando você o visita. Todo o conteúdo público pode ser lido sem fazer login."
+            ]
+          },
+          {
+            "heading": "Informações que coletamos",
+            "paragraphs": [
+              "Análise de uso: usamos o Cloudflare Web Analytics para contar visualizações de página. Ele não usa cookies e não faz rastreamento entre sites. O site é hospedado na Cloudflare, que processa dados de requisição, como endereços IP, para fins de segurança e prevenção de abusos.",
+              "Armazenado no seu dispositivo: sua preferência de idioma é guardada em um cookie chamado NEXT_LOCALE. Seu tema (escuro/claro) e seu progresso de aprendizado ficam no armazenamento local do navegador e nunca são enviados.",
+              "Contas: se você entrar com o GitHub, recebemos e armazenamos seu nome de usuário, avatar e informações públicas de perfil do GitHub, e usamos um cookie de sessão para mantê-lo conectado. Nunca recebemos sua senha do GitHub.",
+              "Conteúdo que você publica: postagens, comentários e votos no fórum são exibidos publicamente junto com seu nome de usuário do GitHub."
+            ]
+          },
+          {
+            "heading": "Publicidade e cookies de terceiros",
+            "paragraphs": [
+              "O site pode exibir anúncios por meio do Google AdSense. Fornecedores terceiros, incluindo o Google, usam cookies, web beacons, endereços IP e identificadores semelhantes para veicular anúncios com base em suas visitas anteriores a este e a outros sites.",
+              "Você pode desativar a publicidade personalizada nas Configurações de anúncios do Google ou desativar os cookies de fornecedores terceiros em aboutads.info.",
+              "Visitantes do Espaço Econômico Europeu, do Reino Unido e da Suíça são solicitados a dar consentimento antes que cookies de publicidade sejam usados e podem alterar sua escolha a qualquer momento."
+            ]
+          },
+          {
+            "heading": "Seus direitos e o compartilhamento de dados",
+            "paragraphs": [
+              "Usamos essas informações apenas para operar o site, exibir o que você publica, prevenir abusos e melhorar o serviço. Não vendemos informações pessoais. Você pode excluir suas próprias postagens e comentários a qualquer momento e solicitar a exclusão dos dados da conta pelo GitHub Issues."
+            ]
+          }
+        ]
+      }
+    },
+    "categoryGuides": {
+      "skin": {
+        "summary": "Os plugins de temas e skins personalizam as cores, a tipografia, os papéis de parede e o acabamento visual do DeepSeek Harness sem alterar o comportamento do runtime principal.",
+        "selectionTip": "Procure manutenção ativa com os tokens de UI mais recentes do DSH, paridade entre os modos escuro e claro e comandos de instalação verificados no dshfind.",
+        "useCaseQ": "Os temas e skins do DeepSeek Harness afetam o desempenho em runtime ou os dados das sessões?",
+        "useCaseA": "Não. Os plugins de skin se conectam às superfícies de estilo da UI do Cordis, e não aos pipelines de execução do modelo; por isso, adicionam uma sobrecarga desprezível e podem ser ativados e desativados com segurança."
+      },
+      "ui": {
+        "summary": "Os plugins de aprimoramento de UI ampliam o DeepSeek Harness com barras laterais mais ricas, quadros kanban, estruturas de tópicos de sessão, visualizadores de diff e painéis de produtividade.",
+        "selectionTip": "Ao combinar vários plugins de UI, prefira repositórios com manutenção ativa, baseados nos slots de UI padrão do Cordis e com boas pontuações de qualidade no dshfind.",
+        "useCaseQ": "Posso executar vários plugins de UI do DeepSeek Harness ao mesmo tempo?",
+        "useCaseA": "Sim. Os efeitos reversíveis do Cordis isolam as montagens de UI de cada plugin, então você pode combinar extensões de barra lateral, estrutura de tópicos e painéis e desativar qualquer uma delas em runtime sem efeitos colaterais."
+      },
+      "agent": {
+        "summary": "Os plugins de agentes e fluxos de trabalho adicionam ao DeepSeek Harness orquestração multiagente, roteamento de skills, governança de contexto e loops de execução autônoma.",
+        "selectionTip": "Avalie a compatibilidade com MCP/skills, as proteções de permissão e a frequência de manutenção pelas subpontuações de atividade e de engenharia do dshfind.",
+        "useCaseQ": "Qual é a diferença entre os plugins de Agent do DSH e os plugins de Tool comuns?",
+        "useCaseA": "Os plugins de Tool expõem ações discretas e determinísticas, enquanto os plugins de Agent orquestram loops de planejamento, subagentes, estratégias de prompt e execução em várias etapas."
+      },
+      "memory": {
+        "summary": "Os plugins de memória levam o DeepSeek Harness além de uma única janela de contexto, com persistência entre sessões, grafos de conhecimento do projeto, busca RAG/FTS5 e compactação.",
+        "selectionTip": "Escolha plugins de memória local-first em SQLite/Markdown para máxima privacidade, ou camadas de memória com índice vetorial ao trabalhar com grandes bases de código com vários repositórios.",
+        "useCaseQ": "Onde os plugins de memória do DeepSeek Harness armazenam o conhecimento das conversas?",
+        "useCaseA": "A maioria dos plugins de memória do DSH mais bem classificados é local-first e armazena notas indexadas em SQLite, FTS5 ou arquivos Markdown locais; consulte a documentação do repositório antes de ativar a sincronização na nuvem."
+      },
+      "client": {
+        "summary": "Os plugins de cliente levam o DeepSeek Harness a aplicativos desktop, apps companheiros para iOS/Android, interfaces Web e TUIs de terminal, para monitoramento e controle remotos.",
+        "selectionTip": "Para clientes remotos, verifique a autenticação (tokens, túneis SSH/Tailscale) e dê preferência a repositórios de código aberto com muitos downloads e lançamentos ativos.",
+        "useCaseQ": "Como posso controlar uma instância local do DeepSeek Harness pelo celular ou de outra máquina?",
+        "useCaseA": "Instale um plugin de cliente remoto ou de ponte web/mobile desta categoria e faça o pareamento via LAN, Tailscale ou um relay autenticado para transmitir sessões e aprovar ações."
+      },
+      "channel": {
+        "summary": "Os plugins de canal conectam o DeepSeek Harness ao Lark/Feishu, WeChat, DingTalk, Telegram, Discord e Slack, para fluxos de trabalho e notificações baseados em chat.",
+        "selectionTip": "Verifique se o adaptador usa as APIs de Bot/webhooks oficiais, se oferece isolamento de sessão por chat e se lida com cartões ricos ou anexos de arquivos.",
+        "useCaseQ": "Como conecto o DeepSeek Harness ao Telegram, Discord, Slack ou Lark/Feishu?",
+        "useCaseA": "Instale um dos plugins de adaptador de canal abaixo, informe o Bot Token ou as credenciais de App da plataforma, e o DSH poderá receber prompts e enviar atualizações de progresso diretamente no chat."
+      },
+      "tools": {
+        "summary": "Tools é a maior categoria de plugins do DeepSeek Harness e abrange pontes MCP, automação de navegador, busca em código e bancos de dados, utilitários de CLI e integrações para desenvolvedores.",
+        "selectionTip": "Priorize plugins com comandos de instalação via npm/Release verificados e refine a busca com tags de alto sinal, como #mcp, #developer-tools ou #browser.",
+        "useCaseQ": "Os plugins de ferramentas do DeepSeek Harness funcionam junto com servidores MCP já existentes?",
+        "useCaseA": "Sim. O DSH se integra bem ao MCP, e esta categoria inclui gerenciadores, pontes e wrappers de MCP dedicados para expor no DSH as ferramentas MCP que você já usa."
+      },
+      "fun": {
+        "summary": "Os plugins divertidos e interativos adicionam pets de desktop, companheiros de voz, feedback visual e microinterações lúdicas para tornar mais agradáveis as longas sessões de programação com o DSH.",
+        "selectionTip": "Pets de desktop e companheiros de voz podem depender de overlay do sistema ou de APIs de áudio: confira o suporte de plataforma (macOS/Windows/Linux) na página de detalhes de cada plugin.",
+        "useCaseQ": "Os pets de desktop e os plugins divertidos do DeepSeek Harness funcionam no macOS e no Windows?",
+        "useCaseA": "Os plugins divertidos baseados em Web e em UI Electron geralmente funcionam em várias plataformas, enquanto os plugins com overlay nativo ou TTS local indicam seus requisitos de sistema operacional no README."
+      },
+      "resource": {
+        "summary": "Recursos reúne listas awesome, templates iniciais, pacotes de prompts, conjuntos de regras e repositórios de referência para desenvolvedores que estão aprendendo ou construindo sobre o DeepSeek Harness.",
+        "selectionTip": "Se você está criando seu primeiro plugin para o DSH, comece por um template inicial em TypeScript com muitas estrelas desta categoria, junto com os cursos gratuitos de DSH e Cordis do dshfind.",
+        "useCaseQ": "Por onde devo começar se quiser criar meu próprio plugin para o DeepSeek Harness?",
+        "useCaseA": "Escolha um template inicial com manutenção ativa nesta categoria e siga as lições de desenvolvimento de plugins do dshfind e a documentação oficial de Develop para executar seu primeiro plugin localmente."
+      }
+    },
+    "ui": {
+      "guideTitle": "Guia de compra",
+      "topTableTitle": "Os 5 melhores plugins de {name} num relance",
+      "colRank": "#",
+      "colPlugin": "Plugin",
+      "colStars": "Stars / 7d",
+      "colDownloads": "Downloads",
+      "colScore": "Pontuação",
+      "colLang": "Linguagem",
+      "colSummary": "Resumo",
+      "bestGuideCta": "Abrir o guia de melhores selecionado",
+      "compareCta": "Comparar os melhores plugins lado a lado",
+      "faqTitle": "Perguntas frequentes",
+      "catFaqQ1": "Quais são os plugins de {name} mais populares do DeepSeek Harness em 2026?",
+      "catFaqA1": "O dshfind acompanha atualmente {total} plugins de {name}, sincronizados diariamente a partir do GitHub. Entre os principais repositórios estão {top3}.",
+      "catFaqQ3": "Como escolher o plugin de {name} certo para o DSH?",
+      "catFaqA3": "{tip} Compare estrelas, crescimento semanal, downloads e pontuações de qualidade do dshfind na tabela acima e, depois, abra a página de qualquer plugin para ver o comando de instalação verificado.",
+      "bestMetaTitle": "Melhores guias de plugins do DeepSeek Harness (DSH) (2026)",
+      "bestMetaDesc": "24 guias selecionados de plugins do DeepSeek Harness por caso de uso, ranking e stack tecnológica: MCP, memória, multiagente, canais de IM, pets de desktop e muito mais.",
+      "bestHeading": "Melhores guias de plugins do DeepSeek Harness (DSH)",
+      "bestSubtitle": "Encontre rapidamente o plugin certo em 24 guias de casos de uso selecionados e rankings em tempo real, sincronizados duas vezes por dia a partir do GitHub, do npm e das pontuações de qualidade do dshfind.",
+      "bestCrumb": "Guias dos Melhores",
+      "bestGroupCore": "Recursos essenciais",
+      "bestGroupWorkflow": "Fluxos de trabalho e casos de uso populares",
+      "bestGroupRanking": "Rankings em tempo real",
+      "bestGroupStack": "Por stack tecnológica",
+      "bestPluginsCount": "{n} plugins correspondentes",
+      "bestTldrTitle": "Veredito rápido e conselhos de escolha",
+      "bestTopTableTitle": "Matriz de comparação dos 10 melhores",
+      "bestAllPicksTitle": "Todas as escolhas em destaque",
+      "bestRelatedTitle": "Explore mais",
+      "bestMoreGuidesTitle": "Mais guias dos melhores do DSH",
+      "bestMatchedLine": "Exibindo os {shown} primeiros de {total} repositórios correspondentes (sincronizados diariamente)",
+      "bestFaqQ1": "Quais são os 3 melhores plugins de {title} para o DeepSeek Harness em 2026?",
+      "bestFaqA1": "Entre {total} repositórios correspondentes acompanhados diariamente pelo dshfind, as 3 melhores escolhas são {top3}.",
+      "bestFaqQ2": "Como este ranking do DeepSeek Harness é classificado e atualizado?",
+      "bestFaqA2": "O dshfind sincroniza o tópico dsh-plugin do GitHub duas vezes por dia, combinando estrelas, crescimento em 7 dias, downloads de npm/espelhos/Releases e a pontuação de qualidade de engenharia do dshfind, além de filtrar repositórios de risco.",
+      "bestFaqQ3": "Como instalo um plugin deste guia?",
+      "bestFaqA3": "{tip} Abra a página de detalhes de qualquer plugin abaixo para copiar o comando de instalação verificado e consultar a documentação relacionada.",
+      "compareMetaTitle": "Compare plugins do DeepSeek Harness (DSH) lado a lado",
+      "compareMetaDesc": "Explore {n} comparações diretas de plugins do DeepSeek Harness em 9 categorias: estrelas, crescimento semanal, downloads, pontuações de qualidade e manutenção.",
+      "compareHeading": "Compare plugins do DeepSeek Harness",
+      "compareSubtitle": "Em dúvida entre dois plugins populares do DSH? Veja {n} comparações lado a lado baseadas em estrelas do GitHub, downloads e pontuações de qualidade do dshfind sincronizados diariamente.",
+      "compareCrumb": "Comparar",
+      "compareTitleTpl": "{a} vs {b} — Comparação de plugins de {cat} do DeepSeek Harness (2026)",
+      "compareDescTpl": "Comparação lado a lado de {fullA} ({starsA}★) e {fullB} ({starsB}★): estrelas, crescimento em 7 dias, downloads, pontuações de qualidade e quando escolher cada um.",
+      "compareVerdictTitle": "Veredito rápido",
+      "compareMatrixTitle": "Métricas frente a frente",
+      "compareMetric": "Métrica",
+      "compareStars": "Estrelas no GitHub",
+      "compareWeeklyGrowth": "Crescimento de estrelas em 7 dias",
+      "compareDownloads": "Downloads monitorados",
+      "compareScore": "Pontuação de qualidade do dshfind",
+      "compareLanguage": "Linguagem",
+      "compareContributors": "Contribuidores",
+      "compareUpdated": "Última atualização",
+      "compareBadges": "Selos de status",
+      "compareUniqueTags": "Tags exclusivas",
+      "compareSharedTags": "Tags em comum",
+      "compareWhen": "Quando escolher {name}",
+      "compareViewDetail": "Ver detalhes e comando de instalação",
+      "compareAltTitle": "Principais alternativas de {cat}",
+      "compareDetailHeading": "Compare {name} com alternativas",
+      "compareVerdictTpl": "Tanto {a} ({starsA} estrelas) quanto {b} ({starsB} estrelas) são plugins de {cat} de destaque do DeepSeek Harness. {starWinner} lidera em estrelas no GitHub, enquanto {fresher} tem os commits mais recentes.",
+      "compareChooseA": "Escolha {a} se você valoriza a adoção pela comunidade, a stack em {lang} e a adequação ao seu fluxo de trabalho.",
+      "compareChooseB": "Escolha {b} se você prefere a abordagem de design, o ecossistema {lang} ou o impulso recente.",
+      "compareFaqQ1": "Qual é melhor para o DeepSeek Harness: {a} ou {b}?",
+      "compareFaqQ2": "Qual plugin tem manutenção mais ativa, {a} ou {b}?",
+      "compareFaqA2": "{a} recebeu o último push em {dateA} e {b} em {dateB}, o que faz de {fresher} o repositório atualizado mais recentemente.",
+      "compareFaqQ3": "Posso instalar {a} e {b} juntos no DSH?",
+      "compareFaqA3": "Como ambos pertencem à categoria {cat}, pode haver sobreposição de comandos ou de slots de UI. Teste um de cada vez e fique com o que melhor se adapta ao seu fluxo de trabalho.",
+      "statsMetaTitle": "Estatísticas e relatório do ecossistema de plugins do DeepSeek Harness (DSH) (2026)",
+      "statsMetaDesc": "Estatísticas em tempo real do ecossistema do DeepSeek Harness acompanhadas diariamente pelo dshfind: {total} plugins, {authors} autores, distribuição por categoria, participação por linguagem, mais baixados e crescimento semanal.",
+      "statsCrumb": "Estatísticas do ecossistema",
+      "statsHeading": "Relatório do ecossistema de plugins do DeepSeek Harness (DSH)",
+      "statsSubtitle": "Métricas próprias do ecossistema, sincronizadas duas vezes por dia a partir do dsh-plugin do GitHub, de registros npm/espelhos e de GitHub Releases (snapshot: {date}).",
+      "statsKTotal": "Plugins monitorados",
+      "statsKAuthors": "Autores únicos",
+      "statsKQuality": "Plugins com pontuação de qualidade",
+      "statsKDownloads": "Downloads monitorados",
+      "statsSecCat": "1. Plugins por categoria",
+      "statsSecLang": "2. As 10 principais linguagens de programação",
+      "statsSecDl": "3. Os 10 plugins mais baixados",
+      "statsSecGrowth": "4. Os 10 plugins que mais crescem (7d)",
+      "statsSecMethod": "Metodologia e dados abertos",
+      "statsMethodBody": "Gerado a partir do conjunto de dados do dshfind, atualizado duas vezes por dia ({total} repositórios válidos e sem risco; {scored} com pontuação de qualidade, incluindo {sGrade} plugins de nota S e {aGrade} de nota A). API pública: https://api.dshfind.com/v1/plugins · Catálogo para LLMs: https://dshfind.com/llms-full.txt.",
+      "statsColCat": "Categoria",
+      "statsColCount": "Plugins",
+      "statsColShare": "Participação",
+      "statsColLeader": "Plugin líder",
+      "statsColGuide": "Guia dos melhores",
+      "statsColGrowth": "Crescimento 7d",
+      "statsGuideLink": "Guia →",
+      "tagSummary": "Explore {total} plugins do DeepSeek Harness com a tag #{name} (principais linguagens: {langs}), classificados diariamente por estrelas, downloads e pontuação de qualidade do dshfind.",
+      "tagTableTitle": "Os 5 melhores plugins #{name} num relance",
+      "tagFaqQ1": "Quais são os plugins do DeepSeek Harness mais populares com a tag #{name}?",
+      "tagFaqA1": "O dshfind indexa atualmente {total} plugins do DSH com a tag #{name}. Entre os principais repositórios estão {top3}.",
+      "tagFaqQ2": "Quais linguagens são mais comuns nos plugins do DSH com a tag #{name}?",
+      "tagFaqA2": "A maioria dos plugins desta tag é construída com {langs}, sincronizados diariamente a partir do GitHub, com comandos de instalação verificados e pontuações de qualidade."
+    },
+    "bestCollections": {
+      "mcp": {
+        "title": "Melhores plugins MCP para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "MCP e pontes de ferramentas",
+        "description": "Os melhores plugins e gerenciadores de servidores do Model Context Protocol (MCP) para o DeepSeek Harness, ranqueados por estrelas, crescimento semanal, downloads e notas de qualidade do dshfind.",
+        "intro": "O Model Context Protocol (MCP) conecta o DeepSeek Harness a bancos de dados, navegadores, APIs e ferramentas locais. Este guia reúne os gerenciadores de MCP e as pontes nativas com os melhores sinais, acompanhados diariamente pelo dshfind.",
+        "pickTip": "Escolha um gerenciador de MCP dedicado se você trabalha com vários servidores externos; prefira uma ponte focada em uma única função para ter menos overhead e permissões mais restritas."
+      },
+      "memory": {
+        "title": "Melhores plugins de memória para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Memória de longo prazo e RAG",
+        "description": "Compare os principais plugins de memória entre sessões, grafo de conhecimento local-first e RAG/FTS5 para o DeepSeek Harness, com estrelas e notas atualizadas.",
+        "intro": "Os plugins de memória permitem que o DeepSeek Harness guarde convenções do projeto, decisões de arquitetura e preferências do usuário entre sessões, sem precisar repetir o contexto.",
+        "pickTip": "Escolha plugins de memória local-first em SQLite/Markdown para ter privacidade e dispensar chaves externas, ou mecanismos de memória baseados em vetores para workspaces grandes com vários repositórios."
+      },
+      "multi-agent": {
+        "title": "Melhores plugins multiagente para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Orquestração multiagente",
+        "description": "Os melhores plugins de orquestração multiagente, times de subagentes e fluxos de trabalho autônomos para o DeepSeek Harness, ranqueados diariamente.",
+        "intro": "Os plugins multiagente permitem que o DeepSeek Harness divida objetivos de engenharia complexos, em paralelo, entre subagentes especializados: planejador, programador, revisor e verificador.",
+        "pickTip": "Dê preferência a orquestradores com isolamento limpo de workspace, limites explícitos de tokens/custo e transferências determinísticas entre agentes."
+      },
+      "context-compaction": {
+        "title": "Melhores plugins de compactação de contexto e sessões para DeepSeek Harness (2026)",
+        "shortTitle": "Compactação de contexto e sessões",
+        "description": "Mantenha sessões longas do DSH precisas e econômicas com os melhores plugins de compressão de contexto, retrocesso de sessão, ramificação e outline.",
+        "intro": "Sessões longas de agentes sofrem com inchaço de contexto, desvio de foco e custo de tokens. Estes plugins adicionam ao DeepSeek Harness compactação inteligente, retrocesso de turnos, outlines de sessão e recuperação.",
+        "pickTip": "Procure plugins que preservem caminhos de arquivos exatos, saídas de testes e restrições de arquitetura durante a compactação."
+      },
+      "claude-code": {
+        "title": "Melhores plugins do DeepSeek Harness para quem usa Claude Code e Codex (2026)",
+        "shortTitle": "Ponte com Claude Code e Codex",
+        "description": "Está migrando do Claude Code ou do Codex para o DeepSeek Harness? Veja os melhores plugins do DSH para skills compatíveis, TUIs, roteadores de modelos e sincronização de regras.",
+        "intro": "É comum desenvolvedores usarem o DeepSeek Harness junto com o Claude Code e o Codex. Estes plugins fazem a ponte entre skills, regras de projeto, UX de terminal e fluxos de trabalho com vários modelos.",
+        "pickTip": "Escolha adaptadores que reutilizem os diretórios de regras e skills que você já tem no projeto, sem duplicar configuração."
+      },
+      "im-channels": {
+        "title": "Melhores plugins de canais de chat e mensageria para DeepSeek Harness — Telegram, Discord, Slack, Lark (2026)",
+        "shortTitle": "Canais de chat e mensageria",
+        "description": "Conecte o DeepSeek Harness ao Telegram, Discord, Slack, Lark/Feishu e WeChat com os melhores adaptadores de canal da comunidade.",
+        "intro": "Os plugins de canal transformam o mensageiro que você já usa no dia a dia (Telegram, Discord, Slack, Lark/Feishu ou WeChat) em uma interface ao vivo para disparar e acompanhar tarefas do DSH.",
+        "pickTip": "Prefira adaptadores baseados em APIs oficiais de bots, com listas explícitas de usuários permitidos e isolamento de sessão por thread."
+      },
+      "remote-mobile": {
+        "title": "Melhores clientes de controle remoto, desktop e mobile para DeepSeek Harness (2026)",
+        "shortTitle": "Clientes remotos, desktop e mobile",
+        "description": "Controle o DeepSeek Harness por apps desktop, apps companheiros para iOS/Android e interfaces Web: compare os melhores clientes da comunidade.",
+        "intro": "Acompanhe tarefas de agentes de longa duração longe da sua mesa, com apps desktop dedicados, apps mobile companheiros e clientes web remotos criptografados para o DSH.",
+        "pickTip": "Priorize clientes open source com autenticação forte por token/Tailscale, saída em streaming ao vivo e uma boa experiência de aprovação."
+      },
+      "themes-skins": {
+        "title": "Melhores temas e skins para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Temas e skins visuais",
+        "description": "Descubra os melhores temas de cores, skins de modo escuro e pacotes visuais personalizados para o DeepSeek Harness, ranqueados pelas estrelas da comunidade.",
+        "intro": "Personalize o DeepSeek Harness com tipografia nítida, temas de código de alto contraste e wallpapers dinâmicos selecionados do ecossistema dsh-plugin.",
+        "pickTip": "Confira as datas dos commits recentes e a legibilidade nos modos escuro e claro antes de fixar o tema do dia a dia."
+      },
+      "ui-sidebar": {
+        "title": "Melhores plugins de interface, barra lateral e workspace para DeepSeek Harness (2026)",
+        "shortTitle": "Melhorias de interface e barra lateral",
+        "description": "Turbine o workspace do DeepSeek Harness com barras laterais melhores, quadros kanban, outlines e painéis visuais ricos.",
+        "intro": "Transforme o DeepSeek Harness em uma bancada de produtividade completa, com barras laterais aprimoradas, outlines de turnos, quadros kanban e painéis de pré-visualização ao vivo.",
+        "pickTip": "Comece por um plugin de barra lateral/outline: é o que traz o maior ganho diário de produtividade com o mínimo de poluição visual."
+      },
+      "coding-devtools": {
+        "title": "Melhores plugins de programação e desenvolvimento para DeepSeek Harness (2026)",
+        "shortTitle": "Ferramentas de programação e desenvolvimento",
+        "description": "Plugins essenciais de programação, busca de código, diff do Git, CLI e fluxos de engenharia para quem desenvolve com o DeepSeek Harness.",
+        "intro": "Um kit selecionado para engenheiros de software que usam o DeepSeek Harness todos os dias, cobrindo busca de código, revisão de diffs, melhorias no terminal e automação de build.",
+        "pickTip": "Dê preferência a plugins com instalação verificada via npm/Release e commits ativos alinhados às versões atuais do DSH."
+      },
+      "desktop-pet": {
+        "title": "Melhores plugins de mascote e companheiro de desktop para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Mascotes e companheiros de desktop",
+        "description": "Mascotes de desktop, avatares animados e companheiros de IA reativos mais populares para o DeepSeek Harness, ranqueados por estrelas.",
+        "intro": "Os plugins de mascote de desktop dão vida ao DeepSeek Harness com animações reativas que respondem enquanto o agente pensa, escreve código, roda testes ou conclui tarefas.",
+        "pickTip": "Verifique o suporte a sistemas operacionais (macOS/Windows/Linux) e se o mascote é renderizado dentro da janela do DSH ou como um overlay nativo na área de trabalho."
+      },
+      "browser-automation": {
+        "title": "Melhores plugins de automação de navegador e GUI para DeepSeek Harness (2026)",
+        "shortTitle": "Automação de navegador e GUI",
+        "description": "Os melhores plugins de Playwright, ponte com o Chrome, inspeção visual e automação de GUI para o DeepSeek Harness.",
+        "intro": "Dê olhos e mãos ao DeepSeek Harness na web: automatize a verificação E2E de UI, a inspeção do DOM, capturas de tela e fluxos de navegador direto do seu agente.",
+        "pickTip": "Use plugins baseados em Playwright/CDP para testes automatizados repetíveis, ou pontes por extensão do Chrome quando quiser reaproveitar sessões já autenticadas."
+      },
+      "voice-tts": {
+        "title": "Melhores plugins de voz, TTS e transcrição de fala para DeepSeek Harness (2026)",
+        "shortTitle": "Voz, TTS e transcrição de fala",
+        "description": "Adicione entrada por voz com as mãos livres, alertas de conclusão de tarefas e saída de voz TTS expressiva ao DeepSeek Harness.",
+        "intro": "Fale com o DeepSeek Harness ou receba avisos em voz quando builds longos e execuções de agentes terminarem, usando os melhores plugins de STT e TTS da comunidade.",
+        "pickTip": "Escolha plugins de Whisper local/TTS nativo para ter privacidade e custo zero de API, ou mecanismos de voz neurais para uma narração mais rica."
+      },
+      "local-llm-ollama": {
+        "title": "Melhores plugins local-first e Ollama para DeepSeek Harness (2026)",
+        "shortTitle": "Local-first e Ollama",
+        "description": "Rode o DeepSeek Harness com privacidade usando as melhores integrações com Ollama, armazenamento local-first e plugins sem dependência de nuvem.",
+        "intro": "Feitos para fluxos de trabalho que priorizam privacidade e funcionam offline: conheça os melhores plugins do DSH com suporte a Ollama, modelos locais e armazenamento de dados local-first.",
+        "pickTip": "Combine roteadores de modelos locais com regras de fallback, para que tarefas leves fiquem no local e raciocínios difíceis escalem sem atrito."
+      },
+      "security-guardrails": {
+        "title": "Melhores plugins de segurança, guardrails e privacidade para DeepSeek Harness (2026)",
+        "shortTitle": "Segurança e guardrails",
+        "description": "Proteja sua máquina e seus segredos com os melhores guardrails de comandos, redes de segurança, logs de auditoria e plugins de privacidade para o DeepSeek Harness.",
+        "intro": "Quando agentes têm acesso ao shell e a arquivos, guardrails fazem diferença. Conheça os melhores plugins do DSH para bloquear comandos destrutivos, ocultar segredos e auditar a segurança.",
+        "pickTip": "Procure hooks determinísticos de pré-execução que bloqueiem comandos de shell arriscados e ocultem credenciais antes que elas saiam da sua máquina."
+      },
+      "agent-skills": {
+        "title": "Melhores plugins de skills de agente e gerenciamento de prompts para DeepSeek Harness (2026)",
+        "shortTitle": "Skills de agente e prompts",
+        "description": "Organize, compartilhe e acione skills de agente e templates de prompt reutilizáveis no DeepSeek Harness.",
+        "intro": "Skills e pacotes de prompts reutilizáveis transformam prompts improvisados em procedimentos de engenharia repetíveis para revisão de código, testes, documentação e releases.",
+        "pickTip": "Escolha carregadores de skills que ofereçam escopo por repositório e suportem manifestos de skills em Markdown padrão."
+      },
+      "markdown-notes": {
+        "title": "Melhores plugins de Markdown, base de conhecimento e notas para DeepSeek Harness (2026)",
+        "shortTitle": "Markdown e bases de conhecimento",
+        "description": "Conecte o DeepSeek Harness a vaults de Markdown, Obsidian, Notion e bases de conhecimento pessoais com RAG.",
+        "intro": "Transforme notas em Markdown, PDFs de pesquisa, vaults do Obsidian e workspaces do Notion em contexto consultável dentro do DeepSeek Harness.",
+        "pickTip": "Prefira indexadores locais incrementais para vaults grandes de Markdown, assim a busca continua instantânea sem reindexar tudo com embeddings."
+      },
+      "most-downloaded": {
+        "title": "Plugins do DeepSeek Harness (DSH) mais baixados (ranking de 2026)",
+        "shortTitle": "Mais baixados",
+        "description": "Ranking ao vivo dos plugins do DeepSeek Harness mais instalados no npm, no npmmirror e nos GitHub Releases.",
+        "intro": "Estrelas medem interesse; downloads medem a adoção real. O dshfind consulta diariamente o npm, registries espelho e os GitHub Releases para ranquear os plugins do DSH mais instalados.",
+        "pickTip": "Ordenado por downloads acumulados verificados. Abra a página de qualquer plugin para ver o detalhamento exato por canal e o comando de instalação."
+      },
+      "trending-weekly": {
+        "title": "Plugins do DeepSeek Harness (DSH) em alta nesta semana (2026)",
+        "shortTitle": "Em alta na semana",
+        "description": "Os plugins do DeepSeek Harness que mais crescem, ranqueados pelo ganho de estrelas no GitHub nos últimos 7 dias e atualizados diariamente no dshfind.",
+        "intro": "Descubra ferramentas em ascensão logo no início: este ranking ordena os repositórios do DeepSeek Harness pelo crescimento líquido de estrelas no GitHub nos últimos 7 dias.",
+        "pickTip": "Repositórios em ascensão rápida mudam depressa. Confira a nota de engenharia do dshfind e o selo de instalabilidade de cada plugin antes de adotá-lo em fluxos críticos."
+      },
+      "top-scored": {
+        "title": "Plugins do DeepSeek Harness mais bem avaliados, notas S e A (2026)",
+        "shortTitle": "Melhores notas de qualidade S/A",
+        "description": "Plugins do DeepSeek Harness com nota 70+ (graus S e A) no benchmark multidimensional de engenharia, atividade e manutenção do dshfind.",
+        "intro": "Muitas estrelas, por si só, não garantem uma boa engenharia. Este ranking lista os plugins do DSH avaliados com 70+ (graus A e S) na nota de atividade, engenharia e qualidade dos mantenedores do dshfind.",
+        "pickTip": "Ponto de partida ideal para fluxos de produção: a página de detalhes de cada plugin mostra o detalhamento completo da nota e as observações de engenharia geradas por IA."
+      },
+      "official-featured": {
+        "title": "Plugins oficiais e escolhas dos editores para DeepSeek Harness (2026)",
+        "shortTitle": "Oficiais e escolhas dos editores",
+        "description": "Comece por aqui: plugins oficiais do DeepSeek Harness e Escolhas dos Editores verificadas à mão pela equipe do dshfind.",
+        "intro": "Perdido entre quase 40.000 plugins? Esta lista selecionada reúne os repositórios oficiais do DSH e os destaques da comunidade escolhidos a dedo e verificados pelos editores do dshfind.",
+        "pickTip": "Quem está começando tem o retorno mais rápido escolhendo, nesta lista, um aprimoramento de interface, um plugin de memória e uma integração de MCP/ferramentas."
+      },
+      "typescript-plugins": {
+        "title": "Melhores plugins TypeScript para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Plugins TypeScript",
+        "description": "Os melhores plugins do DeepSeek Harness nativos em TypeScript: integrações com Cordis com tipagem segura e implementações de referência.",
+        "intro": "TypeScript é a linguagem de primeira classe do DeepSeek Harness e do Cordis. Explore os plugins TypeScript mais estrelados, tanto para uso diário quanto como referências de arquitetura limpas.",
+        "pickTip": "Quem desenvolve plugins pode estudar aqui os repositórios TypeScript com as melhores notas, junto com as lições sobre Cordis do dshfind."
+      },
+      "python-plugins": {
+        "title": "Melhores plugins Python para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Plugins Python",
+        "description": "Os melhores plugins do DeepSeek Harness feitos em Python, para fluxos de trabalho de IA, RAG, automação de pesquisa e servidores MCP.",
+        "intro": "Python se destaca em ferramentas de ML, pipelines de RAG, fluxos científicos e servidores MCP. Navegue pelos plugins Python mais estrelados do ecossistema DSH.",
+        "pickTip": "Confira os requisitos de runtime e de ambiente Python (uv, pip ou venv) em cada repositório antes de instalar."
+      },
+      "rust-go-plugins": {
+        "title": "Melhores plugins de alto desempenho em Rust e Go para DeepSeek Harness (2026)",
+        "shortTitle": "Plugins Rust e Go",
+        "description": "Plugins, CLIs e clientes desktop nativos em Rust e Go, rápidos e de baixo consumo de memória, para o DeepSeek Harness.",
+        "intro": "Os projetos em Rust e Go do ecossistema DSH entregam distribuição em um único binário, consumo mínimo de memória e desempenho muito rápido em CLI e desktop.",
+        "pickTip": "Prefira repositórios que publiquem binários pré-compilados nos GitHub Releases para o seu SO/arquitetura, para instalar na hora."
+      }
+    }
+  },
+  "es": {
+    "footer": {
+      "best": "Mejores guías",
+      "compare": "Comparar plugins",
+      "stats": "Estadísticas del ecosistema",
+      "about": "Acerca de",
+      "contact": "Contacto",
+      "privacy": "Política de privacidad",
+      "updated": "Última actualización"
+    },
+    "legal": {
+      "about": {
+        "title": "Acerca de dshfind",
+        "description": "dshfind es un sitio comunitario independiente sobre DeepSeek Harness (DSH): cursos, un directorio de plugins y un foro.",
+        "sections": [
+          {
+            "heading": "Quiénes somos",
+            "paragraphs": [
+              "dshfind (dshfind.com) es un sitio web comunitario independiente para desarrolladores y usuarios de DeepSeek Harness (DSH). Lo gestionan mantenedores de la comunidad y su código fuente está abierto en GitHub.",
+              "dshfind no está afiliado a DeepSeek, ni cuenta con su aval o patrocinio. «DeepSeek» y «DeepSeek Harness» son nombres de sus respectivos propietarios y se usan aquí únicamente para describir el software sobre el que trata nuestro contenido."
+            ]
+          },
+          {
+            "heading": "Qué ofrecemos",
+            "paragraphs": [
+              "Centro de aprendizaje: cursos originales, entre ellos una lectura detallada del artículo de Cordis y una introducción a DSH que va de los conceptos al desarrollo práctico de plugins.",
+              "Directorio de plugins: plugins de DSH de la comunidad con categorías, puntuaciones, comandos de instalación y reseñas editoriales. El código y los README de los plugins pertenecen a sus autores; las páginas de detalle dan el crédito correspondiente y enlazan al repositorio de origen.",
+              "Documentación: una traducción comunitaria no oficial de la documentación de DeepSeek Harness. Cada página cita su fuente original; el original oficial es el que prevalece.",
+              "Foro: inicia sesión con GitHub para participar en los debates. Las publicaciones las escriben miembros de la comunidad y pueden denunciarse y moderarse."
+            ]
+          },
+          {
+            "heading": "Principios editoriales",
+            "paragraphs": [
+              "Las selecciones y reseñas del equipo editorial se redactan a mano. Los proyectos sospechosos (como los repositorios que suplantan a los oficiales) llevan una advertencia y se sitúan al final de la clasificación. El contenido patrocinado está claramente señalado y no influye en las selecciones ni en las puntuaciones."
+            ]
+          }
+        ]
+      },
+      "contact": {
+        "title": "Contacto",
+        "description": "Cómo informar de problemas, corregir la información de un plugin o presentar reclamaciones de derechos de autor y de contenido.",
+        "sections": [
+          {
+            "heading": "Ponte en contacto",
+            "paragraphs": [
+              "Para informar de errores, proponer funciones o corregir la información de un plugin, abre una incidencia en GitHub Issues. Normalmente respondemos en unos pocos días.",
+              "Para debatir con la comunidad y pedir ayuda, escribe en nuestro foro comunitario."
+            ]
+          },
+          {
+            "heading": "Reclamaciones de derechos de autor y de contenido",
+            "paragraphs": [
+              "Si eres el autor de un plugin o de un documento y quieres que se modifique o se elimine su página, o crees que algún contenido infringe tus derechos, contáctanos a través de GitHub Issues e incluye un enlace que acredite tu identidad (por ejemplo, la titularidad del repositorio). Actuaremos con rapidez una vez verificado."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Política de privacidad",
+        "description": "Qué datos recopila dshfind, cómo se utilizan y cómo usan las cookies terceros, incluida la publicidad de Google.",
+        "sections": [
+          {
+            "heading": "Resumen",
+            "paragraphs": [
+              "Esta política explica qué información recopila y trata dshfind.com («el sitio») cuando lo visitas. Todo el contenido público puede leerse sin iniciar sesión."
+            ]
+          },
+          {
+            "heading": "Información que recopilamos",
+            "paragraphs": [
+              "Analítica: usamos Cloudflare Web Analytics para contar las visitas a las páginas. No utiliza cookies ni realiza seguimiento entre sitios. El sitio está alojado en Cloudflare, que procesa datos de las solicitudes, como las direcciones IP, para garantizar la seguridad y prevenir abusos.",
+              "Almacenado en tu dispositivo: tu preferencia de idioma se guarda en una cookie llamada NEXT_LOCALE. Tu tema (oscuro/claro) y tu progreso de aprendizaje se guardan en el almacenamiento local de tu navegador y nunca se suben.",
+              "Cuentas: si inicias sesión con GitHub, recibimos y almacenamos tu nombre de usuario, tu avatar y la información pública de tu perfil de GitHub, y usamos una cookie de sesión para mantenerte conectado. Nunca recibimos tu contraseña de GitHub.",
+              "Contenido que publicas: las publicaciones, los comentarios y los votos del foro se muestran públicamente junto con tu nombre de usuario de GitHub."
+            ]
+          },
+          {
+            "heading": "Publicidad y cookies de terceros",
+            "paragraphs": [
+              "El sitio puede mostrar anuncios a través de Google AdSense. Los proveedores externos, incluido Google, utilizan cookies, balizas web, direcciones IP e identificadores similares para mostrar anuncios basados en tus visitas anteriores a este y a otros sitios web.",
+              "Puedes desactivar la publicidad personalizada en la Configuración de anuncios de Google, o desactivar las cookies de proveedores externos en aboutads.info.",
+              "A los visitantes del Espacio Económico Europeo, el Reino Unido y Suiza se les pide su consentimiento antes de utilizar cookies publicitarias, y pueden cambiar su decisión en cualquier momento."
+            ]
+          },
+          {
+            "heading": "Tus derechos y el intercambio de datos",
+            "paragraphs": [
+              "Usamos esta información únicamente para hacer funcionar el sitio, mostrar lo que publicas, prevenir abusos y mejorar el servicio. No vendemos información personal. Puedes eliminar tus propias publicaciones y comentarios en cualquier momento y solicitar la eliminación de los datos de tu cuenta a través de GitHub Issues."
+            ]
+          }
+        ]
+      }
+    },
+    "categoryGuides": {
+      "skin": {
+        "summary": "Los plugins de temas y skins personalizan los colores, la tipografía, los fondos de pantalla y el acabado visual de DeepSeek Harness sin alterar el comportamiento del runtime principal.",
+        "selectionTip": "Busca un mantenimiento activo con los tokens de interfaz recientes de DSH, paridad entre modo oscuro y claro, y comandos de instalación verificados en dshfind.",
+        "useCaseQ": "¿Los temas y skins de DeepSeek Harness afectan al rendimiento en ejecución o a los datos de sesión?",
+        "useCaseA": "No. Los plugins de skin se enganchan a las superficies de estilo de la interfaz de Cordis, no a los pipelines de ejecución del modelo, por lo que añaden una sobrecarga insignificante y se pueden activar o desactivar con seguridad."
+      },
+      "ui": {
+        "summary": "Los plugins de mejora de la interfaz amplían DeepSeek Harness con barras laterales más completas, tableros kanban, esquemas de sesión, visores de diferencias y paneles de productividad.",
+        "selectionTip": "Si combinas varios plugins de interfaz, elige repositorios con mantenimiento activo, basados en los slots de interfaz estándar de Cordis y con buenas puntuaciones de calidad en dshfind.",
+        "useCaseQ": "¿Puedo ejecutar varios plugins de interfaz de DeepSeek Harness a la vez?",
+        "useCaseA": "Sí. Los efectos reversibles de Cordis aíslan los montajes de interfaz de cada plugin, así que puedes combinar extensiones de barra lateral, esquema y paneles, y desactivar cualquiera de ellas en tiempo de ejecución sin dejar rastro."
+      },
+      "agent": {
+        "summary": "Los plugins de agentes y flujos de trabajo añaden a DeepSeek Harness orquestación multiagente, enrutamiento de skills, gobernanza del contexto y bucles de ejecución autónoma.",
+        "selectionTip": "Evalúa la compatibilidad con MCP y skills, las salvaguardas de permisos y el ritmo de mantenimiento a través de las subpuntuaciones de actividad e ingeniería de dshfind.",
+        "useCaseQ": "¿En qué se diferencian los plugins de Agent de DSH de los plugins de Tool estándar?",
+        "useCaseA": "Los plugins de Tool exponen acciones discretas y deterministas, mientras que los plugins de Agent orquestan bucles de planificación, subagentes, estrategias de prompts y ejecución en varios pasos."
+      },
+      "memory": {
+        "summary": "Los plugins de memoria llevan DeepSeek Harness más allá de una única ventana de contexto con persistencia entre sesiones, grafos de conocimiento del proyecto, búsqueda RAG/FTS5 y compactación.",
+        "selectionTip": "Elige plugins de memoria locales basados en SQLite/Markdown si buscas máxima privacidad, o capas de memoria con índice vectorial si trabajas con grandes bases de código de varios repositorios.",
+        "useCaseQ": "¿Dónde almacenan los plugins de memoria de DeepSeek Harness el conocimiento de las conversaciones?",
+        "useCaseA": "La mayoría de los plugins de memoria de DSH mejor clasificados priorizan lo local y guardan notas indexadas en SQLite, FTS5 o archivos Markdown locales; consulta la documentación del repositorio antes de activar la sincronización en la nube."
+      },
+      "client": {
+        "summary": "Los plugins de cliente llevan DeepSeek Harness a aplicaciones de escritorio, apps móviles complementarias para iOS/Android, interfaces web y TUIs de terminal para supervisarlo y controlarlo de forma remota.",
+        "selectionTip": "En los clientes remotos, comprueba la autenticación (tokens, túneles SSH/Tailscale) y da preferencia a repositorios de código abierto con muchas descargas y versiones activas.",
+        "useCaseQ": "¿Cómo puedo controlar una instancia local de DeepSeek Harness desde el móvil o desde otro equipo?",
+        "useCaseA": "Instala un plugin de cliente remoto o de puente web/móvil de esta categoría y empareja con él por LAN, Tailscale o un relay autenticado para transmitir las sesiones y aprobar acciones."
+      },
+      "channel": {
+        "summary": "Los plugins de canal conectan DeepSeek Harness con Lark/Feishu, WeChat, DingTalk, Telegram, Discord y Slack para flujos de trabajo y notificaciones desde el chat.",
+        "selectionTip": "Comprueba si el adaptador usa las API de bots o webhooks oficiales, si admite el aislamiento de sesiones por chat y si gestiona tarjetas enriquecidas o archivos adjuntos.",
+        "useCaseQ": "¿Cómo conecto DeepSeek Harness a Telegram, Discord, Slack o Lark/Feishu?",
+        "useCaseA": "Instala uno de los plugins adaptadores de canal que aparecen más abajo y proporciona el token de bot o las credenciales de aplicación de tu plataforma; DSH podrá recibir prompts y enviar actualizaciones de progreso directamente en el chat."
+      },
+      "tools": {
+        "summary": "Tools es la categoría de plugins más grande de DeepSeek Harness: abarca puentes MCP, automatización del navegador, búsqueda en código y bases de datos, utilidades de CLI e integraciones para desarrolladores.",
+        "selectionTip": "Prioriza los plugins con comandos de instalación verificados por npm o Release y afina la búsqueda con etiquetas muy representativas como #mcp, #developer-tools o #browser.",
+        "useCaseQ": "¿Pueden los plugins de herramientas de DeepSeek Harness funcionar junto con servidores MCP existentes?",
+        "useCaseA": "Sí. DSH se integra sin problemas con MCP, y esta categoría incluye gestores, puentes y wrappers de MCP específicos para exponer dentro de DSH las herramientas MCP que ya tienes."
+      },
+      "fun": {
+        "summary": "Los plugins divertidos e interactivos añaden mascotas de escritorio, compañeros de voz, respuestas visuales y pequeñas interacciones lúdicas para que las sesiones largas de programación con DSH sean más llevaderas.",
+        "selectionTip": "Las mascotas de escritorio y los compañeros de voz pueden depender de las API de superposición o de audio del sistema operativo; consulta la compatibilidad de plataforma (macOS/Windows/Linux) en la página de detalle de cada plugin.",
+        "useCaseQ": "¿Las mascotas de escritorio y los plugins divertidos de DeepSeek Harness funcionan en macOS y en Windows?",
+        "useCaseA": "Los plugins divertidos basados en web o en interfaz Electron suelen funcionar en todas las plataformas, mientras que los que usan superposición nativa o TTS local indican sus requisitos de sistema operativo en su README."
+      },
+      "resource": {
+        "summary": "Recursos reúne listas awesome, plantillas de inicio, paquetes de prompts, conjuntos de reglas y repositorios de referencia para desarrolladores que aprenden o desarrollan sobre DeepSeek Harness.",
+        "selectionTip": "Si vas a crear tu primer plugin de DSH, parte de una de las plantillas de inicio en TypeScript con más estrellas de esta categoría y combínala con los cursos gratuitos de DSH y Cordis de dshfind.",
+        "useCaseQ": "¿Por dónde empiezo si quiero crear mi propio plugin de DeepSeek Harness?",
+        "useCaseA": "Elige una plantilla de inicio con mantenimiento activo de esta categoría y sigue las lecciones de desarrollo de plugins de dshfind y la documentación oficial de Develop para ejecutar tu primer plugin en local."
+      }
+    },
+    "ui": {
+      "guideTitle": "Guía de compra",
+      "topTableTitle": "Los 5 mejores plugins de {name} de un vistazo",
+      "colRank": "#",
+      "colPlugin": "Plugin",
+      "colStars": "Estrellas / 7 d",
+      "colDownloads": "Descargas",
+      "colScore": "Puntuación",
+      "colLang": "Lenguaje",
+      "colSummary": "Resumen",
+      "bestGuideCta": "Abrir la guía Best seleccionada",
+      "compareCta": "Comparar los mejores plugins cara a cara",
+      "faqTitle": "Preguntas frecuentes",
+      "catFaqQ1": "¿Cuáles son los plugins de {name} más populares de DeepSeek Harness en 2026?",
+      "catFaqA1": "Actualmente dshfind rastrea {total} plugins de {name}, sincronizados a diario desde GitHub. Entre los repositorios principales están {top3}.",
+      "catFaqQ3": "¿Cómo elijo el plugin de {name} de DSH adecuado?",
+      "catFaqA3": "{tip} Compara las estrellas, el crecimiento semanal, las descargas y las puntuaciones de calidad de dshfind en la tabla de arriba y, después, abre la página de cualquier plugin para ver su comando de instalación verificado.",
+      "bestMetaTitle": "Las mejores guías de plugins de DeepSeek Harness (DSH) (2026)",
+      "bestMetaDesc": "24 guías seleccionadas de plugins de DeepSeek Harness por caso de uso, clasificación y stack tecnológico: MCP, memoria, multiagente, canales de mensajería, mascotas de escritorio y mucho más.",
+      "bestHeading": "Las mejores guías de plugins de DeepSeek Harness (DSH)",
+      "bestSubtitle": "Encuentra rápidamente el plugin adecuado con 24 guías de casos de uso seleccionadas y clasificaciones en vivo, sincronizadas dos veces al día desde GitHub, npm y las puntuaciones de calidad de dshfind.",
+      "bestCrumb": "Mejores guías",
+      "bestGroupCore": "Capacidades principales",
+      "bestGroupWorkflow": "Flujos de trabajo y casos de uso populares",
+      "bestGroupRanking": "Clasificaciones en vivo",
+      "bestGroupStack": "Por stack tecnológico",
+      "bestPluginsCount": "{n} plugins coincidentes",
+      "bestTldrTitle": "Veredicto rápido y consejos de selección",
+      "bestTopTableTitle": "Matriz comparativa del Top 10",
+      "bestAllPicksTitle": "Todas las selecciones destacadas",
+      "bestRelatedTitle": "Sigue explorando",
+      "bestMoreGuidesTitle": "Más guías Best de DSH",
+      "bestMatchedLine": "Mostrando los {shown} primeros de {total} repositorios coincidentes (sincronizados a diario)",
+      "bestFaqQ1": "¿Cuáles son los 3 mejores plugins de {title} para DeepSeek Harness en 2026?",
+      "bestFaqA1": "Entre los {total} repositorios coincidentes que dshfind rastrea a diario, las 3 mejores opciones son {top3}.",
+      "bestFaqQ2": "¿Cómo se clasifica y se actualiza esta clasificación de DeepSeek Harness?",
+      "bestFaqA2": "dshfind sincroniza el topic dsh-plugin de GitHub dos veces al día y combina las estrellas, el crecimiento en 7 días, las descargas de npm, de espejos y de Release, y la puntuación de calidad de ingeniería de dshfind, a la vez que filtra los repositorios de riesgo.",
+      "bestFaqQ3": "¿Cómo instalo un plugin de esta guía?",
+      "bestFaqA3": "{tip} Abre la página de detalle de cualquier plugin de más abajo para copiar su comando de instalación verificado y consultar la documentación relacionada.",
+      "compareMetaTitle": "Compara plugins de DeepSeek Harness (DSH) cara a cara",
+      "compareMetaDesc": "Explora {n} comparativas directas de plugins de DeepSeek Harness en 9 categorías: estrellas, crecimiento semanal, descargas, puntuaciones de calidad y mantenimiento.",
+      "compareHeading": "Comparar plugins de DeepSeek Harness",
+      "compareSubtitle": "¿Dudas entre dos plugins populares de DSH? Consulta {n} comparativas cara a cara basadas en las estrellas de GitHub, las descargas y las puntuaciones de calidad de dshfind, sincronizadas a diario.",
+      "compareCrumb": "Comparar",
+      "compareTitleTpl": "{a} vs {b}: comparativa de plugins de {cat} de DeepSeek Harness (2026)",
+      "compareDescTpl": "Comparativa cara a cara de {fullA} ({starsA}★) y {fullB} ({starsB}★): estrellas, crecimiento en 7 días, descargas, puntuaciones de calidad y cuándo elegir cada uno.",
+      "compareVerdictTitle": "Veredicto rápido",
+      "compareMatrixTitle": "Métricas cara a cara",
+      "compareMetric": "Métrica",
+      "compareStars": "Estrellas de GitHub",
+      "compareWeeklyGrowth": "Crecimiento de estrellas en 7 días",
+      "compareDownloads": "Descargas rastreadas",
+      "compareScore": "Puntuación de calidad de dshfind",
+      "compareLanguage": "Lenguaje",
+      "compareContributors": "Colaboradores",
+      "compareUpdated": "Última actualización",
+      "compareBadges": "Insignias de estado",
+      "compareUniqueTags": "Etiquetas exclusivas",
+      "compareSharedTags": "Etiquetas compartidas",
+      "compareWhen": "Cuándo elegir {name}",
+      "compareViewDetail": "Ver detalles y comando de instalación",
+      "compareAltTitle": "Mejores alternativas de {cat}",
+      "compareDetailHeading": "Compara {name} con otras alternativas",
+      "compareVerdictTpl": "Tanto {a} ({starsA} estrellas) como {b} ({starsB} estrellas) son plugins de {cat} líderes de DeepSeek Harness. {starWinner} lidera en estrellas de GitHub, mientras que {fresher} tiene los commits más recientes.",
+      "compareChooseA": "Elige {a} si priorizas su adopción por parte de la comunidad, su stack en {lang} y lo bien que encaja en tu flujo de trabajo.",
+      "compareChooseB": "Elige {b} si prefieres su enfoque de diseño, su ecosistema de {lang} o su impulso reciente.",
+      "compareFaqQ1": "¿Cuál es mejor para DeepSeek Harness: {a} o {b}?",
+      "compareFaqQ2": "¿Qué plugin tiene un mantenimiento más activo, {a} o {b}?",
+      "compareFaqA2": "{a} recibió su último push el {dateA} y {b} el {dateB}, por lo que {fresher} es el repositorio actualizado más recientemente.",
+      "compareFaqQ3": "¿Puedo instalar {a} y {b} a la vez en DSH?",
+      "compareFaqA3": "Como ambos pertenecen a la categoría {cat}, es posible que se solapen comandos o slots de interfaz. Pruébalos de uno en uno y quédate con el que mejor encaje en tu flujo de trabajo.",
+      "statsMetaTitle": "Estadísticas e informe del ecosistema de plugins de DeepSeek Harness (DSH) (2026)",
+      "statsMetaDesc": "Estadísticas en vivo del ecosistema de DeepSeek Harness, rastreadas a diario por dshfind: {total} plugins, {authors} autores, desglose por categorías, cuota de lenguajes, descargas destacadas y crecimiento semanal.",
+      "statsCrumb": "Estadísticas del ecosistema",
+      "statsHeading": "Informe del ecosistema de plugins de DeepSeek Harness (DSH)",
+      "statsSubtitle": "Métricas propias del ecosistema, sincronizadas dos veces al día desde GitHub dsh-plugin, los registros de npm y sus espejos, y GitHub Releases (instantánea: {date}).",
+      "statsKTotal": "Plugins rastreados",
+      "statsKAuthors": "Autores únicos",
+      "statsKQuality": "Plugins con puntuación de calidad",
+      "statsKDownloads": "Descargas rastreadas",
+      "statsSecCat": "1. Plugins por categoría",
+      "statsSecLang": "2. Los 10 lenguajes de programación principales",
+      "statsSecDl": "3. Los 10 plugins más descargados",
+      "statsSecGrowth": "4. Los 10 plugins de más rápido crecimiento (7 d)",
+      "statsSecMethod": "Metodología y datos abiertos",
+      "statsMethodBody": "Generado a partir del conjunto de datos de dshfind, actualizado dos veces al día ({total} repositorios válidos y sin riesgo; {scored} con puntuación de calidad, entre ellos {sGrade} plugins de grado S y {aGrade} de grado A). API pública: https://api.dshfind.com/v1/plugins · Catálogo para LLM: https://dshfind.com/llms-full.txt.",
+      "statsColCat": "Categoría",
+      "statsColCount": "Plugins",
+      "statsColShare": "Cuota",
+      "statsColLeader": "Plugin líder",
+      "statsColGuide": "Guía Best",
+      "statsColGrowth": "Crecimiento 7 d",
+      "statsGuideLink": "Guía →",
+      "tagSummary": "Explora {total} plugins de DeepSeek Harness etiquetados con #{name} (lenguajes principales: {langs}), clasificados a diario por estrellas, descargas y puntuación de calidad de dshfind.",
+      "tagTableTitle": "Los 5 mejores plugins de #{name} de un vistazo",
+      "tagFaqQ1": "¿Cuáles son los plugins de DeepSeek Harness más populares con la etiqueta #{name}?",
+      "tagFaqA1": "Actualmente dshfind indexa {total} plugins de DSH con la etiqueta #{name}. Entre los repositorios principales están {top3}.",
+      "tagFaqQ2": "¿Qué lenguajes son los más habituales en los plugins de DSH con la etiqueta #{name}?",
+      "tagFaqA2": "La mayoría de los plugins de esta etiqueta están desarrollados con {langs}, y se sincronizan a diario desde GitHub con comandos de instalación verificados y puntuaciones de calidad."
+    },
+    "bestCollections": {
+      "mcp": {
+        "title": "Los mejores plugins MCP para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "MCP y puentes de herramientas",
+        "description": "Los mejores plugins y gestores de servidores del Model Context Protocol (MCP) para DeepSeek Harness, ordenados por estrellas, crecimiento semanal, descargas y puntuaciones de calidad de dshfind.",
+        "intro": "El Model Context Protocol (MCP) conecta DeepSeek Harness con bases de datos, navegadores, APIs y herramientas locales externas. Esta guía reúne los gestores MCP y los puentes nativos con mejor señal que dshfind rastrea a diario.",
+        "pickTip": "Elige un gestor MCP dedicado si manejas varios servidores externos; opta por un puente de propósito único si buscas menos sobrecarga y permisos más acotados."
+      },
+      "memory": {
+        "title": "Los mejores plugins de memoria para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Memoria a largo plazo y RAG",
+        "description": "Compara los mejores plugins de memoria entre sesiones, grafos de conocimiento local-first y RAG/FTS5 para DeepSeek Harness, con estrellas y puntuaciones en vivo.",
+        "intro": "Los plugins de memoria permiten que DeepSeek Harness conserve las convenciones del proyecto, las decisiones de arquitectura y las preferencias del usuario entre sesiones, sin tener que repetir el contexto.",
+        "pickTip": "Elige plugins de memoria local-first con SQLite/Markdown si valoras la privacidad y no quieres claves externas, o motores de memoria con vectores para espacios de trabajo grandes con varios repositorios."
+      },
+      "multi-agent": {
+        "title": "Los mejores plugins multiagente para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Orquestación multiagente",
+        "description": "Los mejores plugins de orquestación multiagente, equipos de subagentes y flujos de trabajo autónomos para DeepSeek Harness, clasificados a diario.",
+        "intro": "Los plugins multiagente permiten que DeepSeek Harness reparta objetivos de ingeniería complejos, en paralelo, entre subagentes especializados: planificador, programador, revisor y verificador.",
+        "pickTip": "Prefiere orquestadores con buen aislamiento del espacio de trabajo, límites explícitos de tokens y costes, y traspasos deterministas."
+      },
+      "context-compaction": {
+        "title": "Los mejores plugins de compactación de contexto y sesiones para DeepSeek Harness (2026)",
+        "shortTitle": "Compactación de contexto y sesiones",
+        "description": "Mantén las sesiones largas de DSH ágiles y económicas con los mejores plugins de compresión de contexto, rebobinado de sesión, ramificación y esquemas.",
+        "intro": "Las sesiones largas con agentes sufren inflado de contexto, deriva y costes de tokens. Estos plugins añaden a DeepSeek Harness compactación inteligente, rebobinado de turnos, esquemas de sesión y recuperación.",
+        "pickTip": "Busca plugins que conserven las rutas de archivo exactas, las salidas de las pruebas y las restricciones de arquitectura durante la compactación."
+      },
+      "claude-code": {
+        "title": "Los mejores plugins de DeepSeek Harness para usuarios de Claude Code y Codex (2026)",
+        "shortTitle": "Puente con Claude Code y Codex",
+        "description": "¿Migras de Claude Code o Codex a DeepSeek Harness? Los mejores plugins de DSH para skills compatibles, TUIs, enrutadores de modelos y sincronización de reglas.",
+        "intro": "Es habitual usar DeepSeek Harness junto con Claude Code y Codex. Estos plugins conectan skills, reglas de proyecto, experiencia de terminal y flujos de trabajo con varios modelos.",
+        "pickTip": "Elige adaptadores que reutilicen tus reglas de proyecto y directorios de skills existentes sin duplicar la configuración."
+      },
+      "im-channels": {
+        "title": "Los mejores plugins de canales de mensajería y chat para DeepSeek Harness: Telegram, Discord, Slack, Lark (2026)",
+        "shortTitle": "Mensajería y canales de chat",
+        "description": "Conecta DeepSeek Harness con Telegram, Discord, Slack, Lark/Feishu y WeChat mediante los mejores adaptadores de canal de la comunidad.",
+        "intro": "Los plugins de canal convierten tu mensajería de todos los días (Telegram, Discord, Slack, Lark/Feishu o WeChat) en una interfaz en vivo para lanzar y supervisar tareas de DSH.",
+        "pickTip": "Prefiere adaptadores basados en las APIs oficiales de bots, con listas de usuarios permitidos explícitas y aislamiento de sesión por hilo."
+      },
+      "remote-mobile": {
+        "title": "Los mejores clientes de control remoto, escritorio y móvil para DeepSeek Harness (2026)",
+        "shortTitle": "Clientes remotos, de escritorio y móviles",
+        "description": "Controla DeepSeek Harness desde apps de escritorio, compañeras móviles para iOS/Android e interfaces web: comparativa de los mejores clientes de la comunidad.",
+        "intro": "Supervisa tareas de agente de larga duración lejos de tu escritorio con apps de escritorio dedicadas, compañeras móviles y clientes web remotos cifrados para DSH.",
+        "pickTip": "Da prioridad a clientes de código abierto con autenticación sólida por token/Tailscale, salida en streaming en vivo y una experiencia de aprobación limpia."
+      },
+      "themes-skins": {
+        "title": "Los mejores temas y skins para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Temas y skins visuales",
+        "description": "Descubre los mejores temas de color, skins de modo oscuro y paquetes visuales personalizados para DeepSeek Harness, ordenados por estrellas de la comunidad.",
+        "intro": "Personaliza DeepSeek Harness con tipografías nítidas, temas de código de alto contraste y fondos dinámicos seleccionados del ecosistema dsh-plugin.",
+        "pickTip": "Revisa las fechas de los últimos commits y la legibilidad en modo oscuro y claro antes de fijar tu tema de uso diario."
+      },
+      "ui-sidebar": {
+        "title": "Los mejores plugins de interfaz, barra lateral y espacio de trabajo para DeepSeek Harness (2026)",
+        "shortTitle": "Mejoras de interfaz y barra lateral",
+        "description": "Potencia tu espacio de trabajo de DeepSeek Harness con mejores barras laterales, tableros kanban, esquemas y paneles visuales enriquecidos.",
+        "intro": "Convierte DeepSeek Harness en un completo entorno de productividad con barras laterales mejoradas, esquemas de turnos, tableros kanban y paneles de vista previa en vivo.",
+        "pickTip": "Empieza por un plugin que mejore la barra lateral o el esquema: es el que más productividad aporta a diario con el mínimo ruido visual."
+      },
+      "coding-devtools": {
+        "title": "Los mejores plugins de desarrollo y programación para DeepSeek Harness (2026)",
+        "shortTitle": "Herramientas de programación y desarrollo",
+        "description": "Plugins esenciales de programación, búsqueda de código, diff de Git, CLI y flujos de trabajo de ingeniería para quienes desarrollan con DeepSeek Harness.",
+        "intro": "Un conjunto seleccionado de herramientas para ingenieros de software que usan DeepSeek Harness a diario: búsqueda de código, revisión de diffs, mejoras de terminal y automatización de builds.",
+        "pickTip": "Prefiere plugins con instalaciones verificadas por npm/Release y commits activos alineados con las versiones actuales de DSH."
+      },
+      "desktop-pet": {
+        "title": "Los mejores plugins de mascotas y compañeros de escritorio para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Mascotas y compañeros de escritorio",
+        "description": "Las mascotas de escritorio, avatares animados y compañeros de IA reactivos más populares para DeepSeek Harness, ordenados por estrellas.",
+        "intro": "Los plugins de mascotas de escritorio dan vida a DeepSeek Harness con animaciones reactivas que responden cuando tu agente piensa, escribe código, ejecuta pruebas o termina tareas.",
+        "pickTip": "Comprueba la compatibilidad con tu sistema operativo (macOS/Windows/Linux) y si la mascota se muestra dentro de la ventana de DSH o como una superposición nativa de escritorio."
+      },
+      "browser-automation": {
+        "title": "Los mejores plugins de automatización de navegador y GUI para DeepSeek Harness (2026)",
+        "shortTitle": "Automatización de navegador y GUI",
+        "description": "Los mejores plugins de Playwright, puentes de Chrome, inspección visual y automatización de GUI para DeepSeek Harness.",
+        "intro": "Dale a DeepSeek Harness ojos y manos en la web: automatiza la verificación E2E de la interfaz, la inspección del DOM, las capturas de pantalla y los flujos de navegador directamente desde tu agente.",
+        "pickTip": "Usa plugins basados en Playwright/CDP para pruebas automatizadas repetibles, o puentes de extensión de Chrome cuando quieras reutilizar sesiones ya autenticadas."
+      },
+      "voice-tts": {
+        "title": "Los mejores plugins de voz, TTS y voz a texto para DeepSeek Harness (2026)",
+        "shortTitle": "Voz, TTS y voz a texto",
+        "description": "Añade entrada de voz manos libres, avisos de tareas completadas y salida de voz TTS expresiva a DeepSeek Harness.",
+        "intro": "Habla con DeepSeek Harness o recibe avisos hablados cuando terminen las compilaciones largas y las ejecuciones del agente, con los mejores plugins de STT y TTS de la comunidad.",
+        "pickTip": "Elige plugins de Whisper local o TTS nativo si priorizas la privacidad y no quieres costes de API, o motores de voz neuronales para una narración más rica."
+      },
+      "local-llm-ollama": {
+        "title": "Los mejores plugins local-first y de Ollama para DeepSeek Harness (2026)",
+        "shortTitle": "Local-first y Ollama",
+        "description": "Usa DeepSeek Harness de forma privada con las mejores integraciones de Ollama, almacenamiento local-first y plugins sin dependencia de la nube.",
+        "intro": "Pensado para flujos de trabajo que cuidan la privacidad y funcionan sin conexión: explora los mejores plugins de DSH compatibles con Ollama, modelos locales y almacenamiento de datos local-first.",
+        "pickTip": "Combina enrutadores de modelos locales con reglas de respaldo para que las tareas ligeras se queden en local y el razonamiento difícil escale sin fricciones."
+      },
+      "security-guardrails": {
+        "title": "Los mejores plugins de seguridad, guardarraíles y privacidad para DeepSeek Harness (2026)",
+        "shortTitle": "Seguridad y guardarraíles",
+        "description": "Protege tu máquina y tus secretos con los mejores guardarraíles de comandos, redes de seguridad, registros de auditoría y plugins de privacidad para DeepSeek Harness.",
+        "intro": "Cuando los agentes tienen acceso al shell y a los archivos, los guardarraíles importan. Descubre los mejores plugins de DSH para bloquear comandos destructivos, ocultar secretos y auditar la seguridad.",
+        "pickTip": "Busca hooks deterministas previos a la ejecución que bloqueen comandos de shell arriesgados y oculten las credenciales antes de que salgan de tu máquina."
+      },
+      "agent-skills": {
+        "title": "Los mejores plugins de skills de agente y gestión de prompts para DeepSeek Harness (2026)",
+        "shortTitle": "Skills de agente y prompts",
+        "description": "Organiza, comparte y activa skills de agente y plantillas de prompts reutilizables en DeepSeek Harness.",
+        "intro": "Los skills y paquetes de prompts reutilizables convierten los prompts improvisados en procedimientos de ingeniería repetibles para revisión de código, pruebas, documentación y lanzamientos.",
+        "pickTip": "Elige cargadores de skills que admitan ámbito por repositorio y manifiestos de skills en Markdown estándar."
+      },
+      "markdown-notes": {
+        "title": "Los mejores plugins de Markdown, bases de conocimiento y notas para DeepSeek Harness (2026)",
+        "shortTitle": "Markdown y bases de conocimiento",
+        "description": "Conecta DeepSeek Harness con vaults de Markdown, Obsidian, Notion y bases de conocimiento RAG personales.",
+        "intro": "Convierte notas en Markdown, PDFs de investigación, vaults de Obsidian y espacios de trabajo de Notion en contexto consultable dentro de DeepSeek Harness.",
+        "pickTip": "Prefiere indexadores locales incrementales para vaults de Markdown grandes: así la búsqueda es instantánea sin tener que recalcular todos los embeddings."
+      },
+      "most-downloaded": {
+        "title": "Los plugins de DeepSeek Harness (DSH) más descargados (ranking 2026)",
+        "shortTitle": "Más descargados",
+        "description": "Ranking en vivo de los plugins de DeepSeek Harness más instalados en npm, npmmirror y GitHub Releases.",
+        "intro": "Las estrellas miden el interés; las descargas miden la adopción real. dshfind consulta a diario npm, registros espejo y GitHub Releases para ordenar los plugins de DSH más instalados.",
+        "pickTip": "Ordenado por descargas acumuladas verificadas: abre la página de cualquier plugin para ver el desglose exacto por canal y el comando de instalación."
+      },
+      "trending-weekly": {
+        "title": "Plugins de DeepSeek Harness (DSH) en tendencia esta semana (2026)",
+        "shortTitle": "Tendencias de la semana",
+        "description": "Los plugins de DeepSeek Harness de crecimiento más rápido, ordenados por el aumento de estrellas en GitHub en 7 días y actualizados a diario en dshfind.",
+        "intro": "Descubre herramientas emergentes antes que nadie: este ranking ordena los repositorios de DeepSeek Harness por su crecimiento neto de estrellas en GitHub durante los últimos 7 días.",
+        "pickTip": "Los repositorios en auge evolucionan rápido: revisa la puntuación de ingeniería de dshfind y la insignia de instalabilidad de cada plugin antes de adoptarlo en flujos de trabajo críticos."
+      },
+      "top-scored": {
+        "title": "Los plugins de DeepSeek Harness mejor valorados, de grado S y A (2026)",
+        "shortTitle": "Mejor calidad: grados S/A",
+        "description": "Plugins de DeepSeek Harness con 70 puntos o más (grados S y A) en el benchmark multidimensional de ingeniería, actividad y mantenimiento de dshfind.",
+        "intro": "Tener muchas estrellas no garantiza una ingeniería sólida. Este ranking reúne los plugins de DSH con 70 puntos o más (grados A y S) en la puntuación de actividad, ingeniería y calidad del mantenedor de dshfind.",
+        "pickTip": "Un punto de partida ideal para flujos de trabajo en producción: la página de cada plugin muestra el desglose completo de su puntuación y las notas de ingeniería generadas por IA."
+      },
+      "official-featured": {
+        "title": "Plugins oficiales y selección del editor para DeepSeek Harness (2026)",
+        "shortTitle": "Oficiales y selección del editor",
+        "description": "Empieza aquí: plugins oficiales de DeepSeek Harness y selecciones del editor verificadas a mano por el equipo de dshfind.",
+        "intro": "¿Abrumado por casi 40 000 plugins? Esta lista seleccionada reúne los repositorios oficiales de DSH y los plugins destacados de la comunidad elegidos y verificados a mano por los editores de dshfind.",
+        "pickTip": "Si eres nuevo, lo más rentable es elegir de esta lista un plugin de interfaz, uno de memoria y una integración de MCP o herramientas."
+      },
+      "typescript-plugins": {
+        "title": "Los mejores plugins de TypeScript para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Plugins de TypeScript",
+        "description": "Los mejores plugins de DeepSeek Harness nativos en TypeScript: integraciones de Cordis con tipado seguro e implementaciones de referencia.",
+        "intro": "TypeScript es el lenguaje de primera clase de DeepSeek Harness y Cordis. Explora los plugins de TypeScript con más estrellas, tanto para el uso diario como para consultar como referencias de arquitectura limpias.",
+        "pickTip": "Si desarrollas plugins, estudia aquí los repositorios de TypeScript mejor puntuados junto con las lecciones sobre Cordis de dshfind."
+      },
+      "python-plugins": {
+        "title": "Los mejores plugins de Python para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Plugins de Python",
+        "description": "Los mejores plugins de DeepSeek Harness en Python para flujos de trabajo de IA, RAG, automatización de investigación y servidores MCP.",
+        "intro": "Python destaca en herramientas de ML, pipelines RAG, flujos científicos y servidores MCP. Explora los plugins de Python con más estrellas del ecosistema DSH.",
+        "pickTip": "Comprueba en cada repositorio los requisitos de runtime y de entorno de Python (uv, pip o venv) antes de instalar."
+      },
+      "rust-go-plugins": {
+        "title": "Los mejores plugins de alto rendimiento en Rust y Go para DeepSeek Harness (2026)",
+        "shortTitle": "Plugins de Rust y Go",
+        "description": "Plugins, CLIs y clientes de escritorio nativos en Rust y Go, rápidos y de bajo consumo de memoria, para DeepSeek Harness.",
+        "intro": "Los proyectos en Rust y Go del ecosistema DSH ofrecen distribución en un solo binario, un consumo de memoria mínimo y un rendimiento muy rápido tanto en CLI como en escritorio.",
+        "pickTip": "Prefiere repositorios que publiquen binarios precompilados en GitHub Releases para tu sistema operativo y arquitectura, y así instalar al instante."
+      }
+    }
+  },
+  "ru": {
+    "footer": {
+      "best": "Лучшие подборки",
+      "compare": "Сравнение плагинов",
+      "stats": "Статистика экосистемы",
+      "about": "О проекте",
+      "contact": "Контакты",
+      "privacy": "Политика конфиденциальности",
+      "updated": "Последнее обновление"
+    },
+    "legal": {
+      "about": {
+        "title": "О dshfind",
+        "description": "dshfind — независимый сайт сообщества DeepSeek Harness (DSH): курсы, каталог плагинов и форум.",
+        "sections": [
+          {
+            "heading": "Кто мы",
+            "paragraphs": [
+              "dshfind (dshfind.com) — независимый сайт сообщества для разработчиков и пользователей DeepSeek Harness (DSH). Его ведут мейнтейнеры из сообщества, а исходный код открыт на GitHub.",
+              "dshfind не связан с DeepSeek, не одобрен и не спонсируется компанией DeepSeek. «DeepSeek» и «DeepSeek Harness» — названия, принадлежащие их владельцам; здесь они используются только для описания программного обеспечения, о котором рассказывают наши материалы."
+            ]
+          },
+          {
+            "heading": "Что мы предлагаем",
+            "paragraphs": [
+              "Учебный центр: авторские курсы, включая подробный разбор статьи о Cordis и вводный курс по DSH — от базовых концепций до практической разработки плагинов.",
+              "Каталог плагинов: плагины DSH от сообщества с категориями, оценками, командами установки и редакторскими обзорами. Код и README плагинов принадлежат их авторам; на страницах плагинов указан автор и есть ссылка на исходный репозиторий.",
+              "Документация: неофициальный перевод документации DeepSeek Harness, выполненный сообществом. Каждая страница ссылается на первоисточник; приоритет имеет официальный оригинал.",
+              "Форум: войдите через GitHub, чтобы участвовать в обсуждениях. Сообщения пишут участники сообщества; на них можно пожаловаться, а также они проходят модерацию."
+            ]
+          },
+          {
+            "heading": "Редакционные принципы",
+            "paragraphs": [
+              "Выбор редакции и обзоры пишутся вручную. Подозрительные проекты (например, репозитории, выдающие себя за официальные) помечаются предупреждением и ставятся в конец списка. Спонсорские материалы чётко помечены и не влияют на подборки и оценки."
+            ]
+          }
+        ]
+      },
+      "contact": {
+        "title": "Контакты",
+        "description": "Как сообщить о проблеме, исправить информацию о плагине или подать жалобу на нарушение авторских прав и на содержание.",
+        "sections": [
+          {
+            "heading": "Связаться с нами",
+            "paragraphs": [
+              "Сообщения об ошибках, идеи новых функций и исправления информации о плагинах: пожалуйста, создайте issue в GitHub Issues. Обычно мы отвечаем в течение нескольких дней.",
+              "Обсуждения и помощь сообщества: пишите на нашем форуме."
+            ]
+          },
+          {
+            "heading": "Жалобы на нарушение авторских прав и на содержание",
+            "paragraphs": [
+              "Если вы автор плагина или документа и хотите изменить или удалить его страницу либо считаете, что какой-либо материал нарушает ваши права, свяжитесь с нами через GitHub Issues и приложите ссылку, подтверждающую вашу личность (например, права владельца репозитория). После проверки мы оперативно примем меры."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Политика конфиденциальности",
+        "description": "Какие данные собирает dshfind, как они используются и как сторонние сервисы, включая рекламу Google, применяют файлы cookie.",
+        "sections": [
+          {
+            "heading": "Обзор",
+            "paragraphs": [
+              "В этой политике объясняется, какую информацию dshfind.com («сайт») собирает и обрабатывает при вашем посещении. Весь публичный контент доступен без входа в аккаунт."
+            ]
+          },
+          {
+            "heading": "Какую информацию мы собираем",
+            "paragraphs": [
+              "Аналитика: мы используем Cloudflare Web Analytics для подсчёта просмотров страниц. Она не использует cookie и не отслеживает пользователей между сайтами. Сайт размещён на Cloudflare, который обрабатывает данные запросов, например IP-адреса, для обеспечения безопасности и защиты от злоупотреблений.",
+              "Хранится на вашем устройстве: выбранный язык сохраняется в cookie с именем NEXT_LOCALE. Тема оформления (тёмная/светлая) и прогресс обучения хранятся в локальном хранилище вашего браузера и никогда не передаются на сервер.",
+              "Аккаунты: если вы входите через GitHub, мы получаем и сохраняем ваше имя пользователя GitHub, аватар и публичную информацию профиля, а для поддержания сеанса используем сессионный cookie. Пароль от GitHub мы никогда не получаем.",
+              "Публикуемый вами контент: сообщения на форуме, комментарии и голоса отображаются публично вместе с вашим именем пользователя GitHub."
+            ]
+          },
+          {
+            "heading": "Реклама и сторонние cookie",
+            "paragraphs": [
+              "На сайте может показываться реклама через Google AdSense. Сторонние поставщики, включая Google, используют cookie, веб-маяки, IP-адреса и аналогичные идентификаторы, чтобы показывать рекламу на основе ваших прошлых посещений этого и других сайтов.",
+              "Отказаться от персонализированной рекламы можно в настройках рекламы Google (Google Ads Settings), а отказаться от cookie сторонних поставщиков — на сайте aboutads.info.",
+              "Посетителей из Европейской экономической зоны, Великобритании и Швейцарии мы просим дать согласие до использования рекламных cookie; свой выбор можно изменить в любой момент."
+            ]
+          },
+          {
+            "heading": "Ваши права и передача данных",
+            "paragraphs": [
+              "Мы используем эту информацию только для работы сайта, отображения опубликованного вами контента, предотвращения злоупотреблений и улучшения сервиса. Мы не продаём персональные данные. Вы можете в любой момент удалить свои сообщения и комментарии, а также запросить удаление данных аккаунта через GitHub Issues."
+            ]
+          }
+        ]
+      }
+    },
+    "categoryGuides": {
+      "skin": {
+        "summary": "Плагины тем и скинов настраивают цвета, типографику, обои и визуальное оформление DeepSeek Harness, не затрагивая поведение основной среды выполнения.",
+        "selectionTip": "Обратите внимание на актуальную поддержку свежих UI-токенов DSH, одинаково аккуратный вид в тёмной и светлой темах и проверенные команды установки на dshfind.",
+        "useCaseQ": "Влияют ли темы и скины DeepSeek Harness на производительность или данные сессий?",
+        "useCaseA": "Нет. Плагины скинов подключаются к слою стилизации интерфейса Cordis, а не к конвейеру выполнения модели, поэтому дают пренебрежимо малую нагрузку, и их можно безопасно включать и отключать."
+      },
+      "ui": {
+        "summary": "Плагины улучшения интерфейса расширяют DeepSeek Harness более богатыми боковыми панелями, канбан-досками, структурой сессий, просмотрщиками диффов и панелями для повышения продуктивности.",
+        "selectionTip": "Если совмещаете несколько UI-плагинов, выбирайте активно поддерживаемые репозитории на стандартных UI-слотах Cordis с высокой оценкой качества на dshfind.",
+        "useCaseQ": "Можно ли одновременно использовать несколько UI-плагинов DeepSeek Harness?",
+        "useCaseA": "Да. Откатываемые эффекты Cordis изолируют точки монтирования интерфейса каждого плагина, поэтому можно совмещать расширения боковой панели, структуры и других панелей и аккуратно отключать любое из них во время работы."
+      },
+      "agent": {
+        "summary": "Плагины агентов и рабочих процессов добавляют в DeepSeek Harness оркестрацию нескольких агентов, маршрутизацию навыков, управление контекстом и циклы автономного выполнения.",
+        "selectionTip": "Оцените совместимость с MCP и навыками (skills), ограничения прав доступа и регулярность обновлений по показателям активности и инженерного качества на dshfind.",
+        "useCaseQ": "Чем плагины Agent в DSH отличаются от обычных плагинов Tool?",
+        "useCaseA": "Плагины Tool предоставляют отдельные детерминированные действия, а плагины Agent организуют циклы планирования, субагентов, стратегии промптов и многошаговое выполнение."
+      },
+      "memory": {
+        "summary": "Плагины памяти выводят DeepSeek Harness за рамки одного контекстного окна: сохранение между сессиями, графы знаний проекта, поиск RAG/FTS5 и сжатие контекста.",
+        "selectionTip": "Для строгой приватности выбирайте локальные плагины памяти на SQLite/Markdown, а для крупных кодовых баз из нескольких репозиториев — слои памяти с векторным индексом.",
+        "useCaseQ": "Где плагины памяти DeepSeek Harness хранят знания из диалогов?",
+        "useCaseA": "Большинство лучших плагинов памяти DSH работают локально и хранят проиндексированные заметки в SQLite, FTS5 или локальных файлах Markdown; перед включением облачной синхронизации изучите документацию репозитория."
+      },
+      "client": {
+        "summary": "Клиентские плагины приносят DeepSeek Harness в десктопные приложения, мобильные компаньоны для iOS/Android, веб-интерфейсы и терминальные TUI для удалённого мониторинга и управления.",
+        "selectionTip": "Для удалённых клиентов проверьте аутентификацию (токены, туннели SSH/Tailscale) и отдавайте предпочтение открытым репозиториям с большим числом загрузок и активными релизами.",
+        "useCaseQ": "Как управлять локальным экземпляром DeepSeek Harness с телефона или другого компьютера?",
+        "useCaseA": "Установите из этой категории удалённый клиент или плагин-мост для веба/мобильных устройств и подключите его через локальную сеть, Tailscale или аутентифицированный релей, чтобы транслировать сессии и подтверждать действия."
+      },
+      "channel": {
+        "summary": "Плагины каналов подключают DeepSeek Harness к Lark/Feishu, WeChat, DingTalk, Telegram, Discord и Slack для рабочих процессов и уведомлений прямо в чате.",
+        "selectionTip": "Проверьте, использует ли адаптер официальные Bot API/вебхуки, поддерживает ли изоляцию сессий по чатам и умеет ли работать с интерактивными карточками и вложениями.",
+        "useCaseQ": "Как подключить DeepSeek Harness к Telegram, Discord, Slack или Lark/Feishu?",
+        "useCaseA": "Установите ниже плагин-адаптер канала, укажите токен бота или учётные данные приложения своей платформы — и DSH сможет принимать запросы и отправлять сообщения о ходе работы прямо в чат."
+      },
+      "tools": {
+        "summary": "Tools — крупнейшая категория плагинов DeepSeek Harness: мосты MCP, автоматизация браузера, поиск по коду и базам данных, CLI-утилиты и интеграции для разработчиков.",
+        "selectionTip": "Отдавайте приоритет плагинам с проверенными командами установки через npm или Release и сужайте выбор по значимым тегам, например #mcp, #developer-tools или #browser.",
+        "useCaseQ": "Могут ли плагины инструментов DeepSeek Harness работать вместе с уже установленными серверами MCP?",
+        "useCaseA": "Да. DSH хорошо интегрируется с MCP, а в этой категории есть специальные менеджеры, мосты и обёртки MCP, которые открывают существующие инструменты MCP внутри DSH."
+      },
+      "fun": {
+        "summary": "Развлекательные и интерактивные плагины добавляют десктопных питомцев, голосовых компаньонов, визуальную обратную связь и забавные микровзаимодействия, чтобы долгие сессии кодинга в DSH проходили веселее.",
+        "selectionTip": "Десктопные питомцы и голосовые компаньоны могут зависеть от оверлеев ОС или аудио-API — проверьте поддержку платформ (macOS/Windows/Linux) на странице каждого плагина.",
+        "useCaseQ": "Работают ли десктопные питомцы и другие развлекательные плагины DeepSeek Harness на macOS и Windows?",
+        "useCaseA": "Развлекательные плагины на основе веб-интерфейса и Electron обычно кроссплатформенны, а плагины с нативными оверлеями или локальным TTS указывают требования к ОС в своём README."
+      },
+      "resource": {
+        "summary": "В разделе «Ресурсы» собраны awesome-списки, стартовые шаблоны, наборы промптов, наборы правил и справочные репозитории для тех, кто изучает DeepSeek Harness или разрабатывает на его основе.",
+        "selectionTip": "Если вы создаёте свой первый плагин DSH, начните с популярного стартового шаблона на TypeScript из этого раздела и пройдите бесплатные курсы dshfind по DSH и Cordis.",
+        "useCaseQ": "С чего начать, если я хочу написать собственный плагин для DeepSeek Harness?",
+        "useCaseA": "Выберите активно поддерживаемый стартовый шаблон из этой категории и следуйте урокам dshfind по разработке плагинов и официальной документации Develop, чтобы запустить первый плагин локально."
+      }
+    },
+    "ui": {
+      "guideTitle": "Руководство по выбору",
+      "topTableTitle": "Топ-5 плагинов {name} с первого взгляда",
+      "colRank": "№",
+      "colPlugin": "Плагин",
+      "colStars": "Звёзды / 7 дн.",
+      "colDownloads": "Загрузки",
+      "colScore": "Оценка",
+      "colLang": "Язык",
+      "colSummary": "Описание",
+      "bestGuideCta": "Открыть подборку лучших",
+      "compareCta": "Сравнить лучшие плагины бок о бок",
+      "faqTitle": "Часто задаваемые вопросы",
+      "catFaqQ1": "Какие плагины {name} для DeepSeek Harness самые популярные в 2026 году?",
+      "catFaqA1": "Сейчас dshfind отслеживает {total} плагинов {name}, ежедневно синхронизируемых с GitHub. Среди лидирующих репозиториев: {top3}.",
+      "catFaqQ3": "Как выбрать подходящий плагин {name} для DSH?",
+      "catFaqA3": "{tip} Сравните звёзды, недельный прирост, загрузки и оценки качества dshfind в таблице выше, а затем откройте страницу любого плагина, чтобы увидеть проверенную команду установки.",
+      "bestMetaTitle": "Лучшие плагины DeepSeek Harness (DSH): подборки (2026)",
+      "bestMetaDesc": "24 тематические подборки плагинов DeepSeek Harness по сценариям использования, рейтингам и технологическим стекам — MCP, память, мультиагентность, IM-каналы, десктопные питомцы и не только.",
+      "bestHeading": "Лучшие плагины DeepSeek Harness (DSH): подборки",
+      "bestSubtitle": "Быстро находите нужный плагин среди 24 тематических подборок и живых рейтингов, которые дважды в день обновляются по данным GitHub, npm и оценок качества dshfind.",
+      "bestCrumb": "Лучшие подборки",
+      "bestGroupCore": "Основные возможности",
+      "bestGroupWorkflow": "Популярные рабочие процессы и сценарии",
+      "bestGroupRanking": "Живые рейтинги",
+      "bestGroupStack": "По технологическому стеку",
+      "bestPluginsCount": "Подходящих плагинов: {n}",
+      "bestTldrTitle": "Краткий вывод и советы по выбору",
+      "bestTopTableTitle": "Сравнительная таблица топ-10",
+      "bestAllPicksTitle": "Все избранные плагины",
+      "bestRelatedTitle": "Читайте также",
+      "bestMoreGuidesTitle": "Другие подборки лучших плагинов DSH",
+      "bestMatchedLine": "Показано {shown} лучших из {total} подходящих репозиториев (ежедневная синхронизация)",
+      "bestFaqQ1": "Какие три лучших плагина {title} для DeepSeek Harness в 2026 году?",
+      "bestFaqA1": "Среди {total} подходящих репозиториев, которые dshfind отслеживает ежедневно, тройка лидеров — {top3}.",
+      "bestFaqQ2": "Как составляется и обновляется этот рейтинг DeepSeek Harness?",
+      "bestFaqA2": "dshfind дважды в день синхронизирует тему dsh-plugin на GitHub, учитывая звёзды, прирост за 7 дней, загрузки из npm, зеркал и Release, а также инженерную оценку качества dshfind, и отсеивает рискованные репозитории.",
+      "bestFaqQ3": "Как установить плагин из этой подборки?",
+      "bestFaqA3": "{tip} Откройте страницу любого плагина ниже, чтобы скопировать его проверенную команду установки и посмотреть связанную документацию.",
+      "compareMetaTitle": "Сравнение плагинов DeepSeek Harness (DSH) бок о бок",
+      "compareMetaDesc": "Изучите {n} прямых сравнений плагинов DeepSeek Harness в 9 категориях: звёзды, недельный прирост, загрузки, оценки качества и поддержка.",
+      "compareHeading": "Сравнение плагинов DeepSeek Harness",
+      "compareSubtitle": "Выбираете между двумя популярными плагинами DSH? Посмотрите {n} сравнений бок о бок на основе ежедневно обновляемых данных о звёздах GitHub, загрузках и оценках качества dshfind.",
+      "compareCrumb": "Сравнение",
+      "compareTitleTpl": "{a} или {b} — сравнение плагинов {cat} для DeepSeek Harness (2026)",
+      "compareDescTpl": "Сравнение {fullA} ({starsA}★) и {fullB} ({starsB}★) бок о бок: звёзды, прирост за 7 дней, загрузки, оценки качества и в каких случаях выбрать каждый.",
+      "compareVerdictTitle": "Краткий вывод",
+      "compareMatrixTitle": "Показатели лицом к лицу",
+      "compareMetric": "Показатель",
+      "compareStars": "Звёзды GitHub",
+      "compareWeeklyGrowth": "Прирост звёзд за 7 дней",
+      "compareDownloads": "Отслеживаемые загрузки",
+      "compareScore": "Оценка качества dshfind",
+      "compareLanguage": "Язык",
+      "compareContributors": "Участники",
+      "compareUpdated": "Последнее обновление",
+      "compareBadges": "Статусные значки",
+      "compareUniqueTags": "Уникальные теги",
+      "compareSharedTags": "Общие теги",
+      "compareWhen": "Когда выбирать {name}",
+      "compareViewDetail": "Подробности и команда установки",
+      "compareAltTitle": "Лучшие альтернативы в категории {cat}",
+      "compareDetailHeading": "Сравните {name} с альтернативами",
+      "compareVerdictTpl": "И {a} ({starsA} звёзд), и {b} ({starsB} звёзд) — ведущие плагины {cat} для DeepSeek Harness. {starWinner} лидирует по звёздам GitHub, а у {fresher} более свежие коммиты.",
+      "compareChooseA": "Выбирайте {a}, если для вас важны его популярность в сообществе, стек {lang} и удобство в рабочем процессе.",
+      "compareChooseB": "Выбирайте {b}, если вам ближе его подход к дизайну, экосистема {lang} или недавняя динамика развития.",
+      "compareFaqQ1": "Что лучше для DeepSeek Harness: {a} или {b}?",
+      "compareFaqQ2": "Какой плагин поддерживается активнее: {a} или {b}?",
+      "compareFaqA2": "Последний push в {a} был {dateA}, а в {b} — {dateB}, поэтому {fresher} — репозиторий, обновлявшийся позже.",
+      "compareFaqQ3": "Можно ли установить {a} и {b} в DSH одновременно?",
+      "compareFaqA3": "Поскольку оба относятся к категории {cat}, возможны пересечения команд или UI-слотов. Проверяйте их по очереди и оставьте тот, который лучше подходит вашему рабочему процессу.",
+      "statsMetaTitle": "Статистика и отчёт по экосистеме плагинов DeepSeek Harness (DSH) (2026)",
+      "statsMetaDesc": "Актуальная статистика экосистемы DeepSeek Harness, ежедневно отслеживаемая dshfind: плагинов — {total}, авторов — {authors}, разбивка по категориям, доли языков, самые загружаемые плагины и недельный рост.",
+      "statsCrumb": "Статистика экосистемы",
+      "statsHeading": "Отчёт по экосистеме плагинов DeepSeek Harness (DSH)",
+      "statsSubtitle": "Собственные метрики экосистемы, дважды в день синхронизируемые с темой dsh-plugin на GitHub, реестрами npm и зеркалами, а также GitHub Releases (снимок: {date}).",
+      "statsKTotal": "Отслеживаемые плагины",
+      "statsKAuthors": "Уникальные авторы",
+      "statsKQuality": "Плагины с оценкой качества",
+      "statsKDownloads": "Отслеживаемые загрузки",
+      "statsSecCat": "1. Плагины по категориям",
+      "statsSecLang": "2. Топ-10 языков программирования",
+      "statsSecDl": "3. Топ-10 самых загружаемых плагинов",
+      "statsSecGrowth": "4. Топ-10 самых быстрорастущих плагинов (7 дн.)",
+      "statsSecMethod": "Методология и открытые данные",
+      "statsMethodBody": "Сформировано на основе набора данных dshfind, обновляемого дважды в день ({total} корректных репозиториев без признаков риска; {scored} с оценкой качества, включая {sGrade} плагинов класса S и {aGrade} класса A). Публичный API: https://api.dshfind.com/v1/plugins · Каталог для LLM: https://dshfind.com/llms-full.txt.",
+      "statsColCat": "Категория",
+      "statsColCount": "Плагины",
+      "statsColShare": "Доля",
+      "statsColLeader": "Лучший плагин",
+      "statsColGuide": "Подборка",
+      "statsColGrowth": "Рост за 7 дн.",
+      "statsGuideLink": "Подборка →",
+      "tagSummary": "Изучите {total} плагинов DeepSeek Harness с тегом #{name} (основные языки: {langs}), ежедневно ранжируемых по звёздам, загрузкам и оценке качества dshfind.",
+      "tagTableTitle": "Топ-5 плагинов #{name} с первого взгляда",
+      "tagFaqQ1": "Какие плагины DeepSeek Harness с тегом #{name} самые популярные?",
+      "tagFaqA1": "Сейчас dshfind индексирует {total} плагинов DSH с тегом #{name}. Среди лучших репозиториев: {top3}.",
+      "tagFaqQ2": "На каких языках чаще всего написаны плагины DSH с тегом #{name}?",
+      "tagFaqA2": "Большинство плагинов с этим тегом написаны на {langs}; они ежедневно синхронизируются с GitHub и имеют проверенные команды установки и оценки качества."
+    },
+    "bestCollections": {
+      "mcp": {
+        "title": "Лучшие MCP-плагины для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "MCP и мосты к инструментам",
+        "description": "Лучшие плагины и менеджеры серверов Model Context Protocol (MCP) для DeepSeek Harness: рейтинг по звёздам, недельному росту, загрузкам и оценкам качества dshfind.",
+        "intro": "Model Context Protocol (MCP) связывает DeepSeek Harness с внешними базами данных, браузерами, API и локальными инструментами. В этой подборке — самые заметные MCP-менеджеры и нативные мосты, которые dshfind отслеживает ежедневно.",
+        "pickTip": "Если вы работаете сразу с несколькими внешними серверами, выбирайте специализированный MCP-менеджер; если нужны меньшие накладные расходы и более строгие права — узкоспециализированный мост для одной задачи."
+      },
+      "memory": {
+        "title": "Лучшие плагины памяти для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Долговременная память и RAG",
+        "description": "Сравните лучшие плагины для DeepSeek Harness: память между сессиями, локальные графы знаний и RAG/FTS5 — с актуальными звёздами и оценками.",
+        "intro": "Плагины памяти позволяют DeepSeek Harness сохранять соглашения проекта, архитектурные решения и пользовательские предпочтения между сессиями, так что контекст не приходится повторять.",
+        "pickTip": "Выбирайте локальные плагины памяти на SQLite/Markdown, если важны приватность и отсутствие внешних ключей, или векторные движки памяти для больших рабочих пространств с несколькими репозиториями."
+      },
+      "multi-agent": {
+        "title": "Лучшие мультиагентные плагины для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Оркестрация нескольких агентов",
+        "description": "Лучшие плагины для DeepSeek Harness: оркестрация нескольких агентов, команды субагентов и автономные рабочие процессы. Рейтинг обновляется ежедневно.",
+        "intro": "Мультиагентные плагины позволяют DeepSeek Harness параллельно распределять сложные инженерные задачи между специализированными субагентами: планировщиком, программистом, ревьюером и верификатором.",
+        "pickTip": "Отдавайте предпочтение оркестраторам с чёткой изоляцией рабочего пространства, явными лимитами токенов и стоимости и детерминированной передачей задач между агентами."
+      },
+      "context-compaction": {
+        "title": "Лучшие плагины сжатия контекста и управления сессиями для DeepSeek Harness (2026)",
+        "shortTitle": "Сжатие контекста и сессии",
+        "description": "Сохраняйте длинные сессии DSH чёткими и недорогими с помощью лучших плагинов для сжатия контекста, отката сессии, ветвления и структуры диалога.",
+        "intro": "В длинных сессиях агента контекст разрастается, теряет фокус, а токены дорожают. Эти плагины добавляют в DeepSeek Harness умное сжатие, откат ходов, структуру сессии и восстановление.",
+        "pickTip": "Ищите плагины, которые при сжатии сохраняют точные пути к файлам, результаты тестов и архитектурные ограничения."
+      },
+      "claude-code": {
+        "title": "Лучшие плагины DeepSeek Harness для пользователей Claude Code и Codex (2026)",
+        "shortTitle": "Мост для Claude Code и Codex",
+        "description": "Переходите с Claude Code или Codex на DeepSeek Harness? Лучшие плагины DSH для совместимых скиллов, TUI, маршрутизаторов моделей и синхронизации правил.",
+        "intro": "Разработчики часто запускают DeepSeek Harness параллельно с Claude Code и Codex. Эти плагины связывают скиллы, правила проекта, терминальный интерфейс и работу с несколькими моделями.",
+        "pickTip": "Выбирайте адаптеры, которые используют уже существующие каталоги с правилами проекта и скиллами, не дублируя конфигурацию."
+      },
+      "im-channels": {
+        "title": "Лучшие плагины для мессенджеров и чатов DeepSeek Harness — Telegram, Discord, Slack, Lark (2026)",
+        "shortTitle": "Мессенджеры и чат-каналы",
+        "description": "Подключите DeepSeek Harness к Telegram, Discord, Slack, Lark/Feishu и WeChat с помощью лучших адаптеров каналов от сообщества.",
+        "intro": "Плагины каналов превращают привычный мессенджер — Telegram, Discord, Slack, Lark/Feishu или WeChat — в живой интерфейс для запуска и мониторинга задач DSH.",
+        "pickTip": "Выбирайте адаптеры на основе официальных Bot API с явными списками разрешённых пользователей и изоляцией сессий по тредам."
+      },
+      "remote-mobile": {
+        "title": "Лучшие клиенты для удалённого управления, десктопа и мобильных устройств DeepSeek Harness (2026)",
+        "shortTitle": "Удалённые, десктопные и мобильные клиенты",
+        "description": "Управляйте DeepSeek Harness из десктопных приложений, мобильных клиентов для iOS/Android и веб-интерфейсов — сравнение лучших клиентов от сообщества.",
+        "intro": "Следите за долгими задачами агента вдали от рабочего стола с помощью десктопных приложений, мобильных клиентов и зашифрованных удалённых веб-клиентов для DSH.",
+        "pickTip": "Отдавайте предпочтение клиентам с открытым исходным кодом, надёжной аутентификацией по токену или через Tailscale, потоковым выводом в реальном времени и удобным подтверждением действий."
+      },
+      "themes-skins": {
+        "title": "Лучшие темы и скины для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Темы и визуальные скины",
+        "description": "Лучшие цветовые темы, скины для тёмного режима и наборы визуального оформления для DeepSeek Harness — рейтинг по звёздам сообщества.",
+        "intro": "Настройте DeepSeek Harness под себя: чёткая типографика, контрастные темы для кода и динамические обои, собранные из экосистемы dsh-plugin.",
+        "pickTip": "Прежде чем остановиться на теме для ежедневной работы, проверьте дату последних коммитов и читаемость в тёмном и светлом режимах."
+      },
+      "ui-sidebar": {
+        "title": "Лучшие плагины интерфейса, боковой панели и рабочего пространства для DeepSeek Harness (2026)",
+        "shortTitle": "Улучшения интерфейса и боковой панели",
+        "description": "Прокачайте рабочее пространство DeepSeek Harness: улучшенные боковые панели, канбан-доски, структура диалога и богатые визуальные панели.",
+        "intro": "Превратите DeepSeek Harness в полноценный рабочий инструмент: расширенные боковые панели, структура ходов, канбан-доски и панели живого предпросмотра.",
+        "pickTip": "Начните с улучшения боковой панели или структуры диалога: оно даёт наибольший прирост продуктивности каждый день и почти не перегружает интерфейс."
+      },
+      "coding-devtools": {
+        "title": "Лучшие плагины для разработки и программирования в DeepSeek Harness (2026)",
+        "shortTitle": "Инструменты разработчика",
+        "description": "Необходимые плагины для DeepSeek Harness: код, поиск по коду, Git diff, CLI и инженерные рабочие процессы.",
+        "intro": "Тщательно подобранный набор для инженеров, которые ежедневно работают с DeepSeek Harness: поиск по коду, ревью диффов, улучшения терминала и автоматизация сборки.",
+        "pickTip": "Отдавайте предпочтение плагинам с проверенной установкой через npm или Releases и активными коммитами, соответствующими актуальным релизам DSH."
+      },
+      "desktop-pet": {
+        "title": "Лучшие десктопные питомцы и компаньоны для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Десктопные питомцы и компаньоны",
+        "description": "Популярные десктопные питомцы, анимированные аватары и реагирующие ИИ-компаньоны для DeepSeek Harness — рейтинг по звёздам.",
+        "intro": "Плагины с десктопными питомцами оживляют DeepSeek Harness: анимации реагируют на то, как агент думает, пишет код, запускает тесты или завершает задачи.",
+        "pickTip": "Проверьте поддержку ОС (macOS/Windows/Linux) и то, отображается ли питомец внутри окна DSH или как нативный оверлей на рабочем столе."
+      },
+      "browser-automation": {
+        "title": "Лучшие плагины автоматизации браузера и GUI для DeepSeek Harness (2026)",
+        "shortTitle": "Автоматизация браузера и GUI",
+        "description": "Лучшие плагины для DeepSeek Harness: Playwright, мост к Chrome, визуальная инспекция и автоматизация GUI.",
+        "intro": "Дайте DeepSeek Harness глаза и руки в вебе: автоматизируйте E2E-проверку интерфейса, инспекцию DOM, скриншоты и браузерные сценарии прямо из агента.",
+        "pickTip": "Используйте плагины на основе Playwright/CDP для воспроизводимого автоматического тестирования или мосты через расширение Chrome, если нужно переиспользовать авторизованные сессии."
+      },
+      "voice-tts": {
+        "title": "Лучшие плагины голоса, синтеза речи и распознавания речи для DeepSeek Harness (2026)",
+        "shortTitle": "Голос, TTS и распознавание речи",
+        "description": "Добавьте в DeepSeek Harness голосовой ввод без рук, оповещения о завершении задач и выразительную озвучку.",
+        "intro": "Общайтесь с DeepSeek Harness голосом или получайте голосовые уведомления о завершении долгих сборок и запусков агента — с помощью лучших плагинов STT и TTS от сообщества.",
+        "pickTip": "Выбирайте локальный Whisper и нативный TTS ради приватности и нулевой стоимости API или нейросетевые голосовые движки для более выразительной озвучки."
+      },
+      "local-llm-ollama": {
+        "title": "Лучшие локальные плагины и плагины Ollama для DeepSeek Harness (2026)",
+        "shortTitle": "Локальная работа и Ollama",
+        "description": "Запускайте DeepSeek Harness приватно: лучшие интеграции с Ollama, локальное хранение данных и плагины без зависимости от облака.",
+        "intro": "Для тех, кто заботится о приватности и работает офлайн: лучшие плагины DSH с поддержкой Ollama, локальных моделей и локального хранения данных.",
+        "pickTip": "Сочетайте маршрутизаторы локальных моделей с правилами фолбэка: простые задачи остаются локальными, а сложные рассуждения плавно передаются более мощной модели."
+      },
+      "security-guardrails": {
+        "title": "Лучшие плагины безопасности, ограничений и приватности для DeepSeek Harness (2026)",
+        "shortTitle": "Безопасность и ограничения",
+        "description": "Защитите свою машину и секреты с помощью лучших плагинов для DeepSeek Harness: ограничения команд, страховочные механизмы, журналы аудита и приватность.",
+        "intro": "Когда у агента есть доступ к оболочке и файлам, ограничения становятся критичны. Лучшие плагины DSH для блокировки разрушительных команд, маскирования секретов и аудита безопасности.",
+        "pickTip": "Ищите детерминированные хуки перед выполнением, которые блокируют опасные shell-команды и скрывают учётные данные ещё до того, как они покинут вашу машину."
+      },
+      "agent-skills": {
+        "title": "Лучшие плагины скиллов агента и управления промптами для DeepSeek Harness (2026)",
+        "shortTitle": "Скиллы агента и промпты",
+        "description": "Организуйте, делитесь и запускайте переиспользуемые скиллы агента и шаблоны промптов в DeepSeek Harness.",
+        "intro": "Переиспользуемые скиллы и наборы промптов превращают разовые запросы в повторяемые инженерные регламенты для код-ревью, тестирования, документации и релизов.",
+        "pickTip": "Выбирайте загрузчики скиллов с поддержкой области действия на уровне репозитория и стандартных Markdown-манифестов."
+      },
+      "markdown-notes": {
+        "title": "Лучшие плагины Markdown, баз знаний и заметок для DeepSeek Harness (2026)",
+        "shortTitle": "Markdown и базы знаний",
+        "description": "Подключите DeepSeek Harness к Markdown-хранилищам, Obsidian, Notion и персональным базам знаний с RAG.",
+        "intro": "Превратите Markdown-заметки, PDF с исследованиями, хранилища Obsidian и рабочие пространства Notion в контекст, к которому можно обращаться из DeepSeek Harness.",
+        "pickTip": "Для больших Markdown-хранилищ выбирайте инкрементальные локальные индексаторы: поиск остаётся мгновенным, и не нужно заново строить эмбеддинги для всего."
+      },
+      "most-downloaded": {
+        "title": "Самые загружаемые плагины DeepSeek Harness (DSH) (рейтинг 2026)",
+        "shortTitle": "Самые загружаемые",
+        "description": "Живой рейтинг самых устанавливаемых плагинов DeepSeek Harness по данным npm, npmmirror и GitHub Releases.",
+        "intro": "Звёзды показывают интерес, загрузки — реальное использование. dshfind ежедневно опрашивает npm, зеркала реестров и GitHub Releases, чтобы составить рейтинг самых устанавливаемых плагинов DSH.",
+        "pickTip": "Отсортировано по проверенному суммарному числу загрузок — откройте страницу любого плагина, чтобы увидеть разбивку по каналам и команду установки."
+      },
+      "trending-weekly": {
+        "title": "Трендовые плагины DeepSeek Harness (DSH) этой недели (2026)",
+        "shortTitle": "Тренды недели",
+        "description": "Самые быстрорастущие плагины DeepSeek Harness: рейтинг по приросту звёзд на GitHub за 7 дней, обновляется на dshfind ежедневно.",
+        "intro": "Находите прорывные инструменты раньше других: этот рейтинг ранжирует репозитории DeepSeek Harness по чистому приросту звёзд на GitHub за последние 7 дней.",
+        "pickTip": "Быстро растущие репозитории меняются стремительно — перед использованием в критичных процессах проверьте инженерную оценку dshfind и значок возможности установки."
+      },
+      "top-scored": {
+        "title": "Плагины DeepSeek Harness с высшими оценками: классы S и A (2026)",
+        "shortTitle": "Лучшие по качеству (S/A)",
+        "description": "Плагины DeepSeek Harness с оценкой 70+ (классы S и A) по многомерному бенчмарку dshfind: инженерное качество, активность и сопровождение.",
+        "intro": "Одних звёзд недостаточно, чтобы гарантировать качественную инженерную работу. В этом рейтинге — плагины DSH с оценкой 70+ (классы A и S) по показателям активности, инженерного качества и сопровождения от dshfind.",
+        "pickTip": "Идеальная отправная точка для продакшен-процессов: на странице каждого плагина доступна полная разбивка оценки и инженерные заметки ИИ."
+      },
+      "official-featured": {
+        "title": "Официальные плагины и выбор редакции DeepSeek Harness (2026)",
+        "shortTitle": "Официальные и выбор редакции",
+        "description": "Начните отсюда: официальные плагины DeepSeek Harness и проверенные вручную рекомендации редакции от команды dshfind.",
+        "intro": "Теряетесь среди почти 40 000 плагинов? В этой подборке собраны официальные репозитории DSH и лучшие проекты сообщества, отобранные и проверенные редакторами dshfind.",
+        "pickTip": "Новичкам быстрее всего начать с трёх плагинов из этого списка: одно улучшение интерфейса, один плагин памяти и одна интеграция MCP или инструментов."
+      },
+      "typescript-plugins": {
+        "title": "Лучшие плагины на TypeScript для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Плагины на TypeScript",
+        "description": "Лучшие нативные TypeScript-плагины для DeepSeek Harness: типобезопасные интеграции с Cordis и эталонные реализации.",
+        "intro": "TypeScript — основной язык DeepSeek Harness и Cordis. Изучите самые популярные плагины на TypeScript — как для ежедневной работы, так и в качестве чистых архитектурных образцов.",
+        "pickTip": "Авторы плагинов могут изучать здесь репозитории TypeScript с высшими оценками вместе с уроками dshfind по Cordis."
+      },
+      "python-plugins": {
+        "title": "Лучшие плагины на Python для DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Плагины на Python",
+        "description": "Лучшие плагины DeepSeek Harness на Python для ИИ-процессов, RAG, автоматизации исследований и MCP-серверов.",
+        "intro": "Python силён в ML-инструментах, RAG-пайплайнах, научных расчётах и MCP-серверах. Смотрите самые популярные плагины на Python в экосистеме DSH.",
+        "pickTip": "Перед установкой проверьте в репозитории требования к среде выполнения Python и окружению (uv, pip или venv)."
+      },
+      "rust-go-plugins": {
+        "title": "Лучшие высокопроизводительные плагины на Rust и Go для DeepSeek Harness (2026)",
+        "shortTitle": "Плагины на Rust и Go",
+        "description": "Быстрые и экономные по памяти плагины, CLI и нативные десктопные клиенты для DeepSeek Harness на Rust и Go.",
+        "intro": "Проекты на Rust и Go в экосистеме DSH поставляются одним бинарником, потребляют минимум памяти и отличаются высокой скоростью работы CLI и десктопных клиентов.",
+        "pickTip": "Выбирайте репозитории с готовыми бинарниками в GitHub Releases под вашу ОС и архитектуру — установка займёт секунды."
+      }
+    }
+  },
+  "fr": {
+    "footer": {
+      "best": "Guides des meilleurs plugins",
+      "compare": "Comparer les plugins",
+      "stats": "Statistiques de l'écosystème",
+      "about": "À propos",
+      "contact": "Contact",
+      "privacy": "Politique de confidentialité",
+      "updated": "Dernière mise à jour"
+    },
+    "legal": {
+      "about": {
+        "title": "À propos de dshfind",
+        "description": "dshfind est un site communautaire indépendant dédié à DeepSeek Harness (DSH) : cours, annuaire de plugins et forum.",
+        "sections": [
+          {
+            "heading": "Qui sommes-nous",
+            "paragraphs": [
+              "dshfind (dshfind.com) est un site communautaire indépendant destiné aux développeurs et aux utilisateurs de DeepSeek Harness (DSH). Il est géré par des mainteneurs de la communauté, et son code source est ouvert sur GitHub.",
+              "dshfind n'est ni affilié à DeepSeek, ni approuvé ou sponsorisé par cette société. « DeepSeek » et « DeepSeek Harness » sont des noms appartenant à leurs propriétaires respectifs et ne sont utilisés ici que pour désigner le logiciel dont traite notre contenu."
+            ]
+          },
+          {
+            "heading": "Ce que nous proposons",
+            "paragraphs": [
+              "Centre d'apprentissage : des cours originaux, dont une lecture approfondie de l'article sur Cordis et une introduction à DSH qui va des concepts jusqu'au développement pratique de plugins.",
+              "Annuaire de plugins : des plugins DSH communautaires avec catégories, scores, commandes d'installation et avis de la rédaction. Le code et les README des plugins appartiennent à leurs auteurs ; les pages de détail mentionnent la source et renvoient vers le dépôt d'origine.",
+              "Documentation : une traduction communautaire non officielle de la documentation de DeepSeek Harness. Chaque page cite sa source d'origine ; l'original officiel fait foi.",
+              "Forum : connectez-vous avec GitHub pour participer aux discussions. Les messages sont rédigés par les membres de la communauté et peuvent être signalés et modérés."
+            ]
+          },
+          {
+            "heading": "Principes éditoriaux",
+            "paragraphs": [
+              "Les sélections de la rédaction et les avis sont rédigés à la main. Les projets suspects (par exemple les dépôts qui usurpent l'identité de dépôts officiels) sont accompagnés d'un avertissement et classés en dernier. Les contenus sponsorisés sont clairement signalés et n'influencent ni les sélections ni les scores."
+            ]
+          }
+        ]
+      },
+      "contact": {
+        "title": "Contact",
+        "description": "Comment signaler un problème, corriger les informations d'un plugin ou déposer une réclamation relative au droit d'auteur ou au contenu.",
+        "sections": [
+          {
+            "heading": "Nous contacter",
+            "paragraphs": [
+              "Pour signaler un bug, proposer une fonctionnalité ou corriger les informations d'un plugin, ouvrez une issue sur GitHub Issues. Nous répondons généralement sous quelques jours.",
+              "Pour échanger avec la communauté ou obtenir de l'aide, publiez un message dans notre forum communautaire."
+            ]
+          },
+          {
+            "heading": "Droit d'auteur et réclamations relatives au contenu",
+            "paragraphs": [
+              "Si vous êtes l'auteur d'un plugin ou d'un document et souhaitez modifier ou supprimer sa page, ou si vous estimez qu'un contenu porte atteinte à vos droits, contactez-nous via GitHub Issues en joignant un lien prouvant votre identité (par exemple la propriété du dépôt). Nous agirons rapidement après vérification."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Politique de confidentialité",
+        "description": "Les données collectées par dshfind, la façon dont elles sont utilisées, et comment des tiers, dont la publicité de Google, utilisent des cookies.",
+        "sections": [
+          {
+            "heading": "Vue d'ensemble",
+            "paragraphs": [
+              "Cette politique explique quelles informations dshfind.com (« le site ») collecte et traite lorsque vous le consultez. Tous les contenus publics peuvent être lus sans connexion."
+            ]
+          },
+          {
+            "heading": "Informations que nous collectons",
+            "paragraphs": [
+              "Mesure d'audience : nous utilisons Cloudflare Web Analytics pour comptabiliser les pages vues. Ce service n'utilise aucun cookie et n'effectue aucun suivi inter-sites. Le site est hébergé sur Cloudflare, qui traite des données de requête telles que les adresses IP à des fins de sécurité et de prévention des abus.",
+              "Stockées sur votre appareil : votre préférence de langue est conservée dans un cookie nommé NEXT_LOCALE. Votre thème (sombre/clair) et votre progression dans les cours sont conservés dans le stockage local de votre navigateur et ne sont jamais envoyés à nos serveurs.",
+              "Comptes : si vous vous connectez avec GitHub, nous recevons et stockons votre nom d'utilisateur GitHub, votre avatar et les informations de votre profil public, et nous utilisons un cookie de session pour maintenir votre connexion. Nous ne recevons jamais votre mot de passe GitHub.",
+              "Contenus que vous publiez : les messages du forum, les commentaires et les votes sont affichés publiquement avec votre nom d'utilisateur GitHub."
+            ]
+          },
+          {
+            "heading": "Publicité et cookies tiers",
+            "paragraphs": [
+              "Le site peut afficher des publicités via Google AdSense. Des fournisseurs tiers, dont Google, utilisent des cookies, des balises web, des adresses IP et des identifiants similaires pour diffuser des publicités en fonction de vos visites précédentes sur ce site et sur d'autres sites web.",
+              "Vous pouvez refuser la publicité personnalisée dans les paramètres des annonces Google, ou désactiver les cookies des fournisseurs tiers sur aboutads.info.",
+              "Les visiteurs de l'Espace économique européen, du Royaume-Uni et de la Suisse sont invités à donner leur consentement avant l'utilisation de cookies publicitaires, et peuvent modifier leur choix à tout moment."
+            ]
+          },
+          {
+            "heading": "Vos droits et le partage des données",
+            "paragraphs": [
+              "Nous utilisons ces informations uniquement pour faire fonctionner le site, afficher ce que vous publiez, prévenir les abus et améliorer le service. Nous ne vendons pas les données personnelles. Vous pouvez supprimer vos propres messages et commentaires à tout moment et demander la suppression des données de votre compte via GitHub Issues."
+            ]
+          }
+        ]
+      }
+    },
+    "categoryGuides": {
+      "skin": {
+        "summary": "Les plugins de thèmes et de skins personnalisent les couleurs, la typographie, les fonds d'écran et le soin visuel de DeepSeek Harness, sans modifier le comportement du runtime principal.",
+        "selectionTip": "Privilégiez les plugins activement maintenus par rapport aux jetons d'interface DSH récents, avec une parité entre mode sombre et mode clair et des commandes d'installation vérifiées sur dshfind.",
+        "useCaseQ": "Les thèmes et skins de DeepSeek Harness ont-ils un impact sur les performances d'exécution ou sur les données de session ?",
+        "useCaseA": "Non. Les plugins de skin s'accrochent aux surfaces de style de l'interface Cordis plutôt qu'aux pipelines d'exécution du modèle : leur surcoût est négligeable et ils peuvent être activés ou désactivés sans risque."
+      },
+      "ui": {
+        "summary": "Les plugins d'amélioration de l'interface enrichissent DeepSeek Harness avec des barres latérales plus riches, des tableaux kanban, des plans de session, des visionneuses de diff et des panneaux de productivité.",
+        "selectionTip": "Si vous combinez plusieurs plugins d'interface, préférez des dépôts activement maintenus, construits sur les emplacements d'interface Cordis standard et bien notés par dshfind.",
+        "useCaseQ": "Puis-je utiliser plusieurs plugins d'interface DeepSeek Harness en même temps ?",
+        "useCaseA": "Oui. Les effets réversibles de Cordis isolent les montages d'interface de chaque plugin : vous pouvez donc combiner extensions de barre latérale, de plan et de panneaux, et désactiver proprement n'importe laquelle à l'exécution."
+      },
+      "agent": {
+        "summary": "Les plugins d'agents et de workflows ajoutent à DeepSeek Harness l'orchestration multi-agents, le routage de skills, la gouvernance du contexte et des boucles d'exécution autonomes.",
+        "selectionTip": "Évaluez la compatibilité MCP/skills, les garde-fous de permissions et le rythme de maintenance grâce aux sous-scores d'activité et d'ingénierie de dshfind.",
+        "useCaseQ": "En quoi les plugins Agent de DSH diffèrent-ils des plugins Tool standard ?",
+        "useCaseA": "Les plugins Tool exposent des actions déterministes et isolées, tandis que les plugins Agent orchestrent des boucles de planification, des sous-agents, des stratégies de prompt et des exécutions en plusieurs étapes."
+      },
+      "memory": {
+        "summary": "Les plugins de mémoire étendent DeepSeek Harness au-delà d'une seule fenêtre de contexte : persistance entre sessions, graphes de connaissances de projet, recherche RAG/FTS5 et compactage.",
+        "selectionTip": "Choisissez des plugins de mémoire locaux (SQLite/Markdown) pour une confidentialité stricte, ou des couches de mémoire indexées par vecteurs pour travailler sur de grandes bases de code multi-dépôts.",
+        "useCaseQ": "Où les plugins de mémoire de DeepSeek Harness stockent-ils les connaissances issues des conversations ?",
+        "useCaseA": "La plupart des plugins de mémoire DSH les mieux classés fonctionnent en local d'abord : ils stockent des notes indexées dans SQLite, FTS5 ou des fichiers Markdown locaux. Consultez la documentation du dépôt avant d'activer toute synchronisation cloud."
+      },
+      "client": {
+        "summary": "Les plugins clients amènent DeepSeek Harness sur les applications de bureau, les compagnons mobiles iOS/Android, les interfaces Web et les TUI de terminal pour la supervision et le contrôle à distance.",
+        "selectionTip": "Pour les clients distants, vérifiez l'authentification (jetons, tunnels SSH/Tailscale) et privilégiez les dépôts open source ayant beaucoup de téléchargements et des versions régulières.",
+        "useCaseQ": "Comment contrôler une instance locale de DeepSeek Harness depuis un mobile ou une autre machine ?",
+        "useCaseA": "Installez un plugin client distant ou un pont web/mobile de cette catégorie, puis associez-le à un réseau local, à Tailscale ou à un relais authentifié pour diffuser les sessions en continu et valider les actions."
+      },
+      "channel": {
+        "summary": "Les plugins de canaux connectent DeepSeek Harness à Lark/Feishu, WeChat, DingTalk, Telegram, Discord et Slack pour des workflows et des notifications pilotés par le chat.",
+        "selectionTip": "Vérifiez si l'adaptateur utilise les API de bots officielles ou des webhooks, s'il isole les sessions par conversation et s'il gère les cartes enrichies et les pièces jointes.",
+        "useCaseQ": "Comment connecter DeepSeek Harness à Telegram, Discord, Slack ou Lark/Feishu ?",
+        "useCaseA": "Installez l'un des plugins d'adaptateur de canal ci-dessous et renseignez le jeton de bot ou les identifiants d'application de votre plateforme : DSH pourra alors recevoir des prompts et publier des mises à jour de progression directement dans le chat."
+      },
+      "tools": {
+        "summary": "Tools est la plus grande catégorie de plugins DeepSeek Harness : ponts MCP, automatisation du navigateur, recherche dans le code et les bases de données, utilitaires CLI et intégrations pour développeurs.",
+        "selectionTip": "Privilégiez les plugins dont la commande d'installation npm/Release est vérifiée, puis affinez avec des tags très pertinents comme #mcp, #developer-tools ou #browser.",
+        "useCaseQ": "Les plugins d'outils de DeepSeek Harness peuvent-ils fonctionner avec des serveurs MCP existants ?",
+        "useCaseA": "Oui. DSH s'intègre naturellement à MCP, et cette catégorie comprend des gestionnaires MCP, des ponts et des wrappers dédiés pour exposer dans DSH vos outils MCP existants."
+      },
+      "fun": {
+        "summary": "Les plugins ludiques et interactifs ajoutent des mascottes de bureau, des compagnons vocaux, des retours visuels et de petites interactions amusantes pour rendre les longues sessions de code avec DSH plus agréables.",
+        "selectionTip": "Les mascottes de bureau et les compagnons vocaux peuvent dépendre des API d'overlay ou audio du système : vérifiez la prise en charge des plateformes (macOS/Windows/Linux) sur la page de détail de chaque plugin.",
+        "useCaseQ": "Les mascottes de bureau et les plugins ludiques de DeepSeek Harness fonctionnent-ils sous macOS et Windows ?",
+        "useCaseA": "Les plugins ludiques basés sur le Web ou sur une interface Electron fonctionnent en général sur toutes les plateformes, tandis que les plugins d'overlay natif ou de synthèse vocale locale indiquent leurs prérequis système dans leur README."
+      },
+      "resource": {
+        "summary": "La catégorie Resources rassemble des listes « awesome », des modèles de démarrage, des packs de prompts, des jeux de règles et des dépôts de référence pour les développeurs qui apprennent ou construisent sur DeepSeek Harness.",
+        "selectionTip": "Si vous créez votre premier plugin DSH, partez d'un modèle de démarrage TypeScript très étoilé de cette catégorie, en complément des cours gratuits DSH et Cordis de dshfind.",
+        "useCaseQ": "Par où commencer pour créer mon propre plugin DeepSeek Harness ?",
+        "useCaseA": "Choisissez un modèle de démarrage activement maintenu dans cette catégorie, puis suivez les leçons de développement de plugins de dshfind et la documentation officielle Develop pour exécuter votre premier plugin en local."
+      }
+    },
+    "ui": {
+      "guideTitle": "Guide d'achat",
+      "topTableTitle": "Les 5 meilleurs plugins {name} en un coup d'œil",
+      "colRank": "#",
+      "colPlugin": "Plugin",
+      "colStars": "Étoiles / 7 j",
+      "colDownloads": "Téléchargements",
+      "colScore": "Score",
+      "colLang": "Langage",
+      "colSummary": "Résumé",
+      "bestGuideCta": "Ouvrir le guide sélectionné des meilleurs plugins",
+      "compareCta": "Comparer les meilleurs plugins côte à côte",
+      "faqTitle": "Questions fréquentes",
+      "catFaqQ1": "Quels sont les plugins {name} les plus populaires pour DeepSeek Harness en 2026 ?",
+      "catFaqA1": "dshfind suit actuellement {total} plugins {name}, synchronisés chaque jour depuis GitHub. Parmi les dépôts en tête figurent {top3}.",
+      "catFaqQ3": "Comment choisir le bon plugin {name} pour DSH ?",
+      "catFaqA3": "{tip} Comparez les étoiles, la croissance hebdomadaire, les téléchargements et les scores de qualité dshfind dans le tableau ci-dessus, puis ouvrez la page d'un plugin pour obtenir sa commande d'installation vérifiée.",
+      "bestMetaTitle": "Meilleurs guides de plugins DeepSeek Harness (DSH) (2026)",
+      "bestMetaDesc": "24 guides sélectionnés de plugins DeepSeek Harness par cas d'usage, classement et stack technique : MCP, mémoire, multi-agents, canaux de messagerie, mascottes de bureau, et plus encore.",
+      "bestHeading": "Meilleurs guides de plugins DeepSeek Harness (DSH)",
+      "bestSubtitle": "Trouvez rapidement le bon plugin grâce à 24 guides par cas d'usage et à des classements en direct, synchronisés deux fois par jour depuis GitHub, npm et les scores de qualité dshfind.",
+      "bestCrumb": "Meilleurs guides",
+      "bestGroupCore": "Fonctionnalités essentielles",
+      "bestGroupWorkflow": "Workflows et cas d'usage populaires",
+      "bestGroupRanking": "Classements en direct",
+      "bestGroupStack": "Par stack technique",
+      "bestPluginsCount": "{n} plugins correspondants",
+      "bestTldrTitle": "Verdict rapide et conseils de sélection",
+      "bestTopTableTitle": "Matrice comparative du top 10",
+      "bestAllPicksTitle": "Toutes les sélections",
+      "bestRelatedTitle": "Aller plus loin",
+      "bestMoreGuidesTitle": "Autres guides des meilleurs plugins DSH",
+      "bestMatchedLine": "Affichage des {shown} premiers sur {total} dépôts correspondants (synchronisés chaque jour)",
+      "bestFaqQ1": "Quels sont les 3 meilleurs plugins {title} pour DeepSeek Harness en 2026 ?",
+      "bestFaqA1": "Parmi les {total} dépôts correspondants suivis chaque jour par dshfind, le top 3 est {top3}.",
+      "bestFaqQ2": "Comment ce classement DeepSeek Harness est-il établi et mis à jour ?",
+      "bestFaqA2": "dshfind synchronise le topic GitHub dsh-plugin deux fois par jour, en combinant les étoiles, la croissance sur 7 jours, les téléchargements npm/miroir/Release et le score de qualité d'ingénierie de dshfind, tout en écartant les dépôts à risque.",
+      "bestFaqQ3": "Comment installer un plugin de ce guide ?",
+      "bestFaqA3": "{tip} Ouvrez la page de détail de n'importe quel plugin ci-dessous pour copier sa commande d'installation vérifiée et consulter la documentation associée.",
+      "compareMetaTitle": "Comparer les plugins DeepSeek Harness (DSH) côte à côte",
+      "compareMetaDesc": "Découvrez {n} comparatifs en face-à-face de plugins DeepSeek Harness répartis en 9 catégories : étoiles, croissance hebdomadaire, téléchargements, scores de qualité et maintenance.",
+      "compareHeading": "Comparer les plugins DeepSeek Harness",
+      "compareSubtitle": "Vous hésitez entre deux plugins DSH populaires ? Parcourez {n} comparatifs côte à côte, alimentés par les étoiles GitHub, les téléchargements et les scores de qualité dshfind synchronisés chaque jour.",
+      "compareCrumb": "Comparer",
+      "compareTitleTpl": "{a} vs {b} — Comparatif de plugins {cat} pour DeepSeek Harness (2026)",
+      "compareDescTpl": "Comparaison côte à côte de {fullA} ({starsA}★) et {fullB} ({starsB}★) : étoiles, croissance sur 7 jours, téléchargements, scores de qualité, et quand choisir l'un ou l'autre.",
+      "compareVerdictTitle": "Verdict rapide",
+      "compareMatrixTitle": "Métriques en face-à-face",
+      "compareMetric": "Métrique",
+      "compareStars": "Étoiles GitHub",
+      "compareWeeklyGrowth": "Croissance des étoiles sur 7 jours",
+      "compareDownloads": "Téléchargements suivis",
+      "compareScore": "Score de qualité dshfind",
+      "compareLanguage": "Langage",
+      "compareContributors": "Contributeurs",
+      "compareUpdated": "Dernière mise à jour",
+      "compareBadges": "Badges de statut",
+      "compareUniqueTags": "Tags spécifiques",
+      "compareSharedTags": "Tags communs",
+      "compareWhen": "Quand choisir {name}",
+      "compareViewDetail": "Voir les détails et la commande d'installation",
+      "compareAltTitle": "Meilleures alternatives {cat}",
+      "compareDetailHeading": "Comparer {name} avec des alternatives",
+      "compareVerdictTpl": "{a} ({starsA} étoiles) et {b} ({starsB} étoiles) sont deux des principaux plugins {cat} pour DeepSeek Harness. {starWinner} est en tête pour les étoiles GitHub, tandis que {fresher} a les commits les plus récents.",
+      "compareChooseA": "Choisissez {a} si vous privilégiez son adoption par la communauté, sa stack {lang} et son adéquation à votre workflow.",
+      "compareChooseB": "Choisissez {b} si vous préférez son approche de conception, son écosystème {lang} ou sa dynamique récente.",
+      "compareFaqQ1": "Quel est le meilleur pour DeepSeek Harness : {a} ou {b} ?",
+      "compareFaqQ2": "Quel plugin est le plus activement maintenu, {a} ou {b} ?",
+      "compareFaqA2": "{a} a été mis à jour pour la dernière fois le {dateA} et {b} le {dateB} : {fresher} est donc le dépôt le plus récemment mis à jour.",
+      "compareFaqQ3": "Puis-je installer {a} et {b} ensemble dans DSH ?",
+      "compareFaqA3": "Comme les deux appartiennent à la catégorie {cat}, des conflits de commandes ou d'emplacements d'interface sont possibles. Testez-les un par un et conservez celui qui convient le mieux à votre workflow.",
+      "statsMetaTitle": "Statistiques et rapport sur l'écosystème de plugins DeepSeek Harness (DSH) (2026)",
+      "statsMetaDesc": "Statistiques en direct de l'écosystème DeepSeek Harness suivies chaque jour par dshfind : {total} plugins, {authors} auteurs, répartition par catégorie, part des langages, plus gros téléchargements et croissance hebdomadaire.",
+      "statsCrumb": "Statistiques de l'écosystème",
+      "statsHeading": "Rapport sur l'écosystème de plugins DeepSeek Harness (DSH)",
+      "statsSubtitle": "Métriques propres de l'écosystème, synchronisées deux fois par jour depuis GitHub dsh-plugin, les registres npm/miroirs et les Releases GitHub (instantané : {date}).",
+      "statsKTotal": "Plugins suivis",
+      "statsKAuthors": "Auteurs uniques",
+      "statsKQuality": "Plugins notés en qualité",
+      "statsKDownloads": "Téléchargements suivis",
+      "statsSecCat": "1. Plugins par catégorie",
+      "statsSecLang": "2. Top 10 des langages de programmation",
+      "statsSecDl": "3. Top 10 des plugins les plus téléchargés",
+      "statsSecGrowth": "4. Top 10 des plugins à la croissance la plus rapide (7 j)",
+      "statsSecMethod": "Méthodologie et données ouvertes",
+      "statsMethodBody": "Généré à partir du jeu de données de dshfind, mis à jour deux fois par jour ({total} dépôts valides et sans risque ; {scored} notés en qualité, dont {sGrade} plugins de grade S et {aGrade} de grade A). API publique : https://api.dshfind.com/v1/plugins · Catalogue pour LLM : https://dshfind.com/llms-full.txt.",
+      "statsColCat": "Catégorie",
+      "statsColCount": "Plugins",
+      "statsColShare": "Part",
+      "statsColLeader": "Plugin en tête",
+      "statsColGuide": "Meilleur guide",
+      "statsColGrowth": "Croissance 7 j",
+      "statsGuideLink": "Guide →",
+      "tagSummary": "Découvrez {total} plugins DeepSeek Harness associés au tag #{name} (langages principaux : {langs}), classés chaque jour par étoiles, téléchargements et score de qualité dshfind.",
+      "tagTableTitle": "Les 5 meilleurs plugins #{name} en un coup d'œil",
+      "tagFaqQ1": "Quels sont les plugins DeepSeek Harness les plus populaires avec le tag #{name} ?",
+      "tagFaqA1": "dshfind indexe actuellement {total} plugins DSH avec le tag #{name}. Parmi les principaux dépôts figurent {top3}.",
+      "tagFaqQ2": "Quels langages sont les plus courants pour les plugins DSH #{name} ?",
+      "tagFaqA2": "La plupart des plugins de ce tag sont développés avec {langs}, synchronisés chaque jour depuis GitHub, avec des commandes d'installation vérifiées et des scores de qualité."
+    },
+    "bestCollections": {
+      "mcp": {
+        "title": "Meilleurs plugins MCP pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "MCP et passerelles d'outils",
+        "description": "Les meilleurs plugins Model Context Protocol (MCP) et gestionnaires de serveurs pour DeepSeek Harness, classés par étoiles, croissance hebdomadaire, téléchargements et scores de qualité dshfind.",
+        "intro": "Le Model Context Protocol (MCP) relie DeepSeek Harness à des bases de données, navigateurs, API et outils locaux externes. Ce guide met en avant les gestionnaires MCP et les passerelles natives les plus pertinents, suivis chaque jour par dshfind.",
+        "pickTip": "Choisissez un gestionnaire MCP dédié si vous jonglez avec plusieurs serveurs externes ; optez pour une passerelle ciblée à usage unique pour une charge réduite et des permissions plus strictes."
+      },
+      "memory": {
+        "title": "Meilleurs plugins de mémoire pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Mémoire à long terme et RAG",
+        "description": "Comparez les meilleurs plugins de mémoire inter-sessions, de graphe de connaissances local-first et de RAG/FTS5 pour DeepSeek Harness, avec étoiles et scores en direct.",
+        "intro": "Les plugins de mémoire permettent à DeepSeek Harness de conserver les conventions du projet, les décisions d'architecture et les préférences de l'utilisateur d'une session à l'autre, sans avoir à répéter le contexte.",
+        "pickTip": "Choisissez des plugins de mémoire local-first SQLite/Markdown pour la confidentialité et l'absence de clés externes, ou des moteurs de mémoire vectoriels pour les grands espaces de travail multi-dépôts."
+      },
+      "multi-agent": {
+        "title": "Meilleurs plugins multi-agents pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Orchestration multi-agents",
+        "description": "Les meilleurs plugins d'orchestration multi-agents, d'équipes de sous-agents et de workflows autonomes pour DeepSeek Harness, classés quotidiennement.",
+        "intro": "Les plugins multi-agents permettent à DeepSeek Harness de répartir des objectifs d'ingénierie complexes entre des sous-agents spécialisés (planificateur, développeur, relecteur et vérificateur) qui travaillent en parallèle.",
+        "pickTip": "Privilégiez les orchestrateurs offrant une isolation propre de l'espace de travail, des limites explicites de tokens/coûts et des transmissions déterministes."
+      },
+      "context-compaction": {
+        "title": "Meilleurs plugins de compactage de contexte et de sessions pour DeepSeek Harness (2026)",
+        "shortTitle": "Compactage de contexte et sessions",
+        "description": "Gardez vos longues sessions DSH efficaces et économiques grâce aux meilleurs plugins de compression de contexte, de retour en arrière, de ramification de sessions et de plan.",
+        "intro": "Les longues sessions d'agent souffrent de l'enflure du contexte, de la dérive et du coût en tokens. Ces plugins ajoutent à DeepSeek Harness un compactage intelligent, le retour en arrière par tour, des plans de session et la reprise après incident.",
+        "pickTip": "Cherchez des plugins qui préservent les chemins de fichiers exacts, les sorties de tests et les contraintes d'architecture pendant le compactage."
+      },
+      "claude-code": {
+        "title": "Meilleurs plugins DeepSeek Harness pour les utilisateurs de Claude Code et Codex (2026)",
+        "shortTitle": "Passerelle Claude Code et Codex",
+        "description": "Vous migrez de Claude Code ou Codex vers DeepSeek Harness ? Les meilleurs plugins DSH pour des skills compatibles, des TUI, des routeurs de modèles et la synchronisation des règles.",
+        "intro": "Les développeurs utilisent souvent DeepSeek Harness en parallèle de Claude Code et de Codex. Ces plugins font le lien entre skills, règles de projet, expérience du terminal et workflows multi-modèles.",
+        "pickTip": "Choisissez des adaptateurs qui réutilisent vos répertoires de règles de projet et de skills existants, sans dupliquer la configuration."
+      },
+      "im-channels": {
+        "title": "Meilleurs plugins de canaux de messagerie pour DeepSeek Harness — Telegram, Discord, Slack, Lark (2026)",
+        "shortTitle": "Messagerie instantanée et canaux de chat",
+        "description": "Connectez DeepSeek Harness à Telegram, Discord, Slack, Lark/Feishu et WeChat grâce aux meilleurs adaptateurs de canaux de la communauté.",
+        "intro": "Les plugins de canaux transforment votre messagerie du quotidien (Telegram, Discord, Slack, Lark/Feishu ou WeChat) en interface en direct pour lancer et suivre vos tâches DSH.",
+        "pickTip": "Préférez les adaptateurs reposant sur les API officielles de bots, avec des listes d'autorisation d'utilisateurs explicites et une isolation des sessions par fil de discussion."
+      },
+      "remote-mobile": {
+        "title": "Meilleurs clients de contrôle à distance, de bureau et mobiles pour DeepSeek Harness (2026)",
+        "shortTitle": "Clients à distance, bureau et mobile",
+        "description": "Pilotez DeepSeek Harness depuis des applications de bureau, des compagnons mobiles iOS/Android et des interfaces Web : comparatif des meilleurs clients de la communauté.",
+        "intro": "Suivez les tâches d'agent de longue durée loin de votre bureau grâce à des applications de bureau dédiées, des compagnons mobiles et des clients web distants chiffrés pour DSH.",
+        "pickTip": "Privilégiez les clients open source dotés d'une authentification solide par token/Tailscale, d'une sortie en streaming en direct et d'une UX d'approbation claire."
+      },
+      "themes-skins": {
+        "title": "Meilleurs thèmes et skins pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Thèmes et skins visuels",
+        "description": "Découvrez les meilleurs thèmes de couleurs, skins en mode sombre et packs visuels personnalisés pour DeepSeek Harness, classés par étoiles de la communauté.",
+        "intro": "Personnalisez DeepSeek Harness avec une typographie nette, des thèmes de code à fort contraste et des fonds d'écran dynamiques issus de l'écosystème dsh-plugin.",
+        "pickTip": "Vérifiez les dates des derniers commits et la lisibilité en mode sombre/clair avant d'adopter définitivement votre thème du quotidien."
+      },
+      "ui-sidebar": {
+        "title": "Meilleurs plugins d'interface, de barre latérale et d'espace de travail pour DeepSeek Harness (2026)",
+        "shortTitle": "Améliorations de l'interface et de la barre latérale",
+        "description": "Boostez votre espace de travail DeepSeek Harness avec de meilleures barres latérales, des tableaux kanban, des plans et des panneaux visuels enrichis.",
+        "intro": "Transformez DeepSeek Harness en véritable poste de travail productif grâce à des barres latérales enrichies, des plans de tours, des tableaux kanban et des panneaux d'aperçu en direct.",
+        "pickTip": "Commencez par une amélioration de la barre latérale ou du plan : c'est elle qui apporte le plus grand gain de productivité au quotidien, sans encombrer l'interface."
+      },
+      "coding-devtools": {
+        "title": "Meilleurs plugins de développement et de code pour DeepSeek Harness (2026)",
+        "shortTitle": "Outils de code et de développement",
+        "description": "Les plugins indispensables de code, de recherche dans le code, de diff Git, de CLI et de workflow d'ingénierie pour les développeurs DeepSeek Harness.",
+        "intro": "Une boîte à outils sélectionnée pour les ingénieurs logiciels qui utilisent DeepSeek Harness au quotidien : recherche dans le code, revue de diff, améliorations du terminal et automatisation des builds.",
+        "pickTip": "Privilégiez les plugins dont l'installation via npm/Release est vérifiée et dont les commits actifs suivent les versions actuelles de DSH."
+      },
+      "desktop-pet": {
+        "title": "Meilleurs plugins de mascottes et compagnons de bureau pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Mascottes et compagnons de bureau",
+        "description": "Les mascottes de bureau, avatars animés et compagnons IA réactifs les plus populaires pour DeepSeek Harness, classés par étoiles.",
+        "intro": "Les plugins de mascotte de bureau donnent vie à DeepSeek Harness avec des animations réactives qui suivent votre agent lorsqu'il réfléchit, écrit du code, lance des tests ou termine ses tâches.",
+        "pickTip": "Vérifiez la prise en charge de votre système (macOS/Windows/Linux) et si la mascotte s'affiche dans la fenêtre DSH ou en surimpression native sur le bureau."
+      },
+      "browser-automation": {
+        "title": "Meilleurs plugins d'automatisation du navigateur et de l'interface graphique pour DeepSeek Harness (2026)",
+        "shortTitle": "Automatisation du navigateur et de l'interface graphique",
+        "description": "Les meilleurs plugins Playwright, passerelles Chrome, inspection visuelle et automatisation d'interface graphique pour DeepSeek Harness.",
+        "intro": "Donnez à DeepSeek Harness des yeux et des mains sur le web : automatisez la vérification E2E de l'interface, l'inspection du DOM, les captures d'écran et les workflows de navigateur directement depuis votre agent.",
+        "pickTip": "Utilisez des plugins basés sur Playwright/CDP pour des tests automatisés reproductibles, ou des passerelles d'extension Chrome pour réutiliser des sessions authentifiées."
+      },
+      "voice-tts": {
+        "title": "Meilleurs plugins de voix, TTS et reconnaissance vocale pour DeepSeek Harness (2026)",
+        "shortTitle": "Voix, TTS et reconnaissance vocale",
+        "description": "Ajoutez à DeepSeek Harness la saisie vocale mains libres, des alertes de fin de tâche et une sortie vocale TTS expressive.",
+        "intro": "Parlez à DeepSeek Harness ou recevez des notifications vocales à la fin des longs builds et des exécutions d'agent, grâce aux meilleurs plugins STT et TTS de la communauté.",
+        "pickTip": "Choisissez des plugins Whisper local/TTS natif pour la confidentialité et un coût d'API nul, ou des moteurs de voix neuronales pour une narration plus riche."
+      },
+      "local-llm-ollama": {
+        "title": "Meilleurs plugins local-first et Ollama pour DeepSeek Harness (2026)",
+        "shortTitle": "Local-first et Ollama",
+        "description": "Exécutez DeepSeek Harness en toute confidentialité avec les meilleures intégrations Ollama, le stockage local-first et des plugins sans dépendance au cloud.",
+        "intro": "Conçus pour les workflows soucieux de la confidentialité et utilisables hors ligne : découvrez les meilleurs plugins DSH compatibles avec Ollama, les modèles locaux et le stockage de données local-first.",
+        "pickTip": "Associez des routeurs de modèles locaux à des règles de repli : les tâches légères restent en local, tandis que le raisonnement difficile bascule en douceur vers un modèle plus puissant."
+      },
+      "security-guardrails": {
+        "title": "Meilleurs plugins de sécurité, garde-fous et confidentialité pour DeepSeek Harness (2026)",
+        "shortTitle": "Sécurité et garde-fous",
+        "description": "Protégez votre machine et vos secrets avec les meilleurs plugins de garde-fous de commandes, de filets de sécurité, de journaux d'audit et de confidentialité pour DeepSeek Harness.",
+        "intro": "Quand les agents ont accès au shell et aux fichiers, les garde-fous comptent. Découvrez les meilleurs plugins DSH pour bloquer les commandes destructrices, masquer les secrets et auditer la sécurité.",
+        "pickTip": "Cherchez des hooks déterministes de pré-exécution qui bloquent les commandes shell risquées et masquent les identifiants avant qu'ils ne quittent votre machine."
+      },
+      "agent-skills": {
+        "title": "Meilleurs plugins de skills d'agent et de gestion de prompts pour DeepSeek Harness (2026)",
+        "shortTitle": "Skills d'agent et prompts",
+        "description": "Organisez, partagez et déclenchez des skills d'agent et des modèles de prompts réutilisables dans DeepSeek Harness.",
+        "intro": "Les skills et packs de prompts réutilisables transforment le prompting ad hoc en procédures d'ingénierie reproductibles pour la revue de code, les tests, la documentation et les releases.",
+        "pickTip": "Choisissez des chargeurs de skills qui gèrent la portée par dépôt et les manifestes de skills Markdown standard."
+      },
+      "markdown-notes": {
+        "title": "Meilleurs plugins Markdown, bases de connaissances et notes pour DeepSeek Harness (2026)",
+        "shortTitle": "Markdown et bases de connaissances",
+        "description": "Connectez DeepSeek Harness à des vaults Markdown, Obsidian, Notion et à des bases de connaissances RAG personnelles.",
+        "intro": "Transformez vos notes Markdown, PDF de recherche, vaults Obsidian et espaces Notion en contexte interrogeable dans DeepSeek Harness.",
+        "pickTip": "Préférez les indexeurs locaux incrémentaux pour les gros vaults Markdown : la recherche reste instantanée, sans tout réindexer par embeddings."
+      },
+      "most-downloaded": {
+        "title": "Plugins DeepSeek Harness (DSH) les plus téléchargés (classement 2026)",
+        "shortTitle": "Les plus téléchargés",
+        "description": "Classement en direct des plugins DeepSeek Harness les plus installés sur npm, npmmirror et les releases GitHub.",
+        "intro": "Les étoiles mesurent l'intérêt ; les téléchargements mesurent l'adoption réelle. dshfind interroge chaque jour npm, les registres miroirs et les releases GitHub pour classer les plugins DSH les plus installés.",
+        "pickTip": "Classement selon les téléchargements cumulés vérifiés : ouvrez la page d'un plugin pour le détail exact par canal et la commande d'installation."
+      },
+      "trending-weekly": {
+        "title": "Plugins DeepSeek Harness (DSH) en vogue cette semaine (2026)",
+        "shortTitle": "Tendances de la semaine",
+        "description": "Les plugins DeepSeek Harness à la croissance la plus rapide, classés par gain d'étoiles GitHub sur 7 jours et mis à jour chaque jour sur dshfind.",
+        "intro": "Repérez tôt les outils qui explosent : ce classement ordonne les dépôts DeepSeek Harness selon leur gain net d'étoiles GitHub sur les 7 derniers jours.",
+        "pickTip": "Les dépôts en forte croissance évoluent vite : consultez le score d'ingénierie dshfind et le badge d'installabilité de chaque plugin avant de l'adopter dans des workflows critiques."
+      },
+      "top-scored": {
+        "title": "Plugins DeepSeek Harness les mieux notés, grades S et A (2026)",
+        "shortTitle": "Meilleures notes de qualité S/A",
+        "description": "Plugins DeepSeek Harness dont le score dépasse 70 (grades S et A) sur le benchmark multidimensionnel de dshfind couvrant l'ingénierie, l'activité et la qualité de maintenance.",
+        "intro": "Un grand nombre d'étoiles ne garantit pas une ingénierie solide. Ce classement répertorie les plugins DSH notés 70+ (grades A et S) sur le score de dshfind combinant activité, ingénierie et qualité des mainteneurs.",
+        "pickTip": "Un point de départ idéal pour les workflows de production : chaque page de plugin détaille son score complet et les notes d'ingénierie de l'IA."
+      },
+      "official-featured": {
+        "title": "Plugins DeepSeek Harness officiels et choix de la rédaction (2026)",
+        "shortTitle": "Officiels et choix de la rédaction",
+        "description": "Commencez ici : les plugins DeepSeek Harness officiels et les choix de la rédaction vérifiés à la main par l'équipe dshfind.",
+        "intro": "Submergé par près de 40 000 plugins ? Cette liste sélectionnée réunit les dépôts DSH officiels et les meilleurs projets de la communauté, choisis et vérifiés par les éditeurs de dshfind.",
+        "pickTip": "Pour les nouveaux utilisateurs, le plus rapide est de choisir dans cette liste un plugin d'interface, un plugin de mémoire et une intégration MCP/outil."
+      },
+      "typescript-plugins": {
+        "title": "Meilleurs plugins TypeScript pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Plugins TypeScript",
+        "description": "Les meilleurs plugins DeepSeek Harness écrits en TypeScript : intégrations Cordis typées et implémentations de référence.",
+        "intro": "TypeScript est le langage de premier plan de DeepSeek Harness et de Cordis. Explorez les plugins TypeScript les plus étoilés, à la fois pour un usage quotidien et comme références d'architecture propres.",
+        "pickTip": "Les auteurs de plugins peuvent étudier ici les dépôts TypeScript les mieux notés, en complément des leçons Cordis de dshfind."
+      },
+      "python-plugins": {
+        "title": "Meilleurs plugins Python pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Plugins Python",
+        "description": "Les meilleurs plugins DeepSeek Harness en Python pour les workflows IA, le RAG, l'automatisation de la recherche et les serveurs MCP.",
+        "intro": "Python excelle dans l'outillage ML, les pipelines RAG, les workflows scientifiques et les serveurs MCP. Parcourez les plugins Python les plus étoilés de l'écosystème DSH.",
+        "pickTip": "Vérifiez les prérequis d'exécution et d'environnement Python (uv, pip ou venv) dans chaque dépôt avant l'installation."
+      },
+      "rust-go-plugins": {
+        "title": "Meilleurs plugins Rust et Go hautes performances pour DeepSeek Harness (2026)",
+        "shortTitle": "Plugins Rust et Go",
+        "description": "Des plugins, CLI et clients de bureau natifs en Rust et en Go, rapides et sobres en mémoire, pour DeepSeek Harness.",
+        "intro": "Les projets Rust et Go de l'écosystème DSH offrent une distribution en un seul binaire, une empreinte mémoire minuscule et des performances remarquables en CLI comme en application de bureau.",
+        "pickTip": "Préférez les dépôts qui publient des binaires précompilés dans les releases GitHub pour votre OS/architecture, afin d'installer instantanément."
+      }
+    }
+  },
+  "de": {
+    "footer": {
+      "best": "Best-of-Guides",
+      "compare": "Plugins vergleichen",
+      "stats": "Ökosystem-Statistiken",
+      "about": "Über uns",
+      "contact": "Kontakt",
+      "privacy": "Datenschutzerklärung",
+      "updated": "Zuletzt aktualisiert"
+    },
+    "legal": {
+      "about": {
+        "title": "Über dshfind",
+        "description": "dshfind ist eine unabhängige Community-Seite für DeepSeek Harness (DSH): Kurse, ein Plugin-Verzeichnis und ein Forum.",
+        "sections": [
+          {
+            "heading": "Wer wir sind",
+            "paragraphs": [
+              "dshfind (dshfind.com) ist eine unabhängige Community-Website für Entwickler und Nutzer von DeepSeek Harness (DSH). Sie wird von Community-Maintainern betrieben, und der Quellcode ist auf GitHub offen einsehbar.",
+              "dshfind steht in keiner Verbindung zu DeepSeek und wird weder von DeepSeek unterstützt noch gesponsert. „DeepSeek“ und „DeepSeek Harness“ sind Namen der jeweiligen Rechteinhaber und werden hier nur verwendet, um die Software zu beschreiben, auf die sich unsere Inhalte beziehen."
+            ]
+          },
+          {
+            "heading": "Was wir bieten",
+            "paragraphs": [
+              "Lernzentrum: Eigene Kurse, darunter eine Close-Reading-Analyse des Cordis-Papers und eine DSH-Einführung, die von den Grundkonzepten bis zur praktischen Plugin-Entwicklung reicht.",
+              "Plugin-Verzeichnis: Community-Plugins für DSH mit Kategorien, Bewertungen, Installationsbefehlen und Redaktionsrezensionen. Plugin-Code und READMEs gehören ihren Autoren; die Detailseiten nennen die Urheber und verlinken auf das Quell-Repository.",
+              "Dokumentation: Eine inoffizielle Community-Übersetzung der DeepSeek-Harness-Dokumentation. Jede Seite nennt ihre Originalquelle; maßgeblich ist das offizielle Original.",
+              "Forum: Melde dich mit GitHub an, um an Diskussionen teilzunehmen. Beiträge stammen von Community-Mitgliedern und können gemeldet und moderiert werden."
+            ]
+          },
+          {
+            "heading": "Redaktionelle Grundsätze",
+            "paragraphs": [
+              "Redaktionsempfehlungen und Rezensionen werden von Hand verfasst. Verdächtige Projekte (etwa Repositories, die sich als offizielle ausgeben) werden mit einem Warnhinweis versehen und ans Ende der Rangliste gesetzt. Gesponserte Inhalte sind klar gekennzeichnet und beeinflussen weder Empfehlungen noch Bewertungen."
+            ]
+          }
+        ]
+      },
+      "contact": {
+        "title": "Kontakt",
+        "description": "So meldest du Probleme, korrigierst Plugin-Informationen oder reichst Urheberrechts- und Inhaltsbeschwerden ein.",
+        "sections": [
+          {
+            "heading": "Kontakt aufnehmen",
+            "paragraphs": [
+              "Fehlerberichte, Feature-Ideen und Korrekturen zu Plugin-Informationen: Bitte eröffne ein Issue auf GitHub Issues. Wir antworten in der Regel innerhalb weniger Tage.",
+              "Austausch und Hilfe in der Community: Schreib einen Beitrag in unserem Community-Forum."
+            ]
+          },
+          {
+            "heading": "Urheberrechts- und Inhaltsbeschwerden",
+            "paragraphs": [
+              "Wenn du Autor eines Plugins oder Dokuments bist und möchtest, dass die zugehörige Seite geändert oder entfernt wird, oder wenn du der Meinung bist, dass Inhalte deine Rechte verletzen, kontaktiere uns über GitHub Issues und füge einen Link bei, der deine Identität belegt (etwa die Inhaberschaft des Repositorys). Nach der Prüfung handeln wir zeitnah."
+            ]
+          }
+        ]
+      },
+      "privacy": {
+        "title": "Datenschutzerklärung",
+        "description": "Welche Daten dshfind erhebt, wie sie verwendet werden und wie Dritte, einschließlich Googles Werbung, Cookies nutzen.",
+        "sections": [
+          {
+            "heading": "Überblick",
+            "paragraphs": [
+              "Diese Erklärung beschreibt, welche Informationen dshfind.com („die Website“) bei einem Besuch erhebt und verarbeitet. Alle öffentlichen Inhalte können ohne Anmeldung gelesen werden."
+            ]
+          },
+          {
+            "heading": "Informationen, die wir erheben",
+            "paragraphs": [
+              "Analyse: Wir verwenden Cloudflare Web Analytics, um Seitenaufrufe zu zählen. Dabei kommen keine Cookies zum Einsatz, und es findet kein websiteübergreifendes Tracking statt. Die Website wird bei Cloudflare gehostet; Cloudflare verarbeitet Anfragedaten wie IP-Adressen zu Sicherheitszwecken und zur Missbrauchsprävention.",
+              "Auf deinem Gerät gespeichert: Deine Spracheinstellung wird in einem Cookie namens NEXT_LOCALE gespeichert. Dein Design (dunkel/hell) und dein Lernfortschritt werden im lokalen Speicher deines Browsers abgelegt und niemals hochgeladen.",
+              "Konten: Wenn du dich mit GitHub anmeldest, erhalten und speichern wir deinen GitHub-Benutzernamen, dein Avatar und deine öffentlichen Profilinformationen und verwenden ein Sitzungs-Cookie, um dich angemeldet zu halten. Dein GitHub-Passwort erhalten wir zu keinem Zeitpunkt.",
+              "Von dir veröffentlichte Inhalte: Forenbeiträge, Kommentare und Stimmen werden öffentlich zusammen mit deinem GitHub-Benutzernamen angezeigt."
+            ]
+          },
+          {
+            "heading": "Werbung und Cookies von Drittanbietern",
+            "paragraphs": [
+              "Die Website kann Anzeigen über Google AdSense ausspielen. Drittanbieter, darunter Google, verwenden Cookies, Web Beacons, IP-Adressen und ähnliche Kennungen, um Anzeigen auf Grundlage deiner früheren Besuche dieser und anderer Websites auszuliefern.",
+              "Du kannst personalisierte Werbung in den Google-Anzeigeneinstellungen deaktivieren oder die Cookies von Drittanbietern unter aboutads.info abwählen.",
+              "Besucher aus dem Europäischen Wirtschaftsraum, dem Vereinigten Königreich und der Schweiz werden vor dem Einsatz von Werbe-Cookies um ihre Einwilligung gebeten und können ihre Entscheidung jederzeit ändern."
+            ]
+          },
+          {
+            "heading": "Deine Rechte und Datenweitergabe",
+            "paragraphs": [
+              "Wir verwenden diese Informationen ausschließlich, um die Website zu betreiben, deine Beiträge anzuzeigen, Missbrauch zu verhindern und den Dienst zu verbessern. Wir verkaufen keine personenbezogenen Daten. Du kannst deine eigenen Beiträge und Kommentare jederzeit löschen und die Löschung deiner Kontodaten über GitHub Issues beantragen."
+            ]
+          }
+        ]
+      }
+    },
+    "categoryGuides": {
+      "skin": {
+        "summary": "Theme- und Skin-Plugins passen Farben, Typografie, Hintergrundbilder und optische Feinheiten von DeepSeek Harness an, ohne das Laufzeitverhalten des Kerns zu verändern.",
+        "selectionTip": "Achte auf aktive Pflege mit Blick auf aktuelle DSH-UI-Tokens, gleichwertige Unterstützung von Dark und Light Mode sowie verifizierte Installationsbefehle auf dshfind.",
+        "useCaseQ": "Beeinflussen Themes und Skins für DeepSeek Harness die Laufzeitleistung oder die Sitzungsdaten?",
+        "useCaseA": "Nein. Skin-Plugins greifen in die Styling-Schnittstellen der Cordis-UI ein und nicht in die Modellausführung. Sie verursachen daher kaum Mehraufwand und lassen sich bedenkenlos ein- und ausschalten."
+      },
+      "ui": {
+        "summary": "UI-Erweiterungs-Plugins ergänzen DeepSeek Harness um umfangreichere Seitenleisten, Kanban-Boards, Sitzungsgliederungen, Diff-Viewer und Produktivitäts-Panels.",
+        "selectionTip": "Wenn du mehrere UI-Plugins kombinierst, bevorzuge aktiv gepflegte Repos auf Basis der Standard-UI-Slots von Cordis mit guten dshfind-Qualitätsbewertungen.",
+        "useCaseQ": "Kann ich mehrere UI-Plugins für DeepSeek Harness parallel betreiben?",
+        "useCaseA": "Ja. Die rücknehmbaren Effekte von Cordis isolieren die UI-Einbindungen jedes Plugins, sodass du Seitenleisten-, Gliederungs- und Panel-Erweiterungen kombinieren und jede einzelne zur Laufzeit sauber deaktivieren kannst."
+      },
+      "agent": {
+        "summary": "Agent- und Workflow-Plugins bringen Multi-Agent-Orchestrierung, Skill-Routing, Kontext-Governance und autonome Ausführungsschleifen in DeepSeek Harness.",
+        "selectionTip": "Prüfe anhand der Aktivitäts- und Engineering-Teilbewertungen von dshfind die Kompatibilität mit MCP/Skills, die Berechtigungs-Leitplanken und die Wartungsfrequenz.",
+        "useCaseQ": "Wie unterscheiden sich DSH-Agent-Plugins von normalen Tool-Plugins?",
+        "useCaseA": "Tool-Plugins stellen einzelne, deterministische Aktionen bereit, während Agent-Plugins Planungsschleifen, Sub-Agents, Prompt-Strategien und mehrstufige Abläufe orchestrieren."
+      },
+      "memory": {
+        "summary": "Memory-Plugins erweitern DeepSeek Harness über ein einzelnes Kontextfenster hinaus um sitzungsübergreifende Persistenz, Projekt-Wissensgraphen, RAG-/FTS5-Suche und Kompaktierung.",
+        "selectionTip": "Wähle Local-first-Memory-Plugins auf SQLite-/Markdown-Basis, wenn Datenschutz oberste Priorität hat, oder vektorindizierte Memory-Schichten, wenn du mit großen Multi-Repo-Codebasen arbeitest.",
+        "useCaseQ": "Wo speichern Memory-Plugins für DeepSeek Harness das Wissen aus Unterhaltungen?",
+        "useCaseA": "Die meisten der bestplatzierten DSH-Memory-Plugins arbeiten Local-first und speichern indizierte Notizen in SQLite, FTS5 oder lokalen Markdown-Dateien. Lies die Repository-Dokumentation, bevor du eine Cloud-Synchronisierung aktivierst."
+      },
+      "client": {
+        "summary": "Client-Plugins bringen DeepSeek Harness auf Desktop-Apps, mobile iOS-/Android-Begleiter, Web-UIs und Terminal-TUIs, um es aus der Ferne zu überwachen und zu steuern.",
+        "selectionTip": "Prüfe bei Remote-Clients die Authentifizierung (Tokens, SSH-/Tailscale-Tunnel) und bevorzuge Open-Source-Repositories mit vielen Downloads und aktiven Releases.",
+        "useCaseQ": "Wie kann ich eine lokale DeepSeek-Harness-Instanz vom Smartphone oder von einem anderen Rechner aus steuern?",
+        "useCaseA": "Installiere ein Remote-Client- oder Web-/Mobile-Bridge-Plugin aus dieser Kategorie und koppele es über LAN, Tailscale oder ein authentifiziertes Relay, um Sitzungen zu streamen und Aktionen freizugeben."
+      },
+      "channel": {
+        "summary": "Channel-Plugins verbinden DeepSeek Harness mit Lark/Feishu, WeChat, DingTalk, Telegram, Discord und Slack für chatbasierte Workflows und Benachrichtigungen.",
+        "selectionTip": "Prüfe, ob der Adapter die offiziellen Bot-APIs/Webhooks nutzt, eine Sitzungsisolierung pro Chat unterstützt und Rich Cards oder Dateianhänge verarbeitet.",
+        "useCaseQ": "Wie verbinde ich DeepSeek Harness mit Telegram, Discord, Slack oder Lark/Feishu?",
+        "useCaseA": "Installiere unten ein Channel-Adapter-Plugin und hinterlege das Bot-Token oder die App-Zugangsdaten deiner Plattform. DSH kann dann Prompts empfangen und Fortschrittsmeldungen direkt im Chat senden."
+      },
+      "tools": {
+        "summary": "Tools ist die größte Plugin-Kategorie für DeepSeek Harness und umfasst MCP-Bridges, Browser-Automatisierung, Code-/Datenbanksuche, CLI-Werkzeuge und Entwickler-Integrationen.",
+        "selectionTip": "Bevorzuge Plugins mit verifizierten Installationsbefehlen für npm bzw. Releases und grenze die Auswahl mit aussagekräftigen Tags wie #mcp, #developer-tools oder #browser weiter ein.",
+        "useCaseQ": "Können Tool-Plugins für DeepSeek Harness zusammen mit bestehenden MCP-Servern funktionieren?",
+        "useCaseA": "Ja. DSH lässt sich nahtlos mit MCP integrieren, und diese Kategorie enthält eigene MCP-Manager, Bridges und Wrapper, mit denen du vorhandene MCP-Tools in DSH nutzen kannst."
+      },
+      "fun": {
+        "summary": "Fun- und Interaktiv-Plugins bringen Desktop-Haustiere, Sprachbegleiter, visuelles Feedback und verspielte Mikro-Interaktionen, damit lange DSH-Coding-Sitzungen mehr Spaß machen.",
+        "selectionTip": "Desktop-Haustiere und Sprachbegleiter setzen unter Umständen auf Overlay- oder Audio-APIs des Betriebssystems – prüfe die Plattformunterstützung (macOS/Windows/Linux) auf der Detailseite des jeweiligen Plugins.",
+        "useCaseQ": "Funktionieren Desktop-Haustiere und andere Fun-Plugins für DeepSeek Harness unter macOS und Windows?",
+        "useCaseA": "Fun-Plugins auf Web- und Electron-UI-Basis laufen in der Regel plattformübergreifend, während native Overlay- oder lokale TTS-Plugins ihre Betriebssystemanforderungen in der README angeben."
+      },
+      "resource": {
+        "summary": "Resources versammeln Awesome-Listen, Starter-Templates, Prompt-Pakete, Regelsätze und Referenz-Repositories für Entwickler, die DeepSeek Harness lernen oder darauf aufbauen.",
+        "selectionTip": "Wenn du dein erstes DSH-Plugin baust, starte mit einem hoch bewerteten TypeScript-Starter-Template von hier und kombiniere es mit den kostenlosen DSH- und Cordis-Kursen von dshfind.",
+        "useCaseQ": "Wo fange ich an, wenn ich ein eigenes Plugin für DeepSeek Harness entwickeln möchte?",
+        "useCaseA": "Wähle in dieser Kategorie ein aktiv gepflegtes Starter-Template und folge den Plugin-Entwicklungslektionen von dshfind sowie der offiziellen Develop-Dokumentation, um dein erstes Plugin lokal auszuführen."
+      }
+    },
+    "ui": {
+      "guideTitle": "Kaufberatung",
+      "topTableTitle": "Die Top 5 der {name}-Plugins im Überblick",
+      "colRank": "#",
+      "colPlugin": "Plugin",
+      "colStars": "Stars / 7 Tage",
+      "colDownloads": "Downloads",
+      "colScore": "Bewertung",
+      "colLang": "Sprache",
+      "colSummary": "Zusammenfassung",
+      "bestGuideCta": "Kuratierten Best-of-Guide öffnen",
+      "compareCta": "Top-Plugins direkt vergleichen",
+      "faqTitle": "Häufig gestellte Fragen",
+      "catFaqQ1": "Was sind 2026 die beliebtesten {name}-Plugins für DeepSeek Harness?",
+      "catFaqA1": "dshfind erfasst derzeit {total} {name}-Plugins, die täglich von GitHub synchronisiert werden. Zu den führenden Repositories zählen {top3}.",
+      "catFaqQ3": "Wie wähle ich das passende DSH-{name}-Plugin aus?",
+      "catFaqA3": "{tip} Vergleiche in der Tabelle oben Stars, wöchentliches Wachstum, Downloads und die dshfind-Qualitätsbewertung und öffne dann die Seite eines Plugins, um den verifizierten Installationsbefehl zu sehen.",
+      "bestMetaTitle": "Die besten Plugin-Guides für DeepSeek Harness (DSH) (2026)",
+      "bestMetaDesc": "24 kuratierte Plugin-Guides für DeepSeek Harness nach Anwendungsfall, Rangliste und Tech-Stack – MCP, Memory, Multi-Agent, IM-Channels, Desktop-Haustiere und mehr.",
+      "bestHeading": "Die besten Plugin-Guides für DeepSeek Harness (DSH)",
+      "bestSubtitle": "Finde schnell das passende Plugin – mit 24 kuratierten Anwendungsfall-Guides und Live-Ranglisten, die zweimal täglich mit GitHub, npm und den dshfind-Qualitätsbewertungen synchronisiert werden.",
+      "bestCrumb": "Best-of-Guides",
+      "bestGroupCore": "Kernfunktionen",
+      "bestGroupWorkflow": "Beliebte Workflows & Anwendungsfälle",
+      "bestGroupRanking": "Live-Ranglisten",
+      "bestGroupStack": "Nach Tech-Stack",
+      "bestPluginsCount": "{n} passende Plugins",
+      "bestTldrTitle": "Kurzfazit & Auswahlempfehlung",
+      "bestTopTableTitle": "Vergleichsmatrix der Top 10",
+      "bestAllPicksTitle": "Alle ausgewählten Empfehlungen",
+      "bestRelatedTitle": "Weiterführende Inhalte",
+      "bestMoreGuidesTitle": "Weitere DSH-Best-of-Guides",
+      "bestMatchedLine": "Angezeigt werden die Top {shown} von {total} passenden Repositories (täglich synchronisiert)",
+      "bestFaqQ1": "Was sind 2026 die Top 3 der {title}-Plugins für DeepSeek Harness?",
+      "bestFaqA1": "Unter {total} passenden Repositories, die dshfind täglich erfasst, sind {top3} die Top 3.",
+      "bestFaqQ2": "Wie wird diese Rangliste für DeepSeek Harness erstellt und aktualisiert?",
+      "bestFaqA2": "dshfind synchronisiert das GitHub-Topic dsh-plugin zweimal täglich und kombiniert dabei Stars, das 7-Tage-Wachstum, Downloads über npm/Mirror/Releases und den technischen Qualitätswert von dshfind. Riskante Repositories werden herausgefiltert.",
+      "bestFaqQ3": "Wie installiere ich ein Plugin aus diesem Guide?",
+      "bestFaqA3": "{tip} Öffne unten die Detailseite eines Plugins, um den verifizierten Installationsbefehl zu kopieren und die zugehörige Dokumentation einzusehen.",
+      "compareMetaTitle": "DeepSeek-Harness-Plugins (DSH) direkt vergleichen",
+      "compareMetaDesc": "Entdecke {n} direkte Plugin-Vergleiche für DeepSeek Harness in 9 Kategorien: Stars, wöchentliches Wachstum, Downloads, Qualitätsbewertungen und Wartung.",
+      "compareHeading": "DeepSeek-Harness-Plugins vergleichen",
+      "compareSubtitle": "Unentschlossen zwischen zwei beliebten DSH-Plugins? Stöbere in {n} direkten Vergleichen auf Basis täglich synchronisierter GitHub-Stars, Downloads und dshfind-Qualitätsbewertungen.",
+      "compareCrumb": "Vergleichen",
+      "compareTitleTpl": "{a} vs. {b} – Vergleich der DeepSeek-Harness-{cat}-Plugins (2026)",
+      "compareDescTpl": "Direkter Vergleich von {fullA} ({starsA}★) und {fullB} ({starsB}★): Stars, 7-Tage-Wachstum, Downloads, Qualitätsbewertungen und wann welches Plugin die bessere Wahl ist.",
+      "compareVerdictTitle": "Kurzfazit",
+      "compareMatrixTitle": "Kennzahlen im direkten Vergleich",
+      "compareMetric": "Kennzahl",
+      "compareStars": "GitHub-Stars",
+      "compareWeeklyGrowth": "Star-Wachstum (7 Tage)",
+      "compareDownloads": "Erfasste Downloads",
+      "compareScore": "dshfind-Qualitätsbewertung",
+      "compareLanguage": "Sprache",
+      "compareContributors": "Mitwirkende",
+      "compareUpdated": "Zuletzt aktualisiert",
+      "compareBadges": "Status-Badges",
+      "compareUniqueTags": "Eigene Tags",
+      "compareSharedTags": "Gemeinsame Tags",
+      "compareWhen": "Wann du {name} wählen solltest",
+      "compareViewDetail": "Details & Installationsbefehl ansehen",
+      "compareAltTitle": "Top-Alternativen im Bereich {cat}",
+      "compareDetailHeading": "{name} mit Alternativen vergleichen",
+      "compareVerdictTpl": "Sowohl {a} ({starsA} Stars) als auch {b} ({starsB} Stars) gehören zu den führenden {cat}-Plugins für DeepSeek Harness. {starWinner} liegt bei den GitHub-Stars vorn, während {fresher} die aktuelleren Commits hat.",
+      "compareChooseA": "Wähle {a}, wenn dir die Akzeptanz in der Community, der {lang}-Stack und die Passung zu deinem Workflow wichtig sind.",
+      "compareChooseB": "Wähle {b}, wenn dir sein Designansatz, das {lang}-Ökosystem oder die jüngste Dynamik besser gefällt.",
+      "compareFaqQ1": "Was ist besser für DeepSeek Harness: {a} oder {b}?",
+      "compareFaqQ2": "Welches Plugin wird aktiver gepflegt, {a} oder {b}?",
+      "compareFaqA2": "{a} wurde zuletzt am {dateA} und {b} am {dateB} gepusht; damit ist {fresher} das Repository mit der jüngeren Aktualisierung.",
+      "compareFaqQ3": "Kann ich {a} und {b} gemeinsam in DSH installieren?",
+      "compareFaqA3": "Da beide zur Kategorie {cat} gehören, sind überschneidende Befehle oder UI-Slots möglich. Teste sie nacheinander und behalte das Plugin, das am besten zu deinem Workflow passt.",
+      "statsMetaTitle": "Statistiken & Report zum Plugin-Ökosystem von DeepSeek Harness (DSH) (2026)",
+      "statsMetaDesc": "Live-Statistiken zum DeepSeek-Harness-Ökosystem, täglich von dshfind erfasst: {total} Plugins, {authors} Autoren, Aufschlüsselung nach Kategorien, Sprachanteile, meistgeladene Plugins und wöchentliches Wachstum.",
+      "statsCrumb": "Ökosystem-Statistiken",
+      "statsHeading": "Report zum Plugin-Ökosystem von DeepSeek Harness (DSH)",
+      "statsSubtitle": "Eigene Ökosystem-Kennzahlen, zweimal täglich synchronisiert aus GitHub dsh-plugin, npm-/Mirror-Registries und GitHub Releases (Stand: {date}).",
+      "statsKTotal": "Erfasste Plugins",
+      "statsKAuthors": "Einzelne Autoren",
+      "statsKQuality": "Plugins mit Qualitätsbewertung",
+      "statsKDownloads": "Erfasste Downloads",
+      "statsSecCat": "1. Plugins nach Kategorie",
+      "statsSecLang": "2. Top 10 der Programmiersprachen",
+      "statsSecDl": "3. Top 10 der meistgeladenen Plugins",
+      "statsSecGrowth": "4. Top 10 der am schnellsten wachsenden Plugins (7 Tage)",
+      "statsSecMethod": "Methodik & offene Daten",
+      "statsMethodBody": "Erstellt aus dem zweimal täglich aktualisierten Datensatz von dshfind ({total} gültige, nicht riskante Repositories; {scored} mit Qualitätsbewertung, darunter {sGrade} Plugins der Note S und {aGrade} der Note A). Öffentliche API: https://api.dshfind.com/v1/plugins · LLM-Katalog: https://dshfind.com/llms-full.txt.",
+      "statsColCat": "Kategorie",
+      "statsColCount": "Plugins",
+      "statsColShare": "Anteil",
+      "statsColLeader": "Top-Plugin",
+      "statsColGuide": "Best-of-Guide",
+      "statsColGrowth": "Wachstum (7 Tage)",
+      "statsGuideLink": "Guide →",
+      "tagSummary": "Entdecke {total} DeepSeek-Harness-Plugins mit dem Tag #{name} (häufigste Sprachen: {langs}), täglich geordnet nach Stars, Downloads und dshfind-Qualitätsbewertung.",
+      "tagTableTitle": "Die Top 5 der #{name}-Plugins im Überblick",
+      "tagFaqQ1": "Was sind die beliebtesten DeepSeek-Harness-Plugins mit dem Tag #{name}?",
+      "tagFaqA1": "dshfind indexiert derzeit {total} DSH-Plugins mit dem Tag #{name}. Zu den Top-Repositories zählen {top3}.",
+      "tagFaqQ2": "Welche Sprachen sind bei DSH-Plugins mit dem Tag #{name} am häufigsten?",
+      "tagFaqA2": "Die meisten Plugins in diesem Tag sind mit {langs} entwickelt und werden täglich von GitHub synchronisiert – mit verifizierten Installationsbefehlen und Qualitätsbewertungen."
+    },
+    "bestCollections": {
+      "mcp": {
+        "title": "Die besten MCP-Plugins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "MCP & Tool-Bridges",
+        "description": "Die besten Model-Context-Protocol-Plugins (MCP) und Server-Manager für DeepSeek Harness, sortiert nach Stars, wöchentlichem Wachstum, Downloads und dshfind-Qualitätsscore.",
+        "intro": "Das Model Context Protocol (MCP) verbindet DeepSeek Harness mit externen Datenbanken, Browsern, APIs und lokalen Tools. Dieser Leitfaden stellt die aussagekräftigsten MCP-Manager und nativen Bridges vor, die dshfind täglich erfasst.",
+        "pickTip": "Wenn Sie mehrere externe Server parallel betreiben, lohnt sich ein spezieller MCP-Manager. Für weniger Overhead und engere Berechtigungen greifen Sie besser zu einer schlanken Bridge mit nur einem Zweck."
+      },
+      "memory": {
+        "title": "Die besten Memory-Plugins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Langzeitgedächtnis & RAG",
+        "description": "Die besten sitzungsübergreifenden Memory-Plugins, lokalen Knowledge Graphs und RAG-/FTS5-Plugins für DeepSeek Harness im Vergleich – mit aktuellen Stars und Scores.",
+        "intro": "Mit Memory-Plugins behält DeepSeek Harness Projektkonventionen, Architekturentscheidungen und Nutzerpräferenzen über Sitzungen hinweg, ohne dass Sie den Kontext jedes Mal neu erklären müssen.",
+        "pickTip": "Lokale SQLite-/Markdown-Memory-Plugins bieten Datenschutz und kommen ohne externe API-Keys aus. Vektorbasierte Memory-Engines eignen sich besser für große Workspaces mit mehreren Repositories."
+      },
+      "multi-agent": {
+        "title": "Die besten Multi-Agent-Plugins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Multi-Agent-Orchestrierung",
+        "description": "Die besten Plugins für Multi-Agent-Orchestrierung, Sub-Agent-Teams und autonome Workflows für DeepSeek Harness – täglich aktualisiert.",
+        "intro": "Mit Multi-Agent-Plugins zerlegt DeepSeek Harness komplexe Engineering-Ziele und verteilt sie parallel auf spezialisierte Sub-Agents für Planung, Implementierung, Review und Verifikation.",
+        "pickTip": "Bevorzugen Sie Orchestratoren mit sauberer Workspace-Isolation, expliziten Token- und Kostenlimits sowie deterministischen Übergaben."
+      },
+      "context-compaction": {
+        "title": "Die besten Plugins für Kontextkomprimierung & Sitzungen in DeepSeek Harness (2026)",
+        "shortTitle": "Kontextkomprimierung & Sitzungen",
+        "description": "Halten Sie lange DSH-Sitzungen präzise und günstig – mit den besten Plugins für Kontextkomprimierung, Session-Rewind, Branching und Outlines.",
+        "intro": "Lange Agent-Sitzungen leiden unter aufgeblähtem Kontext, Drift und hohen Token-Kosten. Diese Plugins bringen intelligente Komprimierung, Rewind einzelner Turns, Sitzungs-Outlines und Wiederherstellung in DeepSeek Harness.",
+        "pickTip": "Achten Sie auf Plugins, die beim Komprimieren exakte Dateipfade, Testausgaben und architektonische Vorgaben erhalten."
+      },
+      "claude-code": {
+        "title": "Die besten DeepSeek-Harness-Plugins für Claude-Code- und Codex-Nutzer (2026)",
+        "shortTitle": "Claude-Code- & Codex-Bridge",
+        "description": "Umstieg von Claude Code oder Codex auf DeepSeek Harness? Die besten DSH-Plugins für kompatible Skills, TUIs, Modell-Router und Regel-Synchronisierung.",
+        "intro": "Viele Entwickler setzen DeepSeek Harness parallel zu Claude Code und Codex ein. Diese Plugins verbinden Skills, Projektregeln, Terminal-UX und Multi-Modell-Workflows.",
+        "pickTip": "Wählen Sie Adapter, die Ihre vorhandenen Projektregeln und Skill-Verzeichnisse wiederverwenden, ohne die Konfiguration zu duplizieren."
+      },
+      "im-channels": {
+        "title": "Die besten Plugins für Messenger-Kanäle in DeepSeek Harness – Telegram, Discord, Slack, Lark (2026)",
+        "shortTitle": "Messenger- & Chat-Kanäle",
+        "description": "Binden Sie DeepSeek Harness mit den besten Community-Adaptern an Telegram, Discord, Slack, Lark/Feishu und WeChat an.",
+        "intro": "Kanal-Plugins machen Ihren Alltags-Messenger – Telegram, Discord, Slack, Lark/Feishu oder WeChat – zur Live-Oberfläche, um DSH-Aufgaben zu starten und zu überwachen.",
+        "pickTip": "Bevorzugen Sie Adapter auf Basis offizieller Bot-APIs mit expliziten Nutzer-Allowlists und Sitzungsisolation pro Thread."
+      },
+      "remote-mobile": {
+        "title": "Die besten Remote-, Desktop- und Mobile-Clients für DeepSeek Harness (2026)",
+        "shortTitle": "Remote-, Desktop- & Mobile-Clients",
+        "description": "DeepSeek Harness per Desktop-App, iOS-/Android-Companion und Web-UI steuern – die besten Community-Clients im Vergleich.",
+        "intro": "Behalten Sie lang laufende Agent-Aufgaben auch abseits des Schreibtischs im Blick – mit dedizierten Desktop-Apps, Mobile-Companions und verschlüsselten Remote-Web-Clients für DSH.",
+        "pickTip": "Setzen Sie auf Open-Source-Clients mit solider Token-/Tailscale-Authentifizierung, Live-Streaming der Ausgabe und übersichtlichem Freigabe-Workflow."
+      },
+      "themes-skins": {
+        "title": "Die besten Themes & Skins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Themes & visuelle Skins",
+        "description": "Entdecken Sie die besten Farbthemes, Dark-Mode-Skins und individuellen Design-Pakete für DeepSeek Harness, sortiert nach Community-Stars.",
+        "intro": "Gestalten Sie DeepSeek Harness nach Ihrem Geschmack: mit scharfer Typografie, kontrastreichen Code-Themes und dynamischen Wallpapern aus dem dsh-plugin-Ökosystem.",
+        "pickTip": "Prüfen Sie das Datum des letzten Commits sowie die Lesbarkeit im Dark- und Light-Modus, bevor Sie sich für ein Theme im Alltag entscheiden."
+      },
+      "ui-sidebar": {
+        "title": "Die besten UI-, Sidebar- und Workspace-Plugins für DeepSeek Harness (2026)",
+        "shortTitle": "UI- & Sidebar-Erweiterungen",
+        "description": "Machen Sie Ihren DeepSeek-Harness-Workspace produktiver – mit besseren Sidebars, Kanban-Boards, Outlines und visuellen Panels.",
+        "intro": "Verwandeln Sie DeepSeek Harness in eine vollwertige Produktivitäts-Werkbank – mit erweiterten Sidebars, Turn-Outlines, Kanban-Boards und Live-Vorschau-Panels.",
+        "pickTip": "Beginnen Sie mit einer Sidebar- bzw. Outline-Erweiterung: Sie bringt im Alltag den größten Produktivitätsgewinn bei minimaler optischer Unruhe."
+      },
+      "coding-devtools": {
+        "title": "Die besten Entwickler- und Coding-Plugins für DeepSeek Harness (2026)",
+        "shortTitle": "Coding- & Entwickler-Tools",
+        "description": "Unverzichtbare Plugins für Coding, Code-Suche, Git-Diffs, CLI und Engineering-Workflows für Entwickler mit DeepSeek Harness.",
+        "intro": "Ein kuratiertes Toolkit für Softwareentwickler, die täglich mit DeepSeek Harness arbeiten – von Code-Suche und Diff-Review über Terminal-Erweiterungen bis zur Build-Automatisierung.",
+        "pickTip": "Bevorzugen Sie Plugins mit verifizierter Installation per npm oder Release und aktiven Commits, die zu den aktuellen DSH-Releases passen."
+      },
+      "desktop-pet": {
+        "title": "Die besten Desktop-Pet- und Companion-Plugins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Desktop-Pets & Companions",
+        "description": "Beliebte Desktop-Pets, animierte Avatare und reaktive KI-Companions für DeepSeek Harness, sortiert nach Stars.",
+        "intro": "Desktop-Pet-Plugins erwecken DeepSeek Harness zum Leben: Reaktive Animationen zeigen, wann Ihr Agent nachdenkt, Code schreibt, Tests ausführt oder eine Aufgabe abschließt.",
+        "pickTip": "Prüfen Sie die Betriebssystemunterstützung (macOS/Windows/Linux) und ob das Pet im DSH-Fenster oder als natives Desktop-Overlay dargestellt wird."
+      },
+      "browser-automation": {
+        "title": "Die besten Plugins für Browser- & GUI-Automatisierung in DeepSeek Harness (2026)",
+        "shortTitle": "Browser- & GUI-Automatisierung",
+        "description": "Die besten Plugins für Playwright, Chrome-Bridge, visuelle Inspektion und GUI-Automatisierung für DeepSeek Harness.",
+        "intro": "Geben Sie DeepSeek Harness Augen und Hände im Web: Automatisieren Sie E2E-UI-Tests, DOM-Inspektion, Screenshots und Browser-Workflows direkt aus dem Agent heraus.",
+        "pickTip": "Für reproduzierbare automatisierte Tests eignen sich Plugins auf Basis von Playwright/CDP, für die Wiederverwendung angemeldeter Sitzungen Bridges per Chrome-Erweiterung."
+      },
+      "voice-tts": {
+        "title": "Die besten Plugins für Sprache, TTS & Speech-to-Text in DeepSeek Harness (2026)",
+        "shortTitle": "Sprache, TTS & Speech-to-Text",
+        "description": "Ergänzen Sie DeepSeek Harness um freihändige Spracheingabe, Benachrichtigungen bei Abschluss von Aufgaben und ausdrucksstarke TTS-Sprachausgabe.",
+        "intro": "Sprechen Sie mit DeepSeek Harness oder lassen Sie sich per Sprachausgabe benachrichtigen, wenn lange Builds und Agent-Läufe fertig sind – dank der besten STT- und TTS-Community-Plugins.",
+        "pickTip": "Lokales Whisper bzw. native TTS schont den Datenschutz und verursacht keine API-Kosten. Neuronale Stimm-Engines liefern dafür eine natürlichere Vertonung."
+      },
+      "local-llm-ollama": {
+        "title": "Die besten Local-First- und Ollama-Plugins für DeepSeek Harness (2026)",
+        "shortTitle": "Local-First & Ollama",
+        "description": "Betreiben Sie DeepSeek Harness privat – mit den besten Ollama-Integrationen, lokaler Datenhaltung und Plugins ohne Cloud-Abhängigkeit.",
+        "intro": "Für datenschutzbewusste und offlinefähige Workflows: die besten DSH-Plugins mit Unterstützung für Ollama, lokale Modelle und lokale Datenspeicherung (Local-First).",
+        "pickTip": "Kombinieren Sie lokale Modell-Router mit Fallback-Regeln, damit leichte Aufgaben lokal bleiben und anspruchsvolles Reasoning nahtlos eskaliert."
+      },
+      "security-guardrails": {
+        "title": "Die besten Sicherheits-, Guardrail- und Datenschutz-Plugins für DeepSeek Harness (2026)",
+        "shortTitle": "Sicherheit & Guardrails",
+        "description": "Schützen Sie Rechner und Secrets mit den besten Plugins für Command-Guardrails, Sicherheitsnetze, Audit-Logs und Datenschutz in DeepSeek Harness.",
+        "intro": "Sobald Agents Shell- und Dateizugriff haben, werden Guardrails entscheidend. Entdecken Sie die besten DSH-Plugins zum Blockieren destruktiver Befehle, zur Schwärzung von Secrets und für Security-Audits.",
+        "pickTip": "Achten Sie auf deterministische Pre-Execution-Hooks, die riskante Shell-Befehle blockieren und Zugangsdaten schwärzen, bevor sie Ihren Rechner verlassen."
+      },
+      "agent-skills": {
+        "title": "Die besten Plugins für Agent Skills & Prompt-Verwaltung in DeepSeek Harness (2026)",
+        "shortTitle": "Agent Skills & Prompts",
+        "description": "Wiederverwendbare Agent Skills und Prompt-Vorlagen in DeepSeek Harness organisieren, teilen und auslösen.",
+        "intro": "Wiederverwendbare Skills und Prompt-Pakete machen aus spontanem Prompting reproduzierbare Engineering-SOPs für Code-Review, Tests, Dokumentation und Releases.",
+        "pickTip": "Wählen Sie Skill-Loader, die Scoping pro Repository und Skill-Manifeste im Standard-Markdown-Format unterstützen."
+      },
+      "markdown-notes": {
+        "title": "Die besten Plugins für Markdown, Wissensdatenbanken & Notizen in DeepSeek Harness (2026)",
+        "shortTitle": "Markdown & Wissensdatenbanken",
+        "description": "Verbinden Sie DeepSeek Harness mit Markdown-Vaults, Obsidian, Notion und persönlichen RAG-Wissensdatenbanken.",
+        "intro": "Machen Sie aus Markdown-Notizen, Recherche-PDFs, Obsidian-Vaults und Notion-Workspaces abfragbaren Kontext in DeepSeek Harness.",
+        "pickTip": "Für große Markdown-Vaults empfehlen sich inkrementelle lokale Indexer, damit die Suche sofort antwortet, ohne alles neu einzubetten."
+      },
+      "most-downloaded": {
+        "title": "Die meistgeladenen Plugins für DeepSeek Harness (DSH) (Rangliste 2026)",
+        "shortTitle": "Meistgeladen",
+        "description": "Live-Rangliste der am häufigsten installierten DeepSeek-Harness-Plugins über npm, npmmirror und GitHub Releases.",
+        "intro": "Stars zeigen Interesse, Downloads zeigen tatsächliche Verbreitung. dshfind prüft täglich npm, Mirror-Registrys und GitHub Releases, um die am häufigsten installierten DSH-Plugins zu ermitteln.",
+        "pickTip": "Sortiert nach verifizierten kumulierten Downloads – auf der Seite jedes Plugins finden Sie die genaue Aufschlüsselung nach Kanal und den Installationsbefehl."
+      },
+      "trending-weekly": {
+        "title": "Diese Woche im Trend: DeepSeek-Harness-Plugins (DSH) (2026)",
+        "shortTitle": "Trends der Woche",
+        "description": "Die am schnellsten wachsenden DeepSeek-Harness-Plugins, sortiert nach GitHub-Star-Zuwachs der letzten 7 Tage – täglich aktualisiert auf dshfind.",
+        "intro": "Entdecken Sie Durchstarter früh: Diese Rangliste sortiert DeepSeek-Harness-Repositories nach dem Netto-Zuwachs an GitHub-Stars in den letzten 7 Tagen.",
+        "pickTip": "Schnell wachsende Repos verändern sich rasch – prüfen Sie den dshfind-Engineering-Score und das Installierbarkeits-Badge, bevor Sie sie in kritischen Workflows einsetzen."
+      },
+      "top-scored": {
+        "title": "Bestbewertete DeepSeek-Harness-Plugins mit S- und A-Note (2026)",
+        "shortTitle": "Top-Qualität (S/A)",
+        "description": "DeepSeek-Harness-Plugins mit 70+ Punkten (S- und A-Note) im mehrdimensionalen dshfind-Benchmark für Engineering, Aktivität und Maintainer.",
+        "intro": "Viele Stars allein garantieren keine solide Technik. Diese Rangliste führt DSH-Plugins auf, die im dshfind-Score für Aktivität, Engineering und Maintainer-Qualität 70+ Punkte (A- und S-Note) erreichen.",
+        "pickTip": "Der ideale Ausgangspunkt für produktive Workflows – jede Plugin-Detailseite zeigt die vollständige Score-Aufschlüsselung und KI-Hinweise zur Engineering-Qualität."
+      },
+      "official-featured": {
+        "title": "Offizielle Plugins & Redaktionsempfehlungen für DeepSeek Harness (2026)",
+        "shortTitle": "Offiziell & Redaktionstipps",
+        "description": "Hier starten: offizielle DeepSeek-Harness-Plugins und von Hand geprüfte Redaktionsempfehlungen des dshfind-Teams.",
+        "intro": "Überfordert von fast 40.000 Plugins? Diese kuratierte Liste vereint offizielle DSH-Repositories und handverlesene Community-Highlights, die von den dshfind-Redakteuren geprüft wurden.",
+        "pickTip": "Neueinsteiger kommen am schnellsten zum Ziel, wenn sie aus dieser Liste je ein UI-Plugin, ein Memory-Plugin und eine MCP-/Tool-Integration auswählen."
+      },
+      "typescript-plugins": {
+        "title": "Die besten TypeScript-Plugins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "TypeScript-Plugins",
+        "description": "Die besten in TypeScript geschriebenen DeepSeek-Harness-Plugins – typsichere Cordis-Integrationen und Referenzimplementierungen.",
+        "intro": "TypeScript ist die First-Class-Sprache von DeepSeek Harness und Cordis. Entdecken Sie die meistbewerteten TypeScript-Plugins – für den täglichen Einsatz ebenso wie als saubere Architekturreferenz.",
+        "pickTip": "Plugin-Autoren können hier die am höchsten bewerteten TypeScript-Repositories studieren – ergänzend zu den Cordis-Lektionen von dshfind."
+      },
+      "python-plugins": {
+        "title": "Die besten Python-Plugins für DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Python-Plugins",
+        "description": "Die besten Python-basierten DeepSeek-Harness-Plugins für KI-Workflows, RAG, Recherche-Automatisierung und MCP-Server.",
+        "intro": "Python glänzt bei ML-Tooling, RAG-Pipelines, wissenschaftlichen Workflows und MCP-Servern. Stöbern Sie in den Python-Plugins mit den meisten Stars im DSH-Ökosystem.",
+        "pickTip": "Prüfen Sie vor der Installation in jedem Repository die Anforderungen an Python-Laufzeit und Umgebung (uv, pip oder venv)."
+      },
+      "rust-go-plugins": {
+        "title": "Die besten performanten Rust- & Go-Plugins für DeepSeek Harness (2026)",
+        "shortTitle": "Rust- & Go-Plugins",
+        "description": "Schnelle, speichersparsame Rust- und Go-Plugins, CLIs und native Desktop-Clients für DeepSeek Harness.",
+        "intro": "Rust- und Go-Projekte im DSH-Ökosystem überzeugen mit Single-Binary-Distribution, minimalem Speicherbedarf und blitzschneller Performance bei CLI und Desktop.",
+        "pickTip": "Bevorzugen Sie Repos, die vorkompilierte GitHub-Release-Binaries für Ihr Betriebssystem und Ihre Architektur bereitstellen – so installieren Sie sofort."
+      }
+    }
+  }
+}

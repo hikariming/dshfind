@@ -1,5 +1,6 @@
 ---
 /** 页脚，结构与链接对齐老站 SiteFooter：品牌 + 产品 / 资源 / 社区 / 友情链接四组 + 版权条。 */
+import { extraLocales } from "@/i18n/extra";
 import { translator, type Locale } from "~/i18n";
 import { footerLabels } from "~/legal";
 
@@ -16,6 +17,11 @@ const extraLabels: Record<Locale, { best: string; compare: string; stats: string
   en: { best: "Best Guides", compare: "Compare Plugins", stats: "Ecosystem Stats" },
   ja: { best: "おすすめ特集", compare: "プラグイン比較", stats: "エコシステム統計" },
   ko: { best: "추천 가이드", compare: "플러그인 비교", stats: "생태계 통계" },
+  es: { best: extraLocales.es.footer.best, compare: extraLocales.es.footer.compare, stats: extraLocales.es.footer.stats },
+  de: { best: extraLocales.de.footer.best, compare: extraLocales.de.footer.compare, stats: extraLocales.de.footer.stats },
+  pt: { best: extraLocales.pt.footer.best, compare: extraLocales.pt.footer.compare, stats: extraLocales.pt.footer.stats },
+  fr: { best: extraLocales.fr.footer.best, compare: extraLocales.fr.footer.compare, stats: extraLocales.fr.footer.stats },
+  ru: { best: extraLocales.ru.footer.best, compare: extraLocales.ru.footer.compare, stats: extraLocales.ru.footer.stats },
 };
 const extra = extraLabels[locale];
 const groups = [

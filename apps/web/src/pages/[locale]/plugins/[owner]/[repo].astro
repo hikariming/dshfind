@@ -8,6 +8,7 @@
  * （~/detail/sidecar.ts），Worker 里不再有 11.7MB 的 plugins-real。
  */
 import { isLocale, type Locale } from "@/i18n/config";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { downloadTier, formatDownloads } from "@/lib/downloads";
 import { pluginOgImage } from "@/lib/og";
 import { isIndexablePlugin } from "@/lib/plugin-indexing";
@@ -511,13 +512,14 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
       sidecar.cmp && sidecar.cmp.length > 0 && (
         <section class="mt-10 border-t border-border/60 pt-6">
           <h2 class="text-base font-semibold">
-            {locale === "zh"
-              ? `对比 ${plugin.name} 与同类热门插件`
-              : locale === "ja"
-                ? `${plugin.name} と人気プラグインを比較`
-                : locale === "ko"
-                  ? `${plugin.name} vs 인기 플러그인 비교`
-                  : `Compare ${plugin.name} with Alternatives`}
+            {(() => {
+              const ex = getExtraLocale(locale);
+              if (ex) return fmtTpl(ex.ui.compareDetailHeading, { name: plugin.name });
+              if (locale === "zh") return `对比 ${plugin.name} 与同类热门插件`;
+              if (locale === "ja") return `${plugin.name} と人気プラグインを比較`;
+              if (locale === "ko") return `${plugin.name} vs 인기 플러그인 비교`;
+              return `Compare ${plugin.name} with Alternatives`;
+            })()}
           </h2>
           <ul class="mt-3 grid gap-2 sm:grid-cols-2">
             {sidecar.cmp.map(([pairSlug, otherName]) => (

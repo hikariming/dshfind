@@ -16,7 +16,7 @@ function gradeOf(score: number): string {
 }
 
 /** 卡片/小标支持的语言。默认英文：README 的读者不一定看得懂中文，也避开中文字体缺失。 */
-export const BADGE_LOCALES = ["en", "zh", "ja", "ko"] as const;
+export const BADGE_LOCALES = ["en", "zh", "ja", "ko", "es", "de", "pt", "fr", "ru"] as const;
 export type BadgeLocale = (typeof BADGE_LOCALES)[number];
 export const DEFAULT_BADGE_LOCALE: BadgeLocale = "en";
 
@@ -69,17 +69,72 @@ export interface Highlight {
 }
 
 const L = {
-  official: { en: "Official", zh: "官方出品", ja: "公式", ko: "공식" },
-  featured: { en: "Featured", zh: "编辑推荐", ja: "編集おすすめ", ko: "에디터 추천" },
-  insider: { en: "Insider", zh: "内测用户", ja: "インサイダー", ko: "인사이더" },
+  official: {
+    en: "Official",
+    zh: "官方出品",
+    ja: "公式",
+    ko: "공식",
+    es: "Oficial",
+    de: "Offiziell",
+    pt: "Oficial",
+    fr: "Officiel",
+    ru: "Официальный",
+  },
+  featured: {
+    en: "Featured",
+    zh: "编辑推荐",
+    ja: "編集おすすめ",
+    ko: "에디터 추천",
+    es: "Destacado",
+    de: "Empfohlen",
+    pt: "Destaque",
+    fr: "Sélection",
+    ru: "Выбор редакции",
+  },
+  insider: {
+    en: "Insider",
+    zh: "内测用户",
+    ja: "インサイダー",
+    ko: "인사이더",
+    es: "Insider",
+    de: "Insider",
+    pt: "Insider",
+    fr: "Insider",
+    ru: "Инсайдер",
+  },
   onDshfind: {
     en: "on dshfind",
     zh: "收录于 dshfind",
     ja: "dshfind 掲載",
     ko: "dshfind 등재",
+    es: "en dshfind",
+    de: "auf dshfind",
+    pt: "no dshfind",
+    fr: "sur dshfind",
+    ru: "на dshfind",
   },
-  plugin: { en: "DSH plugin", zh: "DSH 插件", ja: "DSH プラグイン", ko: "DSH 플러그인" },
-  downloads: { en: "downloads", zh: "下载", ja: "DL", ko: "다운로드" },
+  plugin: {
+    en: "DSH plugin",
+    zh: "DSH 插件",
+    ja: "DSH プラグイン",
+    ko: "DSH 플러그인",
+    es: "Plugin DSH",
+    de: "DSH-Plugin",
+    pt: "Plugin DSH",
+    fr: "Plugin DSH",
+    ru: "Плагин DSH",
+  },
+  downloads: {
+    en: "downloads",
+    zh: "下载",
+    ja: "DL",
+    ko: "다운로드",
+    es: "descargas",
+    de: "Downloads",
+    pt: "downloads",
+    fr: "téléchargements",
+    ru: "загрузок",
+  },
 } as const;
 
 /**

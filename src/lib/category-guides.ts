@@ -3,6 +3,7 @@
  * 用于增强 /[locale]/plugins/c/[category] 的信息密度与 GEO 可引用度。
  */
 import type { Locale } from "@/i18n/config";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import type { PluginCategory } from "./categories";
 import { formatDownloads } from "./downloads";
 import type { FaqItem } from "./structured-data";
@@ -15,7 +16,8 @@ interface LocalizedGuide {
   useCaseA: string;
 }
 
-const GUIDES: Record<PluginCategory, Record<Locale, LocalizedGuide>> = {
+type CoreLocale = "zh" | "en" | "ja" | "ko";
+const GUIDES: Record<PluginCategory, Record<CoreLocale, LocalizedGuide>> = {
   skin: {
     zh: {
       summary: "主题与皮肤插件用于定制 DeepSeek Harness 的配色、字体、动效、壁纸与桌面视觉风格，几乎不影响底层运行时逻辑，可按需一键切换。",
@@ -279,14 +281,41 @@ export function buildCategoryGuide(
   total: number,
   topPlugins: RealPlugin[],
 ): CategoryGuideBundle {
-  const g = GUIDES[category][locale];
+  const extra = getExtraLocale(locale);
+  const g: LocalizedGuide = extra
+    ? extra.categoryGuides[category]
+    : GUIDES[category][locale as CoreLocale];
   const top3Names = topPlugins.slice(0, 3).map((p) => `${p.name} (${p.stars.toLocaleString("en-US")}★)`);
   const top3Text = top3Names.join(", ");
   const dlTop = [...topPlugins]
     .filter((p) => (p.downloads?.total ?? 0) > 0)
     .sort((a, b) => (b.downloads?.total ?? 0) - (a.downloads?.total ?? 0))[0];
 
-  const dynamicFaqs: Record<Locale, FaqItem[]> = {
+  if (extra) {
+    const ui = extra.ui;
+    return {
+      summary: g.summary,
+      selectionTip: g.selectionTip,
+      bestSlug: CATEGORY_BEST_SLUG[category],
+      faqs: [
+        {
+          question: fmtTpl(ui.catFaqQ1, { name: categoryLabel }),
+          answer: fmtTpl(ui.catFaqA1, {
+            total: total.toLocaleString("en-US"),
+            name: categoryLabel,
+            top3: top3Text || "top plugins",
+          }),
+        },
+        { question: g.useCaseQ, answer: g.useCaseA },
+        {
+          question: fmtTpl(ui.catFaqQ3, { name: categoryLabel }),
+          answer: fmtTpl(ui.catFaqA3, { tip: g.selectionTip }),
+        },
+      ],
+    };
+  }
+
+  const dynamicFaqs: Record<CoreLocale, FaqItem[]> = {
     zh: [
       {
         question: `2026 年最受欢迎的 DeepSeek Harness ${categoryLabel}插件有哪些？`,
@@ -348,7 +377,7 @@ export function buildCategoryGuide(
   return {
     summary: g.summary,
     selectionTip: g.selectionTip,
-    faqs: dynamicFaqs[locale],
+    faqs: dynamicFaqs[locale as CoreLocale],
     bestSlug: CATEGORY_BEST_SLUG[category],
   };
 }

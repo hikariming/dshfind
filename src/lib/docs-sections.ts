@@ -48,7 +48,8 @@ export function sectionById(id: string): DocSection | null {
 export function isIndexable(section: DocSection, locale: string, isTranslated: boolean): boolean {
   if (!isTranslated) return false;
   if (!section.publishedUpstream) return true;
-  return locale === "ja" || locale === "ko";
+  // 官方网页版只有 zh/en；其余所有社区翻译语种（ja/ko/es/de/pt/fr/ru）全网独有，全部收录
+  return locale !== "zh" && locale !== "en";
 }
 
 /** 上游源文件在 GitHub 上的固定链接（带 commit，永远指向我们翻译的那一版）。 */

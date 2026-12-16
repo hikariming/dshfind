@@ -40,7 +40,7 @@ export default defineConfig({
     },
   ],
   i18n: {
-    locales: ["zh", "en", "ja", "ko"],
+    locales: ["zh", "en", "ja", "ko", "es", "de", "pt", "fr", "ru"],
     defaultLocale: "zh",
     routing: { prefixDefaultLocale: true, redirectToDefaultLocale: false },
   },

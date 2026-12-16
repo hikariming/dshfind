@@ -19,7 +19,17 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 
 const CLAUDE_BIN = process.env.CLAUDE_BIN || "/Users/peimin/.local/bin/claude";
-const LOCALES = ["zh", "en", "ja", "ko"];
+const LOCALE_NAMES = {
+  zh: "Simplified Chinese (简体中文)",
+  en: "English",
+  ja: "Japanese (日本語)",
+  ko: "Korean (한국어)",
+  es: "Spanish (Español)",
+  de: "German (Deutsch)",
+  pt: "Brazilian Portuguese (Português)",
+  fr: "French (Français)",
+  ru: "Russian (Русский)",
+};
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -27,6 +37,11 @@ const opt = (name, dflt) => {
   const hit = argv.find((a) => a.startsWith(prefix));
   return hit ? hit.slice(prefix.length) : dflt;
 };
+
+const LOCALES = opt("locales", "zh,en,ja,ko")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 
 const inputPath = opt("input", "");
 const checkpointPath = opt("checkpoint", "");
@@ -70,28 +85,25 @@ function buildPrompt(batch) {
     description: item.description,
   }));
 
+  const langLines = LOCALES.map((l) => `- "${l}": ${LOCALE_NAMES[l] ?? l}`).join("\n");
+  const schemaLines = LOCALES.map((l) => `    "${l}": "..."`).join(",\n");
+
   return `You are a technical localization specialist for dshfind.com, the plugin marketplace for DeepSeek Harness (DSH, built on Cordis).
 
-Translate and localize each plugin's description into natural, concise, SEO-friendly developer copy in all 4 languages:
-- "zh": Simplified Chinese (简体中文)
-- "en": English
-- "ja": Japanese (日本語)
-- "ko": Korean (한국어)
+Translate and localize each plugin's description into natural, concise, SEO-friendly developer copy in all ${LOCALES.length} languages:
+${langLines}
 
 Rules:
 1. Keep technical terms natural (keep "DeepSeek Harness", "DSH", "Cordis", "MCP", "Agent", "TUI", "CLI", "Skills", plugin repo names as-is).
-2. If the source description is already fluent in one of the 4 languages, keep/lightly polish it for that language and translate faithfully into the other 3.
-3. Keep each localized description concise (1-2 sentences, ideally 20-160 characters, plain text, no markdown links, no emojis spam).
+2. If the source description is already fluent in one of the target languages, keep/lightly polish it for that language and translate faithfully into the others.
+3. Keep each localized description concise (1-2 sentences, ideally 20-160 characters, plain text, no markdown links, no emoji spam).
 4. Do NOT omit any item. Every input "id" MUST appear as a top-level key in your output JSON.
 5. Output ONLY a single valid JSON object with no explanation, no markdown fence, no extra text.
 
 Output schema:
 {
   "owner/repo": {
-    "zh": "...",
-    "en": "...",
-    "ja": "...",
-    "ko": "..."
+${schemaLines}
   }
 }
 
@@ -176,13 +188,8 @@ async function processBatch(batch, batchIdx, totalBatches) {
           entry &&
           LOCALES.every((l) => typeof entry[l] === "string" && entry[l].trim().length > 0)
         ) {
-          const rec = {
-            fullName: item.fullName,
-            zh: entry.zh.trim().replace(/\s+/g, " "),
-            en: entry.en.trim().replace(/\s+/g, " "),
-            ja: entry.ja.trim().replace(/\s+/g, " "),
-            ko: entry.ko.trim().replace(/\s+/g, " "),
-          };
+          const rec = { fullName: item.fullName };
+          for (const l of LOCALES) rec[l] = entry[l].trim().replace(/\s+/g, " ");
           collected.push(rec);
           doneMap.set(rec.fullName, rec);
         } else {

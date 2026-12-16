@@ -5,10 +5,10 @@
  *   - 接口、静态资源、sitemap、robots.txt 等不参与（老站 middleware matcher 同样排除它们）。
  */
 
-export const LOCALES = ['zh', 'en', 'ja', 'ko'];
+export const LOCALES = ['zh', 'en', 'ja', 'ko', 'es', 'de', 'pt', 'fr', 'ru'];
 export const DEFAULT_LOCALE = 'zh';
 
-const PREFIXED = /^\/(?:zh|en|ja|ko)(?:\/|$)/;
+const PREFIXED = /^\/(?:zh|en|ja|ko|es|de|pt|fr|ru)(?:\/|$)/;
 // 与老站 middleware 的 matcher 排除项对齐，外加新站自己的 /_astro、/md 与构建期旁车
 const EXCLUDED = /^\/(?:api|_astro|_next|sidecar|sitemap|md)(?:\/|$)|^\/(?:robots\.txt|sitemap\.xml|llms(?:-full)?\.txt|favicon\.ico)$|\.[a-z0-9]+$/i;
 

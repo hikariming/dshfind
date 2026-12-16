@@ -5,7 +5,8 @@
  */
 import type { GetStaticPaths } from "astro";
 
-import { BEST_COLLECTIONS, buildBestFaqs, getBestCollection, listBestCollections } from "@/lib/best-collections";
+import { BEST_COLLECTIONS, buildBestFaqs, getBestCollection, getBestCopy, listBestCollections } from "@/lib/best-collections";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import { formatDownloads } from "@/lib/downloads";
 import { localizePluginDescription } from "@/lib/plugin-i18n";
 import { breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd } from "@/lib/structured-data";
@@ -23,12 +24,13 @@ const locale = Astro.params.locale as Locale;
 const slug = Astro.params.slug!;
 const result = getBestCollection(slug)!;
 const { spec, total, plugins } = result;
-const copy = spec.copy[locale];
+const copy = getBestCopy(spec, locale);
 const t = translator(locale);
 const faqs = buildBestFaqs(result, locale);
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
 const UI: Record<
-  Locale,
+  CoreLocale,
   {
     crumbBest: string;
     tldrTitle: string;
@@ -116,7 +118,27 @@ const UI: Record<
     matchedLine: (s, tot) => `총 ${tot.toLocaleString("en-US")}개 저장소 중 상위 ${s}개 엄선 (매일 동기화)`,
   },
 };
-const ui = UI[locale];
+const extra = getExtraLocale(locale);
+const ui = extra
+  ? {
+      crumbBest: extra.ui.bestCrumb,
+      tldrTitle: extra.ui.bestTldrTitle,
+      topTableTitle: extra.ui.bestTopTableTitle,
+      allPicksTitle: extra.ui.bestAllPicksTitle,
+      colRank: extra.ui.colRank,
+      colPlugin: extra.ui.colPlugin,
+      colStars: extra.ui.colStars,
+      colDownloads: extra.ui.colDownloads,
+      colScore: extra.ui.colScore,
+      colLang: extra.ui.colLang,
+      colDesc: extra.ui.colSummary,
+      relatedTitle: extra.ui.bestRelatedTitle,
+      moreGuidesTitle: extra.ui.bestMoreGuidesTitle,
+      faqTitle: extra.ui.faqTitle,
+      matchedLine: (s: number, tot: number) =>
+        fmtTpl(extra.ui.bestMatchedLine, { shown: s, total: tot.toLocaleString("en-US") }),
+    }
+  : UI[locale as CoreLocale];
 
 const crumbs = [
   { name: "dshfind", path: "" },
@@ -270,7 +292,7 @@ const siblings = listBestCollections()
               href={`/${locale}/best/${s.spec.slug}`}
               class="rounded-lg border border-border/60 px-3 py-1.5 text-muted-foreground hover:border-brand-500/60 hover:text-foreground"
             >
-              {s.spec.copy[locale].shortTitle}
+              {getBestCopy(s.spec, locale).shortTitle}
             </a>
           ))
         }

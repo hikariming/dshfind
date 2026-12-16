@@ -42,7 +42,7 @@ export const GET: APIRoute = () => {
     "> dshfind (https://dshfind.com) is the community plugin marketplace, quality benchmark, four-language documentation hub, and Cordis architecture learning platform for DeepSeek Harness (DSH).",
     "",
     `- Live catalog: ${realPlugins.length.toLocaleString("en-US")} GitHub \`dsh-plugin\` repositories tracked daily (${indexable.length.toLocaleString("en-US")} quality-indexed plugins with >=10 stars, >=100 downloads, editorial reviews, or official/featured status).`,
-    `- Languages: English (/en), Simplified Chinese (/zh), Japanese (/ja), Korean (/ko).`,
+    `- Languages: English (/en), Simplified Chinese (/zh), Japanese (/ja), Korean (/ko), Spanish (/es), German (/de), Portuguese (/pt), French (/fr), Russian (/ru).`,
     `- Machine-readable full catalog & top plugin comparison tables: ${SITE_URL}/llms-full.txt`,
     `- Per-plugin clean Markdown mirror: ${SITE_URL}/md/plugins/{owner}/{repo}.md`,
     `- Per-doc clean Markdown mirror: ${SITE_URL}/md/docs/{locale}/{section}/{slug}.md`,
@@ -57,7 +57,7 @@ export const GET: APIRoute = () => {
     `- [Best Plugin Guides (24 Use-Case Leaderboards)](${SITE_URL}/en/best): Curated rankings for MCP, memory, multi-agent, IM channels, desktop pets, downloads, and S/A quality ratings`,
     `- [Side-by-Side Plugin Comparisons](${SITE_URL}/en/compare): Head-to-head A vs B comparisons of top DSH plugins across all 9 categories`,
     `- [DSH Ecosystem Statistics Report](${SITE_URL}/en/stats): Live first-party counts, category & language shares, download & growth leaderboards`,
-    `- [Official Docs — Four-Language Community Edition](${SITE_URL}/en/docs): ${docManifest.length} documentation topics translated across EN, ZH, JA, and KO`,
+    `- [Official Docs — Nine-Language Community Edition](${SITE_URL}/en/docs): ${docManifest.length} documentation topics translated across EN, ZH, JA, KO, ES, DE, PT, FR, and RU`,
     `- [Learn DSH & Cordis Paper Walkthrough](${SITE_URL}/en/learn/cordis): ${lessonManifest.length} structured lessons covering DSH basics, plugin development, and the Cordis architecture paper`,
     `- [Community Forum](${SITE_URL}/zh/bbs): Developer discussions, plugin showcases, and troubleshooting`,
     `- [Full LLM Knowledge Pack](${SITE_URL}/llms-full.txt): Structured top-20 plugin tables per category, docs index, and lesson summaries`,
@@ -101,7 +101,7 @@ export const GET: APIRoute = () => {
     "",
     ...sections.map((sec) => {
       const docs = docManifest.filter((d) => d.section === sec);
-      return `- [${sec} (${docs.length} topics)](${SITE_URL}/en/docs/${sec}): EN / ZH / JA / KO`;
+      return `- [${sec} (${docs.length} topics)](${SITE_URL}/en/docs/${sec}): EN / ZH / JA / KO / ES / DE / PT / FR / RU`;
     }),
     "",
     "## Free Courses & Cordis Paper Walkthrough",

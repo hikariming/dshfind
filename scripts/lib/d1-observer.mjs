@@ -49,7 +49,7 @@ export async function withD1Metrics(request, env, handler) {
   if (env.D1_READ_DIAGNOSTICS === '1') {
     const path = new URL(request.url).pathname;
     const read = ['GET', 'HEAD'].includes(request.method);
-    const allowed = read && (/^\/(?:zh|en|ja|ko)\/plugins(?:\/|$)/.test(path)
+    const allowed = read && (/^\/(?:zh|en|ja|ko|es|de|pt|fr|ru)\/plugins(?:\/|$)/.test(path)
       || /^\/api\/(?:plugins-data$|badge\/|card\/)/.test(path)
       || /^\/v1\/(?:plugins(?:\/|$)|catalog$|suggest$)/.test(path)
       || path.startsWith('/_next/') || path === '/healthz' || path === '/graphql/schema')

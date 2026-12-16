@@ -4,6 +4,7 @@
  */
 import type { APIRoute } from "astro";
 
+import { locales } from "@/i18n/config";
 import { formatDownloads } from "@/lib/downloads";
 import { renamedTo } from "@/lib/plugin-renames";
 import { SITE_URL } from "@/lib/site";
@@ -42,7 +43,7 @@ export const GET: APIRoute = async ({ params, url }) => {
     `# ${plugin.name} (${plugin.fullName})`,
     "",
     `- Canonical: ${SITE_URL}/en/plugins/${plugin.fullName}`,
-    `- Localized pages: [EN](${SITE_URL}/en/plugins/${plugin.fullName}) | [ZH](${SITE_URL}/zh/plugins/${plugin.fullName}) | [JA](${SITE_URL}/ja/plugins/${plugin.fullName}) | [KO](${SITE_URL}/ko/plugins/${plugin.fullName})`,
+    `- Localized pages: ${locales.map((l) => `[${l.toUpperCase()}](${SITE_URL}/${l}/plugins/${plugin.fullName})`).join(" | ")}`,
     `- GitHub Repository: ${plugin.url}`,
     `- Author: @${plugin.owner}`,
     `- Category: ${plugin.category || "uncategorized"}`,

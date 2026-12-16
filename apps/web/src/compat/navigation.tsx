@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 
 import { useLocale } from "./next-intl";
 
-const LOCALE_PREFIX = /^\/(zh|en|ja|ko)(\/|$)/;
+import { LOCALE_PREFIX_RE as LOCALE_PREFIX } from "@/i18n/config";
 
 function localize(href: string, locale: string): string {
   return href.startsWith("/") && !href.startsWith("//") && !LOCALE_PREFIX.test(href) ? `/${locale}${href === "/" ? "" : href}` : href;

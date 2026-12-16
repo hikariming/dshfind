@@ -59,7 +59,7 @@ export default function MobileNav({
     };
   }, [open]);
 
-  const rest = typeof window === "undefined" ? "" : window.location.pathname.replace(/^\/(zh|en|ja|ko)/, "");
+  const rest = typeof window === "undefined" ? "" : window.location.pathname.replace(/^\/(zh|en|ja|ko|es|de|pt|fr|ru)/, "");
 
   return (
     <>

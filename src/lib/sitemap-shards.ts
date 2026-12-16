@@ -45,7 +45,8 @@ export { renderUrlset, shardUrl, XML_HEADERS, type SitemapEntry, type SitemapInd
  * 上次拆分尝试用的是 2500（每片 7.4MB）且 CF 构建失败、原因未查明，
  * 这里刻意取一个有数量级余量的值。
  */
-export const PLUGINS_PER_SHARD = 800;
+/** 500 插件 × 9 语言 = 4,500 URL/片（约 3.2MB），远低于 Google 50,000/50MB 与 CF 25MiB 上限 */
+export const PLUGINS_PER_SHARD = 500;
 
 /**
  * 页面模板最近一次实质变更的日期。**手工常量，不要改成构建时间。**

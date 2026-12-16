@@ -1,0 +1,685 @@
+{
+  "Common": {
+    "search": "Pesquisar",
+    "searchPlaceholder": "Pesquise nomes, descrições ou tags de plugins…",
+    "viewAll": "Ver tudo",
+    "comingSoon": "Em breve",
+    "enter": "Entrar",
+    "back": "Voltar",
+    "seeAllResults": "Ver todos os plugins que correspondem a “{query}”",
+    "typeLesson": "Aula",
+    "typePlugin": "Plugin",
+    "typeUser": "Usuário"
+  },
+  "Header": {
+    "siteTagline": "dshfind",
+    "nav": {
+      "learn": "Aprender",
+      "plugins": "Plugins",
+      "ranking": "Ranking",
+      "bbs": "Fórum"
+    },
+    "login": "Entrar",
+    "logout": "Sair",
+    "searchPlaceholder": "Pesquise cursos, plugins, usuários…",
+    "language": "Idioma",
+    "menu": "Menu",
+    "closeMenu": "Fechar menu"
+  },
+  "Sponsor": {
+    "label": "Patrocinador",
+    "name": "LobeHub",
+    "tagline": "Seu Chief Agent Operator",
+    "cta": "Saiba mais"
+  },
+  "Sponsors": {
+    "title": "Ecossistema",
+    "subtitle": "Patrocinadores",
+    "footer": "Agradecemos aos nossos patrocinadores pelo serviço e pelo suporte operacional.",
+    "items": [
+      {
+        "name": "OpenModel",
+        "tagline": "Gateway e console de LLMs multimodelo"
+      }
+    ]
+  },
+  "Footer": {
+    "tagline": "Uma comunidade de aprendizado e compartilhamento para o DeepSeek Harness: leitura do artigo, ecossistema de plugins e construção de comunidade. Vamos explorar juntos o paradigma da composabilidade espaço-temporal.",
+    "product": "Produto",
+    "learn": "Aprender",
+    "plugins": "Marketplace de plugins",
+    "ranking": "Ranking",
+    "resources": "Recursos",
+    "cordis": "Análise aprofundada do artigo do Cordis",
+    "glossary": "Glossário",
+    "community": "Comunidade",
+    "github": "GitHub",
+    "login": "Entrar",
+    "madeWith": "Feito com DeepSeek Blue",
+    "friendLinks": "Links",
+    "browse": "Índice de plugins",
+    "docs": "Documentação"
+  },
+  "Hero": {
+    "phrases": [
+      {
+        "text": "Construa sistemas autoevolutivos",
+        "accent": [
+          10,
+          32
+        ]
+      },
+      {
+        "text": "Entenda a composabilidade espaço-temporal",
+        "accent": [
+          8,
+          40
+        ]
+      },
+      {
+        "text": "Descubra os melhores plugins do DSH",
+        "accent": [
+          19,
+          35
+        ]
+      },
+      {
+        "text": "Aprenda os fundamentos de frameworks de agentes",
+        "accent": [
+          17,
+          47
+        ]
+      },
+      {
+        "text": "Domine o desenvolvimento de plugins",
+        "accent": [
+          8,
+          35
+        ]
+      }
+    ],
+    "subtitle": "A comunidade de aprendizado e compartilhamento do DeepSeek Harness. Leia o artigo, escreva plugins e veja todo o ecossistema.",
+    "searchPlaceholder": "Pesquise cursos, plugins, palavras-chave…",
+    "startLearning": "Começar a aprender",
+    "browsePlugins": "Explorar plugins"
+  },
+  "Home": {
+    "learnTitle": "Aprender",
+    "learnSubtitle": "Cinco capítulos, dos fundamentos do DSH à prática com plugins, ilustrados com diagramas e quizzes.",
+    "learnCta": "Central de aprendizado",
+    "featuredTag": "Análise do artigo",
+    "featuredLevel": "Iniciante",
+    "lessonsCount": "aulas",
+    "progress": "Progresso",
+    "continueLearning": "Continuar aprendendo",
+    "chapter": "Capítulo",
+    "preparing": "Em preparação",
+    "enterChapter": "Entrar no capítulo",
+    "stayTuned": "Aguarde",
+    "pluginsTitle": "Plugins",
+    "pluginsSubtitle": "Plugins populares por categoria — skins, potencializadores de agentes, memória. Explore a loja completa para ver mais.",
+    "rankingTitle": "Ranking",
+    "rankingSubtitle": "Pontuação baseada na atividade no GitHub da organização dsh-external: volume de código, plugins e Stars dos repositórios.",
+    "weeklyBoard": "Top 6",
+    "fullRanking": "Ranking completo",
+    "allPlugins": "Todos os plugins",
+    "repo": "Repositório",
+    "noLanguage": "Sem linguagem",
+    "moreOfCategory": "Mais",
+    "topPicksTitle": "Destaques",
+    "topPicksSubtitle": "Seleção manual do que há de melhor no ecossistema DSH, cada um com uma nota da curadoria.",
+    "shuffle": "Embaralhar",
+    "trendingTitle": "Em alta esta semana",
+    "trendingSubtitle": "Maior crescimento de Stars nos últimos 7 dias, fora das escolhas da curadoria.",
+    "newcomersTitle": "Novidades",
+    "newcomersSubtitle": "Indexados recentemente e confirmados como plugins do DSH.",
+    "newBadge": "Novo",
+    "navTitle": "Diretório do ecossistema",
+    "navSubtitle": "Todos os plugins públicos do DSH, agrupados por categoria e ordenados por Stars — sincronizados diariamente a partir do GitHub.",
+    "allOfCategory": "Todos ({n})"
+  },
+  "SourceGuide": {
+    "badge": "Novo no DSH v0.2.1-alpha.4",
+    "title": "Adicione o dshfind como fonte de índice de plugins do DSH",
+    "subtitle": "O DSH agora aceita fontes de índice de plugins personalizadas, mas não vem com nenhuma. Cole a URL abaixo para explorar e instalar os plugins do dshfind direto no DSH.",
+    "urlLabel": "URL do índice",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "steps": [
+      {
+        "title": "Ative o plugin experimental",
+        "body": "Plugins → Instalados → Experimental, ative “Marketplace de plugins personalizado”"
+      },
+      {
+        "title": "Adicione a fonte de índice",
+        "body": "Abra a aba Descobrir, clique em “Adicionar fonte de índice” e cole a URL acima"
+      },
+      {
+        "title": "Explore e instale",
+        "body": "Filtre por categoria, destaques da curadoria, Stars ou pontuação e clique em Instalar"
+      }
+    ],
+    "perkVerified": "Somente pacotes npm vinculados ao seu repositório",
+    "perkDaily": "Atualizado diariamente",
+    "perkPicks": "Destaques da curadoria e pontuações",
+    "demo": {
+      "window": "DSH · Plugins",
+      "steps": [
+        "Ativar",
+        "Adicionar fonte",
+        "Instalar"
+      ],
+      "experimental": "Plugins experimentais",
+      "rows": [
+        "Subagentes",
+        "Marketplace de plugins personalizado",
+        "Inspetor"
+      ],
+      "installed": "Instalados",
+      "discover": "Descobrir",
+      "addSource": "Adicionar fonte de índice",
+      "add": "Adicionar",
+      "marketTitle": "dshfind · Diretório de plugins do DSH",
+      "marketCount": "Atualizado diariamente",
+      "install": "Instalar",
+      "installedDone": "Instalado"
+    }
+  },
+  "Learn": {
+    "courseNav": "Navegação do curso",
+    "learningCenter": "Central de aprendizado",
+    "progress": "Progresso",
+    "glossary": "Glossário · Apêndice A",
+    "preparing": "Em breve",
+    "placeholders": {
+      "ch5-4": "Boas práticas",
+      "ch5-5": "Perguntas frequentes",
+      "ch5-6": "Guia de contribuição"
+    },
+    "cordisMeta": {
+      "01-intro": {
+        "summary": "O que realmente são composabilidade temporal e espacial",
+        "duration": "20 min"
+      },
+      "02-motivation": {
+        "summary": "Por que o software atual não pode ser descarregado em tempo de execução",
+        "duration": "15 min"
+      },
+      "03-contributions-types": {
+        "summary": "Anotação de efeitos: os tipos rastreiam efeitos colaterais, não apenas valores de retorno",
+        "duration": "15 min"
+      },
+      "04-monad": {
+        "summary": "Promises são mônadas: η envolve valores, flatMap os achata",
+        "duration": "25 min"
+      },
+      "05-coeffect": {
+        "summary": "Efeitos perguntam \"o que eu mudei\"; coefeitos perguntam \"do que eu preciso\"",
+        "duration": "20 min"
+      },
+      "06-revertible-effects": {
+        "summary": "Toda transformação de contexto traz um inverso explícito",
+        "duration": "30 min"
+      },
+      "07-effect-composition": {
+        "summary": "A operação ⋄: os inversos de efeitos compostos vêm de graça",
+        "duration": "30 min"
+      },
+      "08-reactive-coeffects": {
+        "summary": "Satisfação, transições de ativar / desativar / neutro",
+        "duration": "25 min"
+      },
+      "09-lifecycle": {
+        "summary": "Máquina de estados inercial: uma vez iniciada, a transição roda até o fim",
+        "duration": "35 min"
+      },
+      "10-context-paradigm": {
+        "summary": "Contexto de efeitos e contexto de coefeitos unificados em uma única entidade",
+        "duration": "20 min"
+      },
+      "11-core-library": {
+        "summary": "ctx.effect, ctx.set, fibers e a máquina de estados inercial",
+        "duration": "30 min"
+      },
+      "12-loader-koishi": {
+        "summary": "Configuração declarativa, hot module replacement, ecossistema com mais de 4.000 plugins",
+        "duration": "25 min"
+      },
+      "13-discussion": {
+        "summary": "Multiplexação de serviços, controle de acesso, gerenciamento de versões",
+        "duration": "20 min"
+      }
+    },
+    "chapters": {
+      "ch1": {
+        "title": "Capítulo 1 · Fundamentos do DSH",
+        "description": "Conheça o DSH do zero: fundamentos de frameworks de agentes e por que a composição dinâmica importa."
+      },
+      "ch2": {
+        "title": "Capítulo 2 · Análise aprofundada do artigo",
+        "description": "Leitura aprofundada de \"A Programming Paradigm for Spatiotemporal Composability\": efeitos reversíveis e coefeitos reativos.",
+        "tag": "Análise do artigo",
+        "level": "Iniciante",
+        "courseTitle": "Análise aprofundada do artigo do Cordis: o paradigma da composabilidade espaço-temporal",
+        "courseDescription": "Leia \"A Programming Paradigm for Spatiotemporal Composability\" do zero: sem precisar de conhecimento prévio de teoria de tipos — entenda efeitos reversíveis e coefeitos reativos pela intuição do código."
+      },
+      "ch3": {
+        "title": "Capítulo 3 · Conceitos centrais do DSH",
+        "description": "Entenda o ctx, o sistema de eventos e a estrutura do projeto. Veja como o DSH é construído."
+      },
+      "ch4": {
+        "title": "Capítulo 4 · Desenvolvimento de plugins",
+        "description": "De um plugin Hello a um adaptador de LLM. Escreva seus próprios plugins para o DSH."
+      },
+      "ch5": {
+        "title": "Capítulo 5 · Plugins do zero",
+        "description": "Sem jargão: o que é um plugin, o que ele pode fazer e como escrever um"
+      }
+    },
+    "lessons": {
+      "01-what-is-plugin": "O que exatamente é um plugin?",
+      "02-what-can-plugins-do": "O que os plugins podem fazer?",
+      "03-how-to-build": "Como construir um plugin?",
+      "what-is-dsh": "O que é o DSH?",
+      "agent-basics": "Ideias básicas de frameworks de agentes",
+      "why-dynamic": "Por que composição dinâmica?",
+      "01-intro": "Resumo e introdução: composição dinâmica e suas duas dimensões",
+      "02-motivation": "Motivação: plugins do VSCode e agentes de IA",
+      "03-contributions-types": "Contribuições e o julgamento de tipo Γ ⊢ t : T",
+      "04-monad": "Mônadas: efeitos colaterais dentro de uma caixa",
+      "05-coeffect": "Coefeitos: o que uma computação precisa do mundo",
+      "06-revertible-effects": "Efeitos reversíveis: desconecte sem deixar rastro",
+      "07-effect-composition": "Composição de efeitos: os inversos se compõem automaticamente",
+      "08-reactive-coeffects": "Coefeitos reativos: inicie quando as dependências chegarem",
+      "09-lifecycle": "Ciclo de vida do componente: idempotência, iteração, época e assincronia",
+      "10-context-paradigm": "O paradigma de contexto: um tipo de contexto unificado",
+      "11-core-library": "A biblioteca central do Cordis: rastreamento de efeitos e resolução de coefeitos",
+      "12-loader-koishi": "Carregador de componentes e o estudo de caso do Koishi",
+      "13-discussion": "Discussão, trabalhos relacionados e conclusão",
+      "01-boot-config": "Inicialização e configuração: uma linha muda tudo",
+      "02-ctx-basics": "Conheça o ctx: a porta de entrada para tudo",
+      "03-agent-loop-session": "Loop do agente e sessões: tudo fica registrado",
+      "04-tools-execution": "Ferramentas e execução: deixe o agente colocar a mão na massa",
+      "05-sandbox-security": "Limites de segurança: o que ele pode e não pode tocar",
+      "06-senses-context": "Sentidos: skills, busca e contexto",
+      "07-goals-collab": "Metas, planos e colaboração: do solo à legião",
+      "08-self-evolution": "Autoevolução: um agente que modifica a si mesmo",
+      "09-event-system": "O sistema de eventos: tudo é um evento",
+      "10-code-map": "Mapa do código: navegando pela estrutura do projeto",
+      "11-plugin-anatomy": "Anatomia de um plugin: como é um pacote do DSH",
+      "12-web-ui": "Frontend e Web UI: como uma sessão vira interface",
+      "01-hello-plugin": "Seu primeiro plugin: Hello, DSH!",
+      "02-write-tool": "Escreva uma ferramenta: dê uma nova habilidade ao agente",
+      "03-write-service": "Escreva um serviço: o triângulo de serviços",
+      "04-listen-events": "Escute eventos: insira lógica no momento certo",
+      "05-config-publish": "Configuração e publicação: configurável e distribuível",
+      "06-advanced": "Avançado: adaptadores de LLM e automodificação"
+    }
+  },
+  "Cordis": {
+    "lessonsCount": "aulas",
+    "catalogTitle": "Catálogo do curso",
+    "progress": "Progresso",
+    "continueLesson": "Continuar: aula {index}",
+    "startLesson": "Começar esta aula",
+    "learnedBadge": "Concluída",
+    "nextUpBadge": "A seguir",
+    "durationApproxMin": "Aprox. {n} min",
+    "durationApproxHour": "Aprox. {n} horas",
+    "metaTitle": "Análise aprofundada do artigo do Cordis",
+    "metaDescription": "Leia \"A Programming Paradigm for Spatiotemporal Composability\" do zero: efeitos reversíveis e coefeitos reativos.",
+    "glossaryTitle": "Glossário · Apêndice A do artigo",
+    "glossaryNote": "O artigo inclui apenas os conceitos que ele introduz ou aos quais dá um significado especial; conceitos gerais não são repetidos aqui.",
+    "glossary": [
+      {
+        "term": "Composabilidade temporal",
+        "en": "temporal composability",
+        "desc": "A capacidade de reverter total e seguramente as modificações que um componente fez no ambiente compartilhado quando ele é removido."
+      },
+      {
+        "term": "Composabilidade espacial",
+        "en": "spatial composability",
+        "desc": "A capacidade de os componentes declararem, descobrirem e resolverem as dependências uns dos outros de forma estruturada e verificável."
+      },
+      {
+        "term": "Efeito reversível",
+        "en": "revertible effect",
+        "desc": "Toda transformação de contexto fornece explicitamente um inverso; o runtime registra e compõe os inversos, de modo que a desinstalação restaura o estado."
+      },
+      {
+        "term": "Coefeito reativo",
+        "en": "reactive coeffect",
+        "desc": "Um componente declara uma especificação de dependências; mudanças na satisfação das dependências acionam automaticamente a ativação e a desativação."
+      },
+      {
+        "term": "Contexto de efeitos",
+        "en": "effect context",
+        "desc": "∂Γ ≔ Γ × 𝔉Γ: o contexto de execução formado pelo estado atual mais as transformações de recuperação acumuladas."
+      },
+      {
+        "term": "Contexto de coefeitos",
+        "en": "coeffect context",
+        "desc": "Σ ≔ (k ∶ K) ⇀ 𝒱ₖ: um mapa parcial finito de chaves de dependência para valores tipados."
+      },
+      {
+        "term": "Época",
+        "en": "epoch",
+        "desc": "Uma tupla de valores de dependência resolvidos, que numera uma configuração concreta de dependências do estado-alvo."
+      },
+      {
+        "term": "Estado inercial",
+        "en": "inertial state",
+        "desc": "As transições de Reload/Unload no ciclo de vida assíncrono — uma vez iniciadas, rodam até o fim."
+      }
+    ]
+  },
+  "LessonNav": {
+    "prev": "Anterior",
+    "next": "Próximo",
+    "markLearned": "Marcar como concluída",
+    "learned": "Concluída"
+  },
+  "Quiz": {
+    "title": "Autoavaliação",
+    "hint": "Responda a cada pergunta e depois envie para conferir seu resultado.",
+    "submit": "Enviar resposta",
+    "correct": "Correto!",
+    "wrong": "Errado. A resposta correta é",
+    "retry": "Tentar novamente",
+    "score": "Pontuação"
+  },
+  "Search": {
+    "title": "Buscar plugins",
+    "placeholder": "Busque por nome, descrição ou tags de plugins…",
+    "empty": "Digite palavras-chave para buscar plugins",
+    "found": "Encontrados",
+    "courses": "Cursos e capítulos",
+    "plugins": "Plugins",
+    "users": "Usuários",
+    "noResults": "Nenhum resultado para «",
+    "tryAnother": "Tentar outra palavra-chave?",
+    "first12": "Exibindo os 12 primeiros. Veja a lista completa no",
+    "marketplace": "Marketplace de plugins",
+    "found2": "«",
+    "found3": "» resultados relacionados",
+    "noResults2": "». Tentar outra palavra-chave?"
+  },
+  "Login": {
+    "title": "Entrar no dshfind",
+    "welcome": "Todos são bem-vindos",
+    "desc": "Qualquer conta do GitHub pode entrar — sem convite e sem precisar de organização.",
+    "loginButton": "Entrar com o GitHub",
+    "signedInAs": "Conectado",
+    "continue": "Entrar no site",
+    "logout": "Sair",
+    "browse": "Navegar por tudo sem entrar",
+    "perk1": "Um toque para autorizar — lemos apenas seu perfil público do GitHub",
+    "perk2": "Sem acesso ao seu e-mail, repositórios privados ou organizações",
+    "perk3": "As sessões duram 7 dias e você pode sair quando quiser",
+    "privacy": "Armazenamos apenas seu nome de usuário e avatar do GitHub. Nada sobre você é tornado público.",
+    "notConfigured": "O login ainda não foi configurado. Volte mais tarde.",
+    "errors": {
+      "invalid_state": "Não foi possível verificar a solicitação de login. Tente novamente.",
+      "not_configured": "O login com o GitHub não está configurado no servidor. Entre em contato com o mantenedor.",
+      "token_exchange_failed": "Não foi possível acessar o GitHub. Tente novamente em instantes.",
+      "user_fetch_failed": "Não foi possível ler seu perfil do GitHub. Tente novamente.",
+      "invalid_callback": "O callback do GitHub veio incompleto. Entre novamente.",
+      "oauth_denied": "Você cancelou a autorização do GitHub — pode voltar quando quiser.",
+      "oauth_unavailable": "O login está temporariamente indisponível. Tente novamente mais tarde.",
+      "unknown": "Não foi possível concluir o login. Tente novamente."
+    }
+  },
+  "Plugins": {
+    "badge": "Marketplace de plugins",
+    "title": "O ecossistema de plugins do DSH",
+    "descPrefix": "Repositórios públicos com o tópico do GitHub",
+    "descSuffix": "Adicione-o ao seu repositório e ele aparecerá aqui.",
+    "plugins": "plugins",
+    "authors": "autores",
+    "searchPlaceholder": "Busque por nome, descrição, tags…",
+    "sort": {
+      "stars": "Stars",
+      "downloads": "Downloads",
+      "updated": "Atualizados recentemente",
+      "name": "Nome",
+      "score": "Por pontuação"
+    },
+    "language": "Linguagem",
+    "allLanguages": "Todas as linguagens",
+    "showing": "Exibindo {n} de {total} plugins",
+    "loadingAll": "Carregando todos os {total} plugins…",
+    "partialResults": "Ainda carregando todos os {total} plugins — estes resultados estão incompletos…",
+    "loadFailed": "Não foi possível carregar o conjunto de dados completo; a filtragem está limitada aos {loaded} plugins já carregados.",
+    "retryLoad": "Tentar novamente",
+    "clearFilters": "Limpar filtros",
+    "viewRepo": "Ver repositório",
+    "viewDetail": "Ver detalhes",
+    "noDesc": "Sem descrição",
+    "archived": "Arquivado",
+    "noResults": "Nenhum plugin correspondente. Tentar outra palavra-chave?",
+    "contributors": "Contribuidores",
+    "weeklyGrowth": "Crescimento em 7 dias",
+    "downloads": "Downloads",
+    "downloadsNpm": "npm {npm} + mirror {mirror}",
+    "downloadsRelease": "Assets de release do GitHub",
+    "downloadsManual": "Todos os canais, incluindo o site oficial (verificado)",
+    "updated": "Atualizado",
+    "featured": "Destaque",
+    "insider": "Insider",
+    "risky": "Arriscado",
+    "riskyBanner": "Este repositório foi sinalizado como arriscado/suspeito (por exemplo, por se passar por um repositório oficial). Não confie em suas instruções de download ou instalação.",
+    "categories": {
+      "all": "Todos",
+      "skin": "Skins e temas",
+      "ui": "Painéis e visualizações",
+      "agent": "Reforços para agentes",
+      "memory": "Memória e contexto",
+      "client": "Clientes",
+      "channel": "Canais e notificações",
+      "tools": "Ferramentas e integrações",
+      "fun": "Diversão",
+      "resource": "Recursos"
+    },
+    "score": "Pontuação",
+    "gradeLabel": "Nota",
+    "official": "Oficial",
+    "backToList": "Voltar aos plugins",
+    "detailInstall": "Instalar",
+    "installVerified": "Verificado pelos editores",
+    "installDerived": "Derivado dos metadados do pacote",
+    "installVersion": "Versão {version}",
+    "installCopy": "Copiar comando",
+    "installCopied": "Copiado",
+    "installProfileNote": "O nome após --profile é um nome de perfil que você mesmo escolhe — troque pelo que você usa.",
+    "installGitNote": "O autor não publicou no npm, então este comando instala a partir do código-fonte no git. O pnpm ≥ 10 se recusa a executar o script prepare de uma dependência git até que você conceda permissão, então a primeira instalação precisa de uma entrada allowBuilds no pnpm-workspace.yaml desse perfil — ou seja, permitir que o código deste pacote seja executado na sua máquina. Aproveite e fixe um #commit.",
+    "installReleaseNote": "Este comando usa o único .tgz enviado ao GitHub Release cujo nome de asset, tag de release, nome do pacote e versão do pacote são consistentes entre si. O dshfind não baixa, descompacta nem executa o asset durante a verificação; revise o publicador e a release antes de instalar.",
+    "installBuildTitle": "Requer build manual",
+    "installBuildNote": "Este é um bundle, mas o autor não publicou no npm, o ponto de entrada do pacote aponta para a saída de build (lib/ ou dist/) e o repositório não tem um script prepare. Instalar direto do git só traz o código-fonte não compilado, e o ponto de entrada não existirá no momento do carregamento. Faça o build localmente primeiro e depois instale pelo caminho:",
+    "installNoneTitle": "Não é um pacote de plugin instalável",
+    "installNoneManifest": "Não há package.json na raiz do repositório, então dsh plugin add falha de imediato.",
+    "installNoneBundle": "O package.json não declara dsh.bundle, então, mesmo depois de instalado em um perfil, ele nunca é montado.",
+    "installNoneHint": "Pode ser uma lista de índice, documentação, um aplicativo independente ou algo ainda em desenvolvimento — consulte o README do repositório para saber como usar.",
+    "installUnknown": "Ainda não verificamos o método de instalação deste repositório — consulte o README do repositório.",
+    "detailIntro": "Notas dos editores",
+    "detailScore": "Detalhamento da pontuação",
+    "detailScoredAt": "Avaliado em",
+    "detailPinned": "Pontuação máxima fixada pelos editores.",
+    "detailSuspicious": "Possível inflação de stars — aguardando revisão manual",
+    "detailDim": {
+      "activity": "Atividade",
+      "star": "Popularidade em Stars",
+      "engineering": "Engenharia",
+      "maintainer": "Mantenedor"
+    },
+    "readmeTitle": "README",
+    "readmeSource": "Do repositório do GitHub, escrito pelo autor · sincronizado em {date}",
+    "readmeExpand": "Mostrar o README completo",
+    "readmeCollapse": "Recolher",
+    "readmeTruncated": "Este README é longo; apenas a primeira parte é exibida aqui.",
+    "readmeViewOnGithub": "Ver o README completo no GitHub",
+    "readmeTooLarge": "Este README é grande demais para ser exibido aqui.",
+    "shareTitle": "Cartão de compartilhamento",
+    "shareDesc": "Coloque no seu README — ele aponta de volta para esta página.",
+    "shareBadgeLabel": "Badge (inline)",
+    "shareCardLabel": "Cartão (440×200)",
+    "shareDownloadsLabel": "Badge de downloads (flex)",
+    "shareCopy": "Copiar Markdown",
+    "shareCopied": "Copiado",
+    "hub": {
+      "categoryHeading": "Plugins de {name}",
+      "languageHeading": "Plugins em {name}",
+      "tagHeading": "Plugins #{name}",
+      "allHeading": "Índice de todos os plugins",
+      "indexHeading": "Índice de plugins",
+      "showingTop": "Exibindo os {shown} principais de {total}, por popularidade",
+      "showingAll": "{total} no total",
+      "viewAllIndex": "Ver o índice completo",
+      "related": "Plugins relacionados",
+      "browseCategories": "Navegar por categoria",
+      "browseLanguages": "Navegar por linguagem",
+      "browseTags": "Navegar por tag",
+      "browseAll": "Índice completo",
+      "prev": "Anterior",
+      "next": "Próxima",
+      "pageOf": "Página {page} de {pageCount}",
+      "empty": "Ainda não há plugins neste grupo."
+    }
+  },
+  "Discussion": {
+    "title": "Discussão e feedback",
+    "useful": "Útil",
+    "notUseful": "Não recomendado",
+    "voteNeedsLogin": "Entre para votar",
+    "issueTag": "Problema",
+    "delete": "Excluir",
+    "joinPrompt": "Entre para votar, comentar ou relatar um problema com este plugin.",
+    "joinButton": "Entrar com o GitHub para participar",
+    "placeholder": "Conte como foi a sua experiência…",
+    "issuePlaceholder": "O que deu errado? Os passos para reproduzir e a mensagem de erro facilitam muito a correção.",
+    "reportToggle": "Isto é um relato de problema",
+    "submit": "Publicar",
+    "errorSignedOut": "Sua sessão expirou. Entre novamente.",
+    "errorTooFast": "Muita coisa de uma vez — faça uma pausa curta e tente de novo.",
+    "errorRejected": "Rejeitado: o corpo não pode estar vazio, deve ter menos de 10 KB e pode conter no máximo 5 links.",
+    "errorGeneric": "Não foi possível concluir. Tente novamente."
+  },
+  "Bbs": {
+    "title": "Fórum",
+    "subtitle": "Desenvolvimento de plugins, suporte e conversas sobre o ecossistema. Participe com sua conta do GitHub.",
+    "newThread": "Nova publicação",
+    "boards": {
+      "all": "Todos",
+      "general": "Geral",
+      "help": "Ajuda",
+      "dev": "Desenvolvimento de plugins",
+      "announce": "Anúncios",
+      "plugin": "Tópicos de plugins"
+    },
+    "showAllLanguages": "Mostrar todos os idiomas",
+    "showMyLanguage": "Somente o meu idioma",
+    "empty": "Ainda não há publicações — seja o primeiro.",
+    "loadFailed": "Não foi possível carregar a lista. Tente novamente em instantes.",
+    "prev": "Anterior",
+    "next": "Próxima",
+    "pinned": "Fixado",
+    "locked": "Bloqueado",
+    "backToList": "Voltar ao fórum",
+    "pluginThreadNotice": "Tópico de discussão do plugin {plugin} — abrir a página do plugin →",
+    "replies": "Respostas",
+    "delete": "Excluir",
+    "deleteThread": "Excluir esta publicação",
+    "replyNeedsLogin": "Entre para responder.",
+    "postNeedsLogin": "Entre para publicar.",
+    "signIn": "Entrar com o GitHub",
+    "replyPlaceholder": "Escreva sua resposta…",
+    "postReply": "Responder",
+    "markdownHint": "Markdown é suportado; HTML puro não.",
+    "lockedNotice": "Este tópico está bloqueado e não aceita mais respostas.",
+    "titlePlaceholder": "Título",
+    "slugPlaceholder": "slug-personalizado-da-url (opcional)",
+    "slugHint": "Deixe em branco para gerar automaticamente; apenas letras latinas e dígitos.",
+    "bodyPlaceholder": "Corpo do texto, Markdown suportado…",
+    "preview": "Pré-visualizar",
+    "edit": "Continuar editando",
+    "previewEmpty": "Ainda não há nada para pré-visualizar.",
+    "cancel": "Cancelar",
+    "publish": "Publicar",
+    "backendMissing": "O back-end do fórum não está configurado; não é possível publicar.",
+    "errorSignedOut": "Sua sessão expirou. Entre novamente e tente de novo.",
+    "errorForbidden": "Você não tem permissão para fazer isso.",
+    "errorAnnounceOnly": "Somente os mantenedores podem publicar anúncios. Escolha outra seção.",
+    "errorLocked": "Este tópico está bloqueado e não aceita mais respostas.",
+    "errorTooFast": "Rápido demais — faça uma pausa curta e tente novamente.",
+    "errorRejected": "Rejeitado: o corpo não pode estar vazio, deve ter menos de 10 KB e conter no máximo 5 links.",
+    "errorThreadRejected": "Rejeitado: título com até 200 caracteres, corpo com menos de 64 KB e no máximo 20 links.",
+    "errorGeneric": "Não funcionou. Tente novamente mais tarde.",
+    "errorSlugRejected": "A URL personalizada deve conter letras latinas ou dígitos."
+  },
+  "Ranking": {
+    "badge": "Ranking",
+    "title": "Quadro de contribuições",
+    "subtitle": "Pontuação calculada a partir da atividade no GitHub na organização dsh-external: volume de código, plugins, Stars dos repositórios e repositórios nos quais se contribuiu.",
+    "rank": "posição",
+    "points": "pontos",
+    "contributions": "commits",
+    "fullBoard": "Quadro completo"
+  },
+  "NotFound": {
+    "code": "404",
+    "whaleLine": "Esta baleia pegou o caminho errado…",
+    "description": "A página que você procura não existe ou foi embora nadando.",
+    "goHome": "Voltar ao início",
+    "browsePlugins": "Explorar plugins"
+  },
+  "Meta": {
+    "siteTitle": "dshfind — Marketplace de plugins e comunidade de aprendizado do DeepSeek Harness (DSH)",
+    "siteDescription": "Descubra plugins do DeepSeek Harness: o dshfind indexa todos os repositórios dsh-plugin do GitHub com Stars sincronizadas diariamente, pontuações de qualidade e comandos de instalação, além de cursos gratuitos de DSH e um passo a passo do artigo do Cordis.",
+    "pluginsTitle": "Marketplace de plugins do DSH — Explore todos os plugins do DeepSeek Harness",
+    "pluginsDescription": "Explore todos os repositórios dsh-plugin do GitHub: plugins do DeepSeek Harness classificados por Stars, crescimento semanal e pontuação de qualidade, com categorias, comandos de instalação e sincronização diária de dados.",
+    "pluginDetailTitle": "{name} — Plugin do DeepSeek Harness (DSH)",
+    "pluginDetailFallbackDescription": "{name} é um plugin do DeepSeek Harness (dsh-plugin) de {owner}. Veja Stars, crescimento, pontuação de qualidade e o comando de instalação no dshfind.",
+    "rankingTitle": "Ranking de contribuidores",
+    "rankingDescription": "Ranking de contribuidores do dshfind: atividade no GitHub em todo o ecossistema DSH, com snapshot diário.",
+    "learnTitle": "Aprenda DeepSeek Harness — Cursos gratuitos de DSH",
+    "learnDescription": "Cursos gratuitos de DeepSeek Harness: fundamentos do DSH, conceitos centrais, desenvolvimento prático de plugins e um passo a passo linha a linha do artigo do Cordis.",
+    "notFoundTitle": "Plugin não listado",
+    "bbsTitle": "Fórum dshfind — Desenvolvimento e suporte de plugins DSH",
+    "bbsDescription": "O fórum da comunidade DeepSeek Harness: notas de desenvolvimento de plugins, pedidos de ajuda, anúncios do ecossistema e discussões por plugin. Entre com o GitHub para participar.",
+    "hubCategoryTitle": "Plugins DSH de {name} — {count} no total",
+    "hubCategoryDescription": "{count} plugins de {name} para o DeepSeek Harness indexados pelo dshfind, classificados por Stars e pontuação de qualidade, com comandos de instalação. Sincronizado diariamente.",
+    "hubLanguageTitle": "Plugins DSH escritos em {name} — {count} no total",
+    "hubLanguageDescription": "{count} plugins do DeepSeek Harness escritos em {name}, classificados por Stars e pontuação de qualidade, com comandos de instalação. Sincronizado diariamente.",
+    "hubTagTitle": "Plugins DSH #{name} — {count} no total",
+    "hubTagDescription": "{count} plugins do DeepSeek Harness com a tag {name}, classificados por Stars e pontuação de qualidade. Sincronizado diariamente.",
+    "hubAllTitle": "Índice de todos os plugins DSH (página {page} de {pageCount})",
+    "hubAllDescription": "Índice completo de todos os {total} plugins do DeepSeek Harness no dshfind — página {page} de {pageCount}.",
+    "hubIndexTitle": "Índice de plugins DSH — Navegue por categoria, linguagem e tag",
+    "hubIndexDescription": "Explore todos os plugins do DeepSeek Harness indexados pelo dshfind por categoria, linguagem de programação ou tag, ou percorra o índice completo página a página.",
+    "docsTitle": "Documentação do DeepSeek Harness, tradução da comunidade — edição em quatro idiomas",
+    "docsDescription": "Uma edição multilíngue não oficial, feita pela comunidade, da documentação do DeepSeek Harness (DSH): desenvolvimento de plugins, recursos do framework, guias do usuário e análises aprofundadas dos subsistemas, com base em um commit fixo do repositório original.",
+    "docPageTitle": "{title} — Documentação do DSH"
+  },
+  "Docs": {
+    "title": "Documentação (tradução da comunidade)",
+    "indexHeading": "Documentação do DeepSeek Harness (tradução da comunidade)",
+    "indexIntro": "Uma edição multilíngue da documentação do DeepSeek Harness, organizada pela comunidade, com base em um commit fixo do repositório original e com atribuição em cada página.",
+    "unofficialNotice": "Tradução não oficial",
+    "translatedNote": "Esta página foi traduzida da documentação oficial pela comunidade do dshfind. Ela pode estar desatualizada ou diferir do original — sempre prevalece o original oficial.",
+    "mirroredNote": "Esta página reproduz a documentação oficial. Sempre prevalece a versão oficial.",
+    "sourceLink": "Ver arquivo de origem",
+    "licenseNote": "Original publicado pela DeepSeek sob a licença MIT",
+    "updatedAt": "Atualizado",
+    "relatedPlugins": "Plugins relacionados",
+    "relatedDocs": "Documentos relacionados",
+    "backToDocs": "Voltar à documentação",
+    "onThisSection": "Nesta seção",
+    "sections": {
+      "guide": "Guia do usuário",
+      "develop": "Desenvolvimento de plugins",
+      "subsystems": "Subsistemas",
+      "cookbook": "Receitas",
+      "postmortem": "Análises pós-incidente"
+    },
+    "relatedLessons": "Lições relacionadas"
+  }
+}

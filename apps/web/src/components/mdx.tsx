@@ -17,7 +17,7 @@ export function mdxComponents(locale: string) {
       const url = typeof href === "string" ? href : "#";
       const external = url.startsWith("http");
       // 老站用 next-intl 的 Link：站内绝对路径自动补语言前缀
-      const target = !external && url.startsWith("/") && !/^\/(zh|en|ja|ko)(\/|$)/.test(url) ? `/${locale}${url}` : url;
+      const target = !external && url.startsWith("/") && !/^\/(zh|en|ja|ko|es|de|pt|fr|ru)(\/|$)/.test(url) ? `/${locale}${url}` : url;
       return (
         <a
           href={target}

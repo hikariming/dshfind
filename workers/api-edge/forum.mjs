@@ -105,8 +105,9 @@ function countLinks(body) {
   return lower.split("http://").length - 1 + (lower.split("https://").length - 1);
 }
 
-const normalizeLocale = (raw) => (["zh", "en", "ja", "ko"].includes(raw) ? raw : "zh");
-const filterLocale = (raw) => (["zh", "en", "ja", "ko"].includes(raw) ? raw : "");
+const SUPPORTED_LOCALES = ["zh", "en", "ja", "ko", "es", "de", "pt", "fr", "ru"];
+const normalizeLocale = (raw) => (SUPPORTED_LOCALES.includes(raw) ? raw : "zh");
+const filterLocale = (raw) => (SUPPORTED_LOCALES.includes(raw) ? raw : "");
 const filterBoard = (raw) => (raw === BOARD_PLUGIN || POSTABLE_BOARDS.includes(raw) ? raw : "");
 
 function positiveInt(raw, def) {

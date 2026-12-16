@@ -4,6 +4,7 @@
  * 全部构建期静态预渲染进 CF Assets，零 Worker CPU 开销。
  */
 import type { Locale } from "@/i18n/config";
+import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import type { PluginCategory } from "./categories";
 import { formatDownloads } from "./downloads";
 import { isPolicyExcluded } from "./plugin-indexing";
@@ -19,6 +20,8 @@ export interface BestLocaleCopy {
   pickTip: string;
 }
 
+type CoreLocale = "zh" | "en" | "ja" | "ko";
+
 export interface BestCollectionSpec {
   slug: string;
   group: "core" | "workflow" | "ranking" | "stack";
@@ -27,7 +30,13 @@ export interface BestCollectionSpec {
   relatedDocs?: [string, string][];
   sortBy?: "default" | "downloads" | "growth" | "score";
   match: (p: RealPlugin) => boolean;
-  copy: Record<Locale, BestLocaleCopy>;
+  copy: Record<CoreLocale, BestLocaleCopy>;
+}
+
+export function getBestCopy(spec: BestCollectionSpec, locale: Locale): BestLocaleCopy {
+  const extra = getExtraLocale(locale);
+  if (extra?.bestCollections[spec.slug]) return extra.bestCollections[spec.slug];
+  return spec.copy[locale as CoreLocale] ?? spec.copy.en;
 }
 
 const hasAnyTag = (p: RealPlugin, re: RegExp) => p.tags.some((t) => re.test(t));
@@ -967,12 +976,25 @@ export function listBestCollections(): BestCollectionResult[] {
 }
 
 export function buildBestFaqs(result: BestCollectionResult, locale: Locale): FaqItem[] {
-  const copy = result.spec.copy[locale];
+  const copy = getBestCopy(result.spec, locale);
   const top3 = result.plugins.slice(0, 3);
   const top3Str = top3.map((p) => `${p.name} (${p.stars.toLocaleString("en-US")}★)`).join(", ");
   const dlLeader = [...result.plugins]
     .filter((p) => (p.downloads?.total ?? 0) > 0)
     .sort((a, b) => (b.downloads?.total ?? 0) - (a.downloads?.total ?? 0))[0];
+
+  const extra = getExtraLocale(locale);
+  if (extra) {
+    const ui = extra.ui;
+    return [
+      {
+        question: fmtTpl(ui.bestFaqQ1, { title: copy.shortTitle }),
+        answer: fmtTpl(ui.bestFaqA1, { total: result.total.toLocaleString("en-US"), top3: top3Str }),
+      },
+      { question: ui.bestFaqQ2, answer: ui.bestFaqA2 },
+      { question: ui.bestFaqQ3, answer: fmtTpl(ui.bestFaqA3, { tip: copy.pickTip }) },
+    ];
+  }
 
   if (locale === "zh") {
     return [

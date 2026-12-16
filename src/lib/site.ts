@@ -9,6 +9,11 @@ export const ogLocales: Record<Locale, string> = {
   en: "en_US",
   ja: "ja_JP",
   ko: "ko_KR",
+  es: "es_ES",
+  de: "de_DE",
+  pt: "pt_BR",
+  fr: "fr_FR",
+  ru: "ru_RU",
 };
 
 /** 拼出某语言下某路径的完整 URL；path 需以 / 开头或为空。 */
