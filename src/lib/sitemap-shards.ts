@@ -4,7 +4,6 @@ import { isIndexable, sectionById } from "@/lib/docs-sections";
 import { lessonFromHref } from "@/lib/lessons-manifest";
 import { learnChapters } from "@/lib/nav";
 import {
-  allIndexPageCount,
   listCategories,
   listLanguages,
   listTags,
@@ -19,9 +18,10 @@ import {
   shardUrl,
   XML_HEADERS,
   type SitemapEntry,
+  type SitemapIndexItem,
 } from "@/lib/sitemap-xml";
 
-export { renderUrlset, shardUrl, XML_HEADERS, type SitemapEntry };
+export { renderUrlset, shardUrl, XML_HEADERS, type SitemapEntry, type SitemapIndexItem };
 
 /**
  * 分片 sitemap 的共用逻辑。
@@ -58,7 +58,7 @@ export const PLUGINS_PER_SHARD = 800;
  * 都跳到今天。Google 会发现这个字段与实际变更无关，进而**整体忽略**本站的
  * lastmod——比不填更糟。只有页面结构或内容真的全站性变了才手工上调。
  */
-const TEMPLATE_REVISION = "2026-08-22T00:00:00.000Z";
+const TEMPLATE_REVISION = "2026-12-16T00:00:00.000Z";
 
 /** 取较晚的一个时间；两个都空则返回 undefined（宁可不发 lastmod 也不瞎填）。 */
 function laterOf(a: string | undefined, b: string | undefined) {
@@ -94,16 +94,30 @@ export function pluginShardCount(): number {
   return Math.max(1, Math.ceil(indexablePlugins.length / PLUGINS_PER_SHARD));
 }
 
-/** 全部分片 id，顺序即索引文件里的列出顺序。 */
+/** 全部分片 id，顺序即索引文件里的列出顺序。all-index 已设为 noindex, follow，不再提交进 sitemap 消耗抓取预算。 */
 export function shardIds(): string[] {
   return [
     "pages",
     "hubs",
     "docs",
-    "all-index",
     "threads",
     ...Array.from({ length: pluginShardCount() }, (_, i) => `plugins-${i}`),
   ];
+}
+
+/** 计算每个分片的元数据（真实 lastmod）；threads 留空由 /sitemap.xml 运行时动态回填。 */
+export async function shardMetas(): Promise<SitemapIndexItem[]> {
+  const metas: SitemapIndexItem[] = [];
+  for (const id of shardIds()) {
+    if (id === "threads") {
+      metas.push({ id });
+      continue;
+    }
+    const entries = (await buildShard(id)) ?? [];
+    const lastmod = entries.reduce((acc, e) => laterOf(acc, e.lastModified) ?? "", "") || undefined;
+    metas.push(lastmod ? { id, lastmod } : { id });
+  }
+  return metas;
 }
 
 function forAllLocales(
@@ -237,23 +251,6 @@ async function buildHubs(): Promise<SitemapEntry[]> {
   return out;
 }
 
-async function buildAllIndex(): Promise<SitemapEntry[]> {
-  const out: SitemapEntry[] = [];
-  const lastModified = laterOf(newestPluginPush, TEMPLATE_REVISION);
-  const pageCount = allIndexPageCount();
-  // 全量索引本身没什么排名价值，收录是为了让爬虫沿着它走到长尾详情页
-  for (let p = 1; p <= pageCount; p++) {
-    out.push(
-      ...forAllLocales(`/plugins/all/${p}`, {
-        priority: 0.4,
-        changeFrequency: "weekly",
-        lastModified,
-      }),
-    );
-  }
-  return out;
-}
-
 async function buildDocs(): Promise<SitemapEntry[]> {
   const out: SitemapEntry[] = [];
   // 用构建期快照而不是查库：CF 构建机拿不到 Worker 的运行时 secret
@@ -328,7 +325,6 @@ export async function buildShard(id: string): Promise<SitemapEntry[] | null> {
   if (id === "pages") return buildPages();
   if (id === "hubs") return buildHubs();
   if (id === "docs") return buildDocs();
-  if (id === "all-index") return buildAllIndex();
   if (id === "threads") return buildThreads();
 
   const m = /^plugins-(\d+)$/.exec(id);

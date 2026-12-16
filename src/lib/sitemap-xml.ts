@@ -5,6 +5,7 @@
  */
 import { threadPageFromBackend } from "@/lib/backend";
 import { threadLocale, threadPath } from "@/lib/forum";
+import { isIndexableThread } from "@/lib/forum-seo";
 import { localeUrl, SITE_URL } from "@/lib/site";
 
 export interface SitemapEntry {
@@ -28,7 +29,7 @@ export async function buildThreads(): Promise<SitemapEntry[]> {
   const threads = await threadPageFromBackend({ perPage: THREAD_LIMIT });
   const out: SitemapEntry[] = [];
   for (const thread of threads?.items ?? []) {
-    if (thread.plugin_full_name) continue;
+    if (!isIndexableThread(thread)) continue;
     out.push({
       url: localeUrl(threadLocale(thread.locale), threadPath(thread.slug)),
       lastModified: thread.last_post_at || thread.created_at,
@@ -89,16 +90,28 @@ export function shardUrl(id: string): string {
   return `${SITE_URL}/sitemap/${id}.xml`;
 }
 
-/** 渲染 sitemap 索引；分片清单由调用方给（老站现算，新站读构建期清单） */
-export function renderSitemapIndexFor(ids: string[], lastModified: string): string {
+export interface SitemapIndexItem {
+  id: string;
+  lastmod?: string;
+}
+
+/** 渲染 sitemap 索引；每个分片使用各自真实的 lastmod（避免全站一起刷当前时间导致 Google 忽略 lastmod） */
+export function renderSitemapIndexFor(
+  items: (string | SitemapIndexItem)[],
+  fallbackLastModified?: string,
+): string {
   const parts: string[] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ];
-  for (const id of ids) {
+  for (const item of items) {
+    const id = typeof item === "string" ? item : item.id;
+    const lastmod = typeof item === "string" ? fallbackLastModified : item.lastmod;
     parts.push("<sitemap>");
     parts.push(`<loc>${xmlEscape(shardUrl(id))}</loc>`);
-    parts.push(`<lastmod>${xmlEscape(lastModified)}</lastmod>`);
+    if (lastmod) {
+      parts.push(`<lastmod>${xmlEscape(lastmod)}</lastmod>`);
+    }
     parts.push("</sitemap>");
   }
   parts.push("</sitemapindex>");

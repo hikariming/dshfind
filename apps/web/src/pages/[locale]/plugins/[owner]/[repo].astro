@@ -96,17 +96,38 @@ const crumbs = [
   { name: plugin.name, path: `/plugins/${plugin.fullName}` },
 ];
 
-// 结构化数据：把插件页标记成开源仓库
+// 结构化数据：把插件页标记成开源软件仓库，补齐互动统计与站点归属（提升搜索引擎与 AI 实体识别）
+const interactionStatistics = [
+  {
+    "@type": "InteractionCounter",
+    interactionType: "https://schema.org/LikeAction",
+    userInteractionCount: plugin.stars,
+  },
+  ...(downloads
+    ? [
+        {
+          "@type": "InteractionCounter",
+          interactionType: "https://schema.org/DownloadAction",
+          userInteractionCount: downloads.total,
+        },
+      ]
+    : []),
+];
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   name: plugin.name,
   description: description || undefined,
+  url: `${SITE_URL}/${locale}/plugins/${plugin.fullName}`,
   codeRepository: plugin.url,
   programmingLanguage: plugin.language || undefined,
+  version: plugin.installVersion || undefined,
+  applicationCategory: plugin.category ? `DeepSeek Harness ${plugin.category} plugin` : "DeepSeek Harness plugin",
   keywords: ["DeepSeek Harness plugin", "dsh-plugin", ...plugin.tags].join(", "),
   author: { "@type": "Person", name: plugin.owner, url: `https://github.com/${plugin.owner}` },
   dateModified: plugin.pushedAt || undefined,
+  interactionStatistic: interactionStatistics,
+  isPartOf: { "@type": "WebSite", name: "dshfind", url: SITE_URL },
 };
 
 // 把风险说明里的裸 URL 变成可点链接（如指向被假冒的官方仓库）
@@ -143,6 +164,7 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
   description={metaDescription}
   noindex={plugin.isRisky ? "noindex" : indexable ? false : "noindex, follow"}
   ogImage={plugin.isRisky ? undefined : { url: pluginOgImage(plugin.fullName, plugin.pushedAt), alt: title }}
+  markdownAlternate={`${SITE_URL}/md/plugins/${plugin.fullName}.md`}
   jsonLd={[jsonLd, breadcrumbJsonLd(locale, crumbs)]}
 >
   <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">

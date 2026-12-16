@@ -28,6 +28,8 @@ export interface Props {
    * 四个语言前缀下是同一篇正文，canonical 一律指回写作语言那一份（与老站一致）
    */
   canonical?: string;
+  /** 面向 AI 检索与 Agent 的纯净 Markdown 镜像 URL（绝对 URL） */
+  markdownAlternate?: string;
 }
 
 const {
@@ -41,6 +43,7 @@ const {
   jsonLd = [],
   bare = false,
   canonical,
+  markdownAlternate,
 } = Astro.props;
 const robots = noindex === true ? "noindex, follow" : noindex || null;
 const t = translator(locale);
@@ -60,6 +63,8 @@ const alternates = languageAlternates(path);
 {robots && <meta name="robots" content={robots} />}
 {!bare && <link rel="canonical" href={canonical ?? localeUrl(locale, path)} />}
 {!bare && !canonical && Object.entries(alternates).map(([lang, href]) => <link rel="alternate" hreflang={lang} href={href} />)}
+{!bare && markdownAlternate && <link rel="alternate" type="text/markdown" href={markdownAlternate} />}
+<link rel="llms-txt" href="https://dshfind.com/llms.txt" />
 <meta property="og:title" content={title ?? siteTitle} />
 <meta property="og:description" content={desc} />
 <meta property="og:type" content={ogType} />

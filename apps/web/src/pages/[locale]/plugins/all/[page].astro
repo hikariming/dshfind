@@ -39,6 +39,7 @@ const href = (p: number) => `/${locale}/plugins/all/${p}`;
   path={`/plugins/all/${data.page}`}
   title={t("Meta.hubAllTitle", { page: data.page, pageCount: data.pageCount })}
   description={t("Meta.hubAllDescription", { total: data.total, page: data.page, pageCount: data.pageCount })}
+  noindex="noindex, follow"
   jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, data.plugins)]}
 >
   <HubShell

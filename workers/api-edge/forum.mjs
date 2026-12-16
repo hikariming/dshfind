@@ -42,6 +42,9 @@ const DISCUSSION_COMMENT_LIMIT = 200;
 const MAX_REQUEST_BODY_BYTES = 128 << 10;
 const MAX_THREAD_BODY_BYTES = 64 << 10;
 const MAX_THREAD_BODY_LINKS = 20;
+const MAX_THREAD_EXTERNAL_LINKS = 5;
+const MAX_THREADS_PER_HOUR_DB = 2;
+const MAX_THREADS_PER_DAY_DB = 3;
 const MAX_THREAD_TITLE_RUNES = 200;
 const THREAD_POST_LIMIT = 500;
 const THREADS_PER_PAGE_MAX = 50;
@@ -49,6 +52,46 @@ const THREADS_PER_PAGE_DEF = 20;
 const THREAD_EXCERPT_CHARS = 300;
 const THREAD_SLUG_MAX_CHARS = 48;
 const FORUM_WRITE_COST = 60;
+
+const DEFAULT_BANNED_USERS = new Set(["testxu-2016"]);
+const TRUSTED_LINK_HOSTS = new Set([
+  "dshfind.com",
+  "www.dshfind.com",
+  "api.dshfind.com",
+  "github.com",
+  "gist.github.com",
+  "raw.githubusercontent.com",
+  "npmjs.com",
+  "www.npmjs.com",
+  "deepseek.com",
+  "www.deepseek.com",
+  "api-docs.deepseek.com",
+]);
+
+function isBannedUser(env, login) {
+  const lower = (login ?? "").toLowerCase();
+  if (DEFAULT_BANNED_USERS.has(lower)) return true;
+  const extra = (env.FORUM_BANNED_USERS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return extra.includes(lower);
+}
+
+function countExternalCommercialLinks(body) {
+  const matches = body.match(/https?:\/\/[^\s)>"'\]}]+/gi);
+  if (!matches) return 0;
+  let count = 0;
+  for (const raw of matches) {
+    try {
+      const host = new URL(raw).hostname.toLowerCase();
+      if (!TRUSTED_LINK_HOSTS.has(host)) count++;
+    } catch {
+      count++;
+    }
+  }
+  return count;
+}
 
 const POSTABLE_BOARDS = ["general", "help", "dev", "announce"];
 const BOARD_PLUGIN = "plugin";
@@ -420,6 +463,9 @@ async function sessionWriteGate(request, env, profile) {
   if (!user) {
     return { response: jsonError(401, "unauthorized", "sign in with GitHub first", headers) };
   }
+  if (isBannedUser(env, user.login)) {
+    return { response: jsonError(403, "forbidden", "account is restricted from posting", headers) };
+  }
   const rc = rateConfig(env);
   const ipKey = await hashedIPKey(request);
   const gate = await rateAllow(env, [
@@ -662,6 +708,33 @@ export async function handleCreateThread(request, env) {
   }
   if (countLinks(body) > MAX_THREAD_BODY_LINKS) {
     return jsonError(400, "bad_request", "too many links in one post", headers);
+  }
+  const admin = isForumAdmin(env, author.login);
+  if (!admin && countExternalCommercialLinks(`${title}\n${body}`) > MAX_THREAD_EXTERNAL_LINKS) {
+    return jsonError(400, "bad_request", "too many external links in one post", headers);
+  }
+  if (!admin) {
+    try {
+      const hourAgo = new Date(Date.now() - 3600_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+      const dayAgo = new Date(Date.now() - 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+      const quota = await env.DB.prepare(
+        `SELECT
+           SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS hour_cnt,
+           COUNT(*) AS day_cnt
+         FROM forum_threads
+         WHERE author_login = ? AND plugin_full_name IS NULL AND created_at >= ?`,
+      )
+        .bind(hourAgo, author.login, dayAgo)
+        .first();
+      if (Number(quota?.hour_cnt ?? 0) >= MAX_THREADS_PER_HOUR_DB) {
+        return jsonError(429, "rate_limited", "hourly thread limit reached; try again later", headers, 1800);
+      }
+      if (Number(quota?.day_cnt ?? 0) >= MAX_THREADS_PER_DAY_DB) {
+        return jsonError(429, "rate_limited", "daily thread limit reached; try again tomorrow", headers, 3600);
+      }
+    } catch {
+      /* D1 频控查询失败不阻断正常发帖，继续依赖令牌桶 */
+    }
   }
   const customSlug = normalizeSlug(payload.slug);
   if (goTrimSpace(payload.slug) !== "" && customSlug === "") {

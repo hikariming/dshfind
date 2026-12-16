@@ -6,7 +6,8 @@ import { localeRedirectTarget, needsLocalePrefix, negotiateLocale } from './loca
 test('pages without a locale prefix need one; prefixed pages, APIs and files do not', () => {
   for (const p of ['/', '/plugins', '/learn/cordis', '/fr/learn', '/zhx']) assert.equal(needsLocalePrefix(p), true, p);
   for (const p of ['/zh', '/en/plugins', '/ko/learn/cordis', '/api/badge/a/b', '/api/auth/me', '/_astro/x.js',
-    '/sitemap.xml', '/sitemap/plugins-1.xml', '/robots.txt', '/favicon.ico', '/icon.png', '/sidecar/docs.json']) {
+    '/sitemap.xml', '/sitemap/plugins-1.xml', '/robots.txt', '/llms.txt', '/llms-full.txt',
+    '/md/plugins/a/b.md', '/md/docs/en/subsystems/compaction.md', '/favicon.ico', '/icon.png', '/sidecar/docs.json']) {
     assert.equal(needsLocalePrefix(p), false, p);
   }
 });

@@ -9,8 +9,8 @@ export const LOCALES = ['zh', 'en', 'ja', 'ko'];
 export const DEFAULT_LOCALE = 'zh';
 
 const PREFIXED = /^\/(?:zh|en|ja|ko)(?:\/|$)/;
-// 与老站 middleware 的 matcher 排除项对齐，外加新站自己的 /_astro 与构建期旁车
-const EXCLUDED = /^\/(?:api|_astro|_next|sidecar|sitemap)(?:\/|$)|^\/(?:robots\.txt|sitemap\.xml|favicon\.ico)$|\.[a-z0-9]+$/i;
+// 与老站 middleware 的 matcher 排除项对齐，外加新站自己的 /_astro、/md 与构建期旁车
+const EXCLUDED = /^\/(?:api|_astro|_next|sidecar|sitemap|md)(?:\/|$)|^\/(?:robots\.txt|sitemap\.xml|llms(?:-full)?\.txt|favicon\.ico)$|\.[a-z0-9]+$/i;
 
 /** 这个路径要不要补语言前缀 */
 export function needsLocalePrefix(pathname) {

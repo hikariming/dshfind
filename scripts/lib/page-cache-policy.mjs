@@ -13,21 +13,25 @@ const VARY_FIELDS = [
 ];
 
 export function cacheTtl(pathname, phase = 'all') {
-  if (phase === 'canary') return CANARY_PATHS.has(pathname) ? 3600 : 0;
+  if (phase === 'canary') return CANARY_PATHS.has(pathname) ? 43200 : 0;
   if (phase !== 'all') return 0;
   if (pathname === '/api/plugins-data') return 1800;
-  if (pathname === '/sitemap.xml' || /^\/sitemap\/[^/]+$/.test(pathname)) return 3600;
+  if (pathname === '/sitemap.xml' || pathname === '/sitemap/threads.xml') return 3600;
+  if (/^\/sitemap\/[^/]+$/.test(pathname)) return 43200;
+  if (pathname === '/llms.txt' || pathname === '/llms-full.txt') return 43200;
+  if (/^\/md\/plugins\/[^/]+\/[^/]+\.md$/.test(pathname)) return 43200;
+  if (/^\/md\/docs\/(?:zh|en|ja|ko)\/[^/]+(?:\/[^/]+)*\.md$/.test(pathname)) return 43200;
 
   const locale = pathname.match(/^\/(?:zh|en|ja|ko)(\/.*)?$/);
   if (!locale) return 0;
   const path = locale[1] || '';
   if (path === '/bbs' || /^\/bbs\/t\/[^/]+$/.test(path)) return 60;
-  if (path === '' || path === '/plugins' || path === '/plugins/browse') return 3600;
-  if (/^\/(?:docs|learn)(?:\/[^/]+)*$/.test(path)) return 3600;
-  if (/^\/plugins\/all\/[1-9]\d*$/.test(path)) return 3600;
-  if (/^\/plugins\/(?:c|t|lang)\/[^/]+$/.test(path)) return 3600;
+  if (path === '' || path === '/plugins' || path === '/plugins/browse') return 43200;
+  if (/^\/(?:docs|learn)(?:\/[^/]+)*$/.test(path)) return 43200;
+  if (/^\/plugins\/all\/[1-9]\d*$/.test(path)) return 43200;
+  if (/^\/plugins\/(?:c|t|lang)\/[^/]+$/.test(path)) return 43200;
   // Reserved route prefixes must not fall through as owner/repo pairs.
-  if (/^\/plugins\/(?!all\/|c\/|t\/|lang\/)[^/]+\/[^/]+$/.test(path)) return 3600;
+  if (/^\/plugins\/(?!all\/|c\/|t\/|lang\/)[^/]+\/[^/]+$/.test(path)) return 43200;
   return 0;
 }
 
@@ -47,6 +51,9 @@ function appropriateContentType(pathname, headers) {
   if (isReadmeImage(pathname)) return type.startsWith('image/');
   if (pathname === '/sitemap.xml' || pathname.startsWith('/sitemap/')) {
     return type === 'application/xml' || type === 'text/xml';
+  }
+  if (pathname === '/llms.txt' || pathname === '/llms-full.txt' || pathname.startsWith('/md/')) {
+    return type === 'text/plain' || type === 'text/markdown';
   }
   return type === 'text/html' || type === 'text/x-component';
 }
@@ -92,7 +99,8 @@ export function applyPageCachePolicy(request, response, env = {}) {
       if (!existing.has(field.toLowerCase())) vary.push(field);
     }
     headers.set('vary', vary.join(', '));
-    headers.set('cache-control', preservePublicApi ? upstreamControl : `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=60`);
+    const swr = ttl >= 43200 ? 86400 : 60;
+    headers.set('cache-control', preservePublicApi ? upstreamControl : `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}`);
     const publicTtl = preservePublicApi
       ? upstreamControl.match(/(?:^|,)\s*s-maxage=(\d+)(?:\s*,|\s*$)/i)?.[1] ?? 'api'
       : ttl;

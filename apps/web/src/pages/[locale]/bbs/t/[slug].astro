@@ -8,6 +8,7 @@
 import { threadFromBackend } from "@/lib/backend";
 import { isLocale, type Locale } from "@/i18n/config";
 import { plainExcerpt, threadLocale, threadPath } from "@/lib/forum";
+import { isIndexableThread } from "@/lib/forum-seo";
 import { localeUrl } from "@/lib/site";
 import MarkdownBody from "~/components/MarkdownBody";
 import { ThreadConversationIsland } from "~/components/forum/islands";
@@ -27,10 +28,11 @@ const t = translator(locale);
 const board = thread.plugin_full_name ? "plugin" : thread.board;
 const url = localeUrl(threadLocale(thread.locale), threadPath(slug));
 const description = plainExcerpt(thread.body_md) || thread.title;
-// 广告只挂有实质正文的独立帖；插件讨论帖与几句话的短帖算低价值页面（AdSense 政策）
-const ads = !thread.plugin_full_name && (thread.body_md?.trim().length ?? 0) >= 200;
+const indexable = isIndexableThread(thread);
+// 广告只挂有实质正文且可索引的独立帖；插件讨论帖、疑似垃圾帖与短帖不挂广告（AdSense 政策）
+const ads = indexable && (thread.body_md?.trim().length ?? 0) >= 200;
 // DiscussionForumPosting：让搜索引擎认出这是有作者、有时间、有回复的论坛文章
-const jsonLd = thread.plugin_full_name
+const jsonLd = !indexable
   ? []
   : [
       {
@@ -60,7 +62,7 @@ const jsonLd = thread.plugin_full_name
   description={description}
   ogType="article"
   canonical={url}
-  noindex={thread.plugin_full_name ? "noindex" : false}
+  noindex={indexable ? false : "noindex"}
   ads={ads}
   jsonLd={jsonLd}
 >

@@ -1,4 +1,6 @@
 import { PLUGIN_CATEGORIES } from "./categories";
+import { getPluginEditorial } from "./plugin-i18n";
+import { isIndexablePlugin } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
 import type { RealPlugin } from "./types";
 
@@ -25,8 +27,10 @@ import type { RealPlugin } from "./types";
  */
 export const RESERVED_PLUGIN_SEGMENTS = ["c", "t", "lang", "all", "browse"] as const;
 
-/** 标签开 hub 页的最低插件数。低于此数的页面太薄，不值得单开一个可索引 URL。 */
+/** 标签开 hub 页的最低插件总数。低于此数的页面太薄，不值得单开一个可索引 URL。 */
 export const MIN_TAG_PLUGINS = 10;
+/** 标签开 hub 页的最低可索引插件数（stars≥10 / downloads≥100 / 精选等），避免 0-star 凑数垃圾标签稀释抓取预算。 */
+export const MIN_TAG_INDEXABLE_PLUGINS = 5;
 /** 语言开 hub 页的最低插件数。 */
 export const MIN_LANGUAGE_PLUGINS = 3;
 /** 单个 hub 页最多列出的插件数；超出部分由 /plugins/all 全量索引兜底。 */
@@ -176,8 +180,29 @@ function index(): HubIndex {
   const toRanks = (m: Map<string, RealPlugin[]>) =>
     new Map([...m].map(([key, list]) => [key, list.map((p) => rank.get(p)!)]));
 
+  const isQualityPlugin = (p: RealPlugin) =>
+    isIndexablePlugin({
+      fullName: p.fullName,
+      isRisky: p.isRisky,
+      isFeatured: p.isFeatured,
+      isOfficial: p.isOfficial,
+      stars: p.stars,
+      hasIntro: Object.values(getPluginEditorial(p.fullName)?.intro ?? {}).some(Boolean),
+      downloads: p.downloads?.total ?? 0,
+    });
+
   const tags: HubFacet[] = [...byTag.entries()]
-    .filter(([, list]) => list.length >= MIN_TAG_PLUGINS)
+    .filter(([, list]) => {
+      if (list.length < MIN_TAG_PLUGINS) return false;
+      let quality = 0;
+      for (const p of list) {
+        if (isQualityPlugin(p)) {
+          quality++;
+          if (quality >= MIN_TAG_INDEXABLE_PLUGINS) return true;
+        }
+      }
+      return false;
+    })
     .map(([slug, list]) => ({
       slug,
       name: tagNames.get(slug) ?? slug,

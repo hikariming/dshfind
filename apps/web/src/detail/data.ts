@@ -157,14 +157,23 @@ export async function notFoundResponse(base: URL, locale?: string): Promise<Resp
   });
 }
 
-/** 旁车分片按 isolate 缓存：同一实例后续请求不再重复读取与解析 */
+/** 旁车分片按 isolate 做有界 LRU 缓存（上限 8 片）：防止随机爬虫把 64 片全拉进内存打爆 Worker 128MB 限制 */
+const MAX_CACHED_SHARDS = 8;
 const shardCache = new Map<number, Promise<SidecarShard>>();
 
 /** 读本插件的构建期旁车数据（相关插件 / 相关文档 / 站内标签）；缺失返回空条目，不影响主体渲染。 */
 export async function getSidecar(fullName: string, base: URL): Promise<SidecarEntry> {
   const n = shardOf(fullName);
   let p = shardCache.get(n);
-  if (!p) {
+  if (p) {
+    // 刷新 LRU 位置
+    shardCache.delete(n);
+    shardCache.set(n, p);
+  } else {
+    if (shardCache.size >= MAX_CACHED_SHARDS) {
+      const oldest = shardCache.keys().next().value;
+      if (oldest !== undefined) shardCache.delete(oldest);
+    }
     p = cf.ASSETS.fetch(new URL(shardPath(n), base))
       .then((res) => (res.ok ? (res.json() as Promise<SidecarShard>) : {}))
       .catch(() => ({}));

@@ -4,3 +4,11 @@
 # 预渲染端点生成的是无扩展名文件，静态资源服务猜不出类型
 /api/plugins-data
   Content-Type: application/json
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=43200
+
+/llms-full.txt
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=3600, s-maxage=43200
