@@ -6,6 +6,7 @@
 import type { Locale } from "@/i18n/config";
 import type { PluginCategory } from "./categories";
 import { formatDownloads } from "./downloads";
+import { isPolicyExcluded } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
 import type { FaqItem } from "./structured-data";
 import type { RealPlugin } from "./types";
@@ -930,7 +931,7 @@ export interface BestCollectionResult {
   plugins: RealPlugin[];
 }
 
-const cleanPlugins = realPlugins.filter((p) => !p.isRisky);
+const cleanPlugins = realPlugins.filter((p) => !p.isRisky && !isPolicyExcluded(p.fullName));
 
 function sortPlugins(list: RealPlugin[], sortBy: BestCollectionSpec["sortBy"]): RealPlugin[] {
   const arr = [...list];

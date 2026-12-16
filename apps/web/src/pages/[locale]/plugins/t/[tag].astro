@@ -1,14 +1,21 @@
 ---
 /**
- * 标签聚合页：老站按需渲染（revalidate=0），这里全部预渲染（插件数 ≥ MIN_TAG_PLUGINS 的标签 × 4 语言），
- * 请求直接由静态资源返回，不再占 Worker CPU。
+ * 标签聚合页：全部高质量标签（≥10 总插件且 ≥5 可索引插件）× 4 语言全量预渲染，
+ * 含首屏精选导语、Top 5 对比矩阵表与动态 FAQPage 结构化数据，产物进 CF Assets 零 Worker CPU。
  */
 import type { GetStaticPaths } from "astro";
 
+import { BEST_COLLECTIONS } from "@/lib/best-collections";
+import { formatDownloads } from "@/lib/downloads";
 import { HUB_LIST_LIMIT, listTags, tagHub } from "@/lib/plugin-hubs";
-import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/structured-data";
+import { localizePluginDescription } from "@/lib/plugin-i18n";
+import { realPlugins } from "@/lib/plugins-real";
+import { breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd, type FaqItem } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
 import FacetNav from "~/components/FacetNav.astro";
-import HubShell from "~/components/HubShell.astro";
+import FaqSection from "~/components/FaqSection.astro";
+import PluginCardList from "~/components/PluginCardList.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
 import Base from "~/layouts/Base.astro";
 import { locales, translator, type Locale } from "~/i18n";
 
@@ -28,12 +35,152 @@ const crumbs = [
   { name: t("Plugins.title"), path: "/plugins" },
   { name: `#${hub.name}`, path: `/plugins/t/${tag}` },
 ];
+
 // 当前标签不在前 NAV_TAGS 时补进导航，否则用户在本页看不到自己所处的位置
 const navTags = listTags().slice(0, NAV_TAGS);
 if (!navTags.some((x) => x.slug === tag)) {
   const self = listTags().find((x) => x.slug === tag);
   if (self) navTags.unshift(self);
 }
+
+const byFullName = new Map(realPlugins.map((p) => [p.fullName, p]));
+const top5Full = hub.plugins
+  .slice(0, 5)
+  .map((p) => byFullName.get(p.fullName))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+const langCounts = new Map<string, number>();
+for (const p of hub.plugins) {
+  if (p.language) langCounts.set(p.language, (langCounts.get(p.language) ?? 0) + 1);
+}
+const topLangs = [...langCounts.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 3)
+  .map(([l]) => l);
+
+const matchingBest = BEST_COLLECTIONS.find(
+  (spec) => spec.slug === tag || spec.relatedTags.includes(tag) || spec.relatedTags.includes(hub.name.toLowerCase()),
+);
+
+const top3Text = top5Full.slice(0, 3).map((p) => `${p.name} (${p.stars.toLocaleString("en-US")}★)`).join(", ");
+const dlLeader = [...top5Full]
+  .filter((p) => (p.downloads?.total ?? 0) > 0)
+  .sort((a, b) => (b.downloads?.total ?? 0) - (a.downloads?.total ?? 0))[0];
+
+const faqsByLocale: Record<Locale, FaqItem[]> = {
+  zh: [
+    {
+      question: `带 #${hub.name} 标签最受欢迎的 DeepSeek Harness 插件有哪些？`,
+      answer: `dshfind 当前共收录 ${hub.total.toLocaleString("en-US")} 款带有 #${hub.name} 标签的 DSH 插件，排名前三为 ${top3Text || "榜单前排插件"}${dlLeader ? `；下载量领先的是 ${dlLeader.name}（${formatDownloads(dlLeader.downloads!.total)}）` : ""}。`,
+    },
+    {
+      question: `#${hub.name} 标签下的 DSH 插件主要使用什么语言开发？`,
+      answer: `该主题下的插件主要采用 ${topLangs.length ? topLangs.join("、") : "TypeScript / JavaScript"} 开发，数据每日从 GitHub \`dsh-plugin\` 主题自动同步，点进详情页即可复制安装命令。`,
+    },
+  ],
+  en: [
+    {
+      question: `What are the most popular DeepSeek Harness plugins tagged #${hub.name}?`,
+      answer: `dshfind currently indexes ${hub.total.toLocaleString("en-US")} DSH plugins tagged #${hub.name}. Top repositories include ${top3Text || "the leaders listed above"}${dlLeader ? `, with ${dlLeader.name} leading tracked downloads (${formatDownloads(dlLeader.downloads!.total)})` : ""}.`,
+    },
+    {
+      question: `Which languages are most common for #${hub.name} DSH plugins?`,
+      answer: `Most plugins in this tag are built with ${topLangs.length ? topLangs.join(", ") : "TypeScript and JavaScript"}, synced daily from GitHub with verified install commands and quality scores.`,
+    },
+  ],
+  ja: [
+    {
+      question: `#${hub.name} タグで人気の DeepSeek Harness プラグインは？`,
+      answer: `現在 ${hub.total.toLocaleString("en-US")} 件の #${hub.name} 関連プラグインを収録しており、上位は ${top3Text || "上位一覧"} です${dlLeader ? `（ダウンロード首位：${dlLeader.name}）` : ""}。`,
+    },
+    {
+      question: `#${hub.name} 関連プラグインの主な開発言語は？`,
+      answer: `主に ${topLangs.length ? topLangs.join("・") : "TypeScript / JavaScript"} で開発されており、GitHub から毎日自動同期しています。`,
+    },
+  ],
+  ko: [
+    {
+      question: `#${hub.name} 태그에서 가장 인기 있는 DeepSeek Harness 플러그인은?`,
+      answer: `현재 #${hub.name} 태그로 ${hub.total.toLocaleString("en-US")}개의 DSH 플러그인이 등록되어 있으며 상위 프로젝트는 ${top3Text || "상위 목록"}입니다${dlLeader ? ` (다운로드 선두: ${dlLeader.name})` : ""}.`,
+    },
+    {
+      question: `#${hub.name} 플러그인은 주로 어떤 언어로 작성되나요?`,
+      answer: `주로 ${topLangs.length ? topLangs.join(", ") : "TypeScript / JavaScript"} 기반으로 개발되며 GitHub에서 매일 자동 동기화됩니다.`,
+    },
+  ],
+};
+const faqs = faqsByLocale[locale];
+
+const UI: Record<
+  Locale,
+  {
+    summaryText: string;
+    tableTitle: string;
+    colPlugin: string;
+    colStars: string;
+    colDownloads: string;
+    colScore: string;
+    colLang: string;
+    colDesc: string;
+    faqTitle: string;
+    bestCta: string;
+  }
+> = {
+  zh: {
+    summaryText: `聚合全网 ${hub.total.toLocaleString("en-US")} 款带有 #${hub.name} 标签的 DeepSeek Harness 插件${topLangs.length ? `（主流语言：${topLangs.join(" / ")}）` : ""}，按精选推荐、GitHub Star 与质量评分实时排序。`,
+    tableTitle: `#${hub.name} 热门 Top 5 快速对比`,
+    colPlugin: "插件",
+    colStars: "Star / 周增",
+    colDownloads: "下载量",
+    colScore: "评分",
+    colLang: "语言",
+    colDesc: "简介",
+    faqTitle: "常见问题（FAQ）",
+    bestCta: "查看深度专题推荐榜 →",
+  },
+  en: {
+    summaryText: `Explore ${hub.total.toLocaleString("en-US")} DeepSeek Harness plugins tagged #${hub.name}${topLangs.length ? ` (top languages: ${topLangs.join(", ")})` : ""}, ranked daily by stars, downloads, and dshfind quality score.`,
+    tableTitle: `Top 5 #${hub.name} Plugins at a Glance`,
+    colPlugin: "Plugin",
+    colStars: "Stars / 7d",
+    colDownloads: "Downloads",
+    colScore: "Score",
+    colLang: "Lang",
+    colDesc: "Summary",
+    faqTitle: "Frequently Asked Questions",
+    bestCta: "Open curated Best Guide →",
+  },
+  ja: {
+    summaryText: `#${hub.name} タグ付きの DeepSeek Harness プラグイン全 ${hub.total.toLocaleString("en-US")} 件${topLangs.length ? `（主な言語：${topLangs.join(" / ")}）` : ""}をスター数と品質スコア順で掲載。`,
+    tableTitle: `#${hub.name} 人気 Top 5 比較`,
+    colPlugin: "プラグイン",
+    colStars: "Star / 週間",
+    colDownloads: "DL 数",
+    colScore: "スコア",
+    colLang: "言語",
+    colDesc: "概要",
+    faqTitle: "よくある質問（FAQ）",
+    bestCta: "厳選おすすめ特集を見る →",
+  },
+  ko: {
+    summaryText: `#${hub.name} 태그가 붙은 DeepSeek Harness 플러그인 총 ${hub.total.toLocaleString("en-US")}개${topLangs.length ? ` (주요 언어: ${topLangs.join(", ")})` : ""}를 스타 및 품질 점수순으로 매일 동기화합니다.`,
+    tableTitle: `#${hub.name} 인기 Top 5 한눈에 비교`,
+    colPlugin: "플러그인",
+    colStars: "Star / 주간",
+    colDownloads: "다운로드",
+    colScore: "점수",
+    colLang: "언어",
+    colDesc: "요약",
+    faqTitle: "자주 묻는 질문 (FAQ)",
+    bestCta: "추천 큐레이션 가이드 보기 →",
+  },
+};
+const ui = UI[locale];
+const cards = hub.plugins.map((p) => ({ ...p, description: localizePluginDescription(p.fullName, locale, p.description) }));
+const countLine =
+  hub.total > HUB_LIST_LIMIT
+    ? t("Plugins.hub.showingTop", { shown: hub.plugins.length, total: hub.total })
+    : t("Plugins.hub.showingAll", { total: hub.total });
 ---
 
 <Base
@@ -41,17 +188,76 @@ if (!navTags.some((x) => x.slug === tag)) {
   path={`/plugins/t/${tag}`}
   title={t("Meta.hubTagTitle", { name: hub.name, count: hub.total })}
   description={t("Meta.hubTagDescription", { name: hub.name, count: hub.total })}
-  jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, hub.plugins)]}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, hub.plugins), faqPageJsonLd(faqs)]}
 >
-  <HubShell
-    locale={locale}
-    crumbs={crumbs}
-    heading={heading}
-    countLine={hub.total > HUB_LIST_LIMIT
-      ? t("Plugins.hub.showingTop", { shown: hub.plugins.length, total: hub.total })
-      : t("Plugins.hub.showingAll", { total: hub.total })}
-    plugins={hub.plugins}
-  >
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold sm:text-3xl">{heading}</h1>
+    <p class="mt-1.5 text-sm text-muted-foreground tabular-nums">{countLine}</p>
+
+    <section class="mt-5 rounded-xl border border-border/60 bg-card p-4">
+      <p class="text-sm leading-relaxed text-muted-foreground">{ui.summaryText}</p>
+      {
+        matchingBest && (
+          <p class="mt-2 text-xs font-medium">
+            <a href={`/${locale}/best/${matchingBest.slug}`} class="text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">
+              {matchingBest.copy[locale].shortTitle} · {ui.bestCta}
+            </a>
+          </p>
+        )
+      }
+    </section>
+
+    {
+      top5Full.length > 0 && (
+        <section class="mt-6">
+          <h2 class="text-base font-semibold tracking-tight">{ui.tableTitle}</h2>
+          <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+                  <th class="px-3.5 py-2.5 font-medium">{ui.colPlugin}</th>
+                  <th class="px-3 py-2.5 text-right font-medium">{ui.colStars}</th>
+                  <th class="px-3 py-2.5 text-right font-medium">{ui.colDownloads}</th>
+                  <th class="px-3 py-2.5 text-center font-medium">{ui.colScore}</th>
+                  <th class="px-3 py-2.5 font-medium">{ui.colLang}</th>
+                  <th class="px-3.5 py-2.5 font-medium">{ui.colDesc}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/60">
+                {top5Full.map((p) => {
+                  const desc = localizePluginDescription(p.fullName, locale, p.description);
+                  return (
+                    <tr class="hover:bg-muted/20">
+                      <td class="px-3.5 py-2.5 font-mono text-xs font-semibold whitespace-nowrap">
+                        <a href={`/${locale}/plugins/${p.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">
+                          {p.name}
+                        </a>
+                      </td>
+                      <td class="px-3 py-2.5 text-right text-xs whitespace-nowrap tabular-nums">
+                        {p.stars.toLocaleString("en-US")}
+                        {p.starGrowth > 0 && <span class="ml-1 text-emerald-600 dark:text-emerald-400">+{p.starGrowth}</span>}
+                      </td>
+                      <td class="px-3 py-2.5 text-right text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                        {p.downloads?.total ? formatDownloads(p.downloads.total) : "-"}
+                      </td>
+                      <td class="px-3 py-2.5 text-center"><ScoreBadge score={p.score} locale={locale} /></td>
+                      <td class="px-3 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{p.language || "-"}</td>
+                      <td class="max-w-xs px-3.5 py-2.5 text-xs text-muted-foreground">
+                        <span class="line-clamp-2">{desc || "-"}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )
+    }
+
+    <PluginCardList plugins={cards} locale={locale} />
+
     {
       hub.total > HUB_LIST_LIMIT && (
         <p class="mt-6 text-sm">
@@ -61,6 +267,9 @@ if (!navTags.some((x) => x.slug === tag)) {
         </p>
       )
     }
+
+    <FaqSection heading={ui.faqTitle} items={faqs} />
+
     <FacetNav locale={locale} title={t("Plugins.hub.browseTags")} base="/plugins/t" facets={navTags} activeSlug={tag} prefix="#" />
-  </HubShell>
+  </div>
 </Base>

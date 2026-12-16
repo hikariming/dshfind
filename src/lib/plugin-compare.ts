@@ -6,6 +6,7 @@
 import type { Locale } from "@/i18n/config";
 import { PLUGIN_CATEGORIES, type PluginCategory } from "./categories";
 import { formatDownloads } from "./downloads";
+import { isPolicyExcluded } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
 import type { FaqItem } from "./structured-data";
 import type { RealPlugin } from "./types";
@@ -42,6 +43,7 @@ function buildPairs(): ComparePair[] {
         (p) =>
           p.category === cat &&
           !p.isRisky &&
+          !isPolicyExcluded(p.fullName) &&
           !p.archived &&
           (p.isFeatured || p.isOfficial || p.stars >= MIN_STARS_FOR_COMPARE),
       )
@@ -102,6 +104,7 @@ export function alternativePluginsFor(pair: ComparePair, limit = 6): RealPlugin[
       (p) =>
         p.category === pair.category &&
         !p.isRisky &&
+        !isPolicyExcluded(p.fullName) &&
         !p.archived &&
         p.fullName !== pair.a.fullName &&
         p.fullName !== pair.b.fullName,

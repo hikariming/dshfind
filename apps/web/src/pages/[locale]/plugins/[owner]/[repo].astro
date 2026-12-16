@@ -133,10 +133,10 @@ const jsonLd = {
 // 把风险说明里的裸 URL 变成可点链接（如指向被假冒的官方仓库）
 const riskParts = (plugin.riskNote ?? "").split(/(https?:\/\/[^\s，。）)]+)/g);
 
-// 炫耀卡：图片与链接都指向正式域名（作者会贴进 GitHub README）；英文是默认语言，省掉 ?lang=
+// 炫耀卡：图片与链接都指向正式域名（作者会贴进 GitHub README）；直接指向纯净 canonical URL，集中外链权重
 type Variant = "badge" | "downloads" | "card";
 const LABEL_KEY = { badge: "shareBadgeLabel", downloads: "shareDownloadsLabel", card: "shareCardLabel" } as const;
-const shareTarget = `${SITE_URL}/${locale}/plugins/${plugin.fullName}?ref=badge`;
+const shareTarget = `${SITE_URL}/${locale}/plugins/${plugin.fullName}`;
 const sharePath = (v: Variant) => {
   const query = [...(v === "downloads" ? ["metric=downloads"] : []), ...(locale === "en" ? [] : [`lang=${locale}`])];
   return `/api/${v === "downloads" ? "badge" : v}/${plugin.fullName}${query.length ? `?${query.join("&")}` : ""}`;

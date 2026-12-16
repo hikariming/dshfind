@@ -81,6 +81,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ONLY: ${{ github.event.inputs.only }}
 
+      # 增量抓取可索引插件（star >= 10）的 README 写入 D1，让详情页从 60 字薄页升级为完整图文厚页。
+      # 走 ETag 条件请求（304 不计配额），每次补抓最多 150 个缺失/超期仓，失败不阻断主同步。
+      - name: Fetch READMEs for indexable plugins
+        continue-on-error: true
+        run: |
+          if [ -n "$ONLY" ]; then
+            pnpm readmes:fetch --only "$ONLY"
+          else
+            pnpm readmes:fetch --min-stars 10 --limit 150 --stale-days 14
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ONLY: ${{ github.event.inputs.only }}
+
       # 刷新构建期静态快照。首页三条 rail（编辑推荐/本周飙升/新面孔）与插件页的 DB 兜底
       # 都是构建产物——只同步 Turso 而不重新生成，「飙升」和「新面孔」会永远停在上次
       # 构建时的那批人。必须排在 probe:install 之后：新面孔要求 is_plugin=1，那一列由它写。

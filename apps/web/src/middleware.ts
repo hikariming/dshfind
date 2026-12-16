@@ -9,6 +9,7 @@
 import { defineMiddleware } from "astro:middleware";
 import { env } from "cloudflare:workers";
 
+import { classifyTrafficSource } from "../../../scripts/lib/geo-telemetry.mjs";
 import { localeRedirectTarget, needsLocalePrefix } from "../../../scripts/lib/locale-redirect.mjs";
 import { applyPageCachePolicy } from "../../../scripts/lib/page-cache-policy.mjs";
 
@@ -22,5 +23,20 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     // 结果取决于 cookie 与 Accept-Language，不能进共享缓存
     return new Response(null, { status: 307, headers: { Location: target, "Cache-Control": "private, no-store" } });
   }
-  return applyPageCachePolicy(request, await next(), env);
+  const res = applyPageCachePolicy(request, await next(), env);
+  const signal = classifyTrafficSource(request.headers.get("user-agent"), request.headers.get("referer"));
+  if (signal) {
+    const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? "";
+    console.log(
+      JSON.stringify({
+        ev: "geo_seo",
+        kind: signal.kind,
+        source: signal.source,
+        path: url.pathname,
+        status: res.status,
+        country,
+      }),
+    );
+  }
+  return res;
 });
