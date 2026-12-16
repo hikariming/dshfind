@@ -5,6 +5,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 
 import { pluginRelatedDocs } from "@/lib/docs-related";
+import { comparePairsForPlugin } from "@/lib/plugin-compare";
 import { internalTagSlugs, relatedPlugins } from "@/lib/plugin-hubs";
 import { getPluginEditorial } from "@/lib/plugin-i18n";
 import { realPlugins } from "@/lib/plugins-real";
@@ -28,11 +29,16 @@ export const GET: APIRoute = ({ params }) => {
   for (const p of pluginsOfShard(Number(params.shard))) {
     const tags = internalTagSlugs(p.tags);
     const curated = getPluginEditorial(p.fullName)?.installCmd;
+    const cmp: [string, string][] = comparePairsForPlugin(p.fullName, 4).map((pair) => [
+      pair.slug,
+      pair.a.fullName.toLowerCase() === p.fullName.toLowerCase() ? pair.b.name : pair.a.name,
+    ]);
     shard[p.fullName.toLowerCase()] = {
       r: relatedPlugins(p.fullName).map((x) => x.fullName),
       d: pluginRelatedDocs(p.category, tags).map((x) => [x.section, x.slug]),
       t: [...tags],
       ...(curated ? { c: curated } : {}),
+      ...(cmp.length > 0 ? { cmp } : {}),
     };
   }
   return new Response(JSON.stringify(shard), { headers: { "content-type": "application/json" } });

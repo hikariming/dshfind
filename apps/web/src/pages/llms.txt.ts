@@ -4,6 +4,7 @@
  */
 import type { APIRoute } from "astro";
 
+import { listBestCollections } from "@/lib/best-collections";
 import { docManifest } from "@/lib/docs-manifest";
 import { lessonManifest } from "@/lib/lessons-manifest";
 import { listCategories, listTags } from "@/lib/plugin-hubs";
@@ -30,6 +31,7 @@ export const GET: APIRoute = () => {
   );
 
   const categories = listCategories();
+  const bestList = listBestCollections();
   const topTags = listTags().slice(0, 30);
   const topPlugins = indexable.slice(0, 30);
   const sections = ["guide", "develop", "subsystems", "cookbook", "postmortem"] as const;
@@ -52,6 +54,9 @@ export const GET: APIRoute = () => {
     `- [Homepage (ZH)](${SITE_URL}/zh): DeepSeek Harness (DSH) 插件市场与学习社区`,
     `- [Plugin Marketplace](${SITE_URL}/en/plugins): Browse and filter all DSH plugins by category, stars, weekly growth, downloads, and quality score`,
     `- [Plugin Index (Categories / Languages / Tags)](${SITE_URL}/en/plugins/browse): Full taxonomy hub`,
+    `- [Best Plugin Guides (24 Use-Case Leaderboards)](${SITE_URL}/en/best): Curated rankings for MCP, memory, multi-agent, IM channels, desktop pets, downloads, and S/A quality ratings`,
+    `- [Side-by-Side Plugin Comparisons](${SITE_URL}/en/compare): Head-to-head A vs B comparisons of top DSH plugins across all 9 categories`,
+    `- [DSH Ecosystem Statistics Report](${SITE_URL}/en/stats): Live first-party counts, category & language shares, download & growth leaderboards`,
     `- [Official Docs — Four-Language Community Edition](${SITE_URL}/en/docs): ${docManifest.length} documentation topics translated across EN, ZH, JA, and KO`,
     `- [Learn DSH & Cordis Paper Walkthrough](${SITE_URL}/en/learn/cordis): ${lessonManifest.length} structured lessons covering DSH basics, plugin development, and the Cordis architecture paper`,
     `- [Community Forum](${SITE_URL}/zh/bbs): Developer discussions, plugin showcases, and troubleshooting`,
@@ -62,6 +67,13 @@ export const GET: APIRoute = () => {
     ...categories.map(
       (c) =>
         `- [${c.name} plugins (${c.count.toLocaleString("en-US")})](${SITE_URL}/en/plugins/c/${c.slug}): Browse top DeepSeek Harness ${c.name} plugins ([中文](${SITE_URL}/zh/plugins/c/${c.slug}) | [日本語](${SITE_URL}/ja/plugins/c/${c.slug}) | [한국어](${SITE_URL}/ko/plugins/c/${c.slug}))`,
+    ),
+    "",
+    "## Curated Best Plugin Guides (2026)",
+    "",
+    ...bestList.map(
+      (b) =>
+        `- [${b.spec.copy.en.title}](${SITE_URL}/en/best/${b.spec.slug}) (${b.total.toLocaleString("en-US")} plugins) — [中文](${SITE_URL}/zh/best/${b.spec.slug}) | [日本語](${SITE_URL}/ja/best/${b.spec.slug}) | [한국어](${SITE_URL}/ko/best/${b.spec.slug})`,
     ),
     "",
     "## Top Featured & Popular DSH Plugins",

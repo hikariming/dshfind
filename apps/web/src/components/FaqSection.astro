@@ -1,0 +1,39 @@
+---
+/** 通用 FAQ 区块：语义化 <details> 展开 + 零客户端 JS，供分类页 / Best 榜 / 对比页 / 数据报告共用。 */
+import type { FaqItem } from "@/lib/structured-data";
+
+interface Props {
+  heading: string;
+  items: FaqItem[];
+}
+
+const { heading, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="mt-10 border-t border-border/60 pt-6">
+      <h2 class="text-lg font-semibold tracking-tight">{heading}</h2>
+      <div class="mt-4 divide-y divide-border/60 rounded-xl border border-border/60 bg-card">
+        {items.map((item, idx) => (
+          <details class="group p-4" open={idx === 0}>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-foreground">
+              <span>{item.question}</span>
+              <svg
+                class="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <p class="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}

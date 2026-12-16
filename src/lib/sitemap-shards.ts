@@ -1,8 +1,10 @@
 import { locales } from "@/i18n/config";
+import { BEST_COLLECTIONS } from "@/lib/best-collections";
 import { docManifest } from "@/lib/docs-manifest";
 import { isIndexable, sectionById } from "@/lib/docs-sections";
 import { lessonFromHref } from "@/lib/lessons-manifest";
 import { learnChapters } from "@/lib/nav";
+import { listComparePairs } from "@/lib/plugin-compare";
 import {
   listCategories,
   listLanguages,
@@ -98,6 +100,8 @@ export function pluginShardCount(): number {
 export function shardIds(): string[] {
   return [
     "pages",
+    "best",
+    "compare",
     "hubs",
     "docs",
     "threads",
@@ -163,6 +167,27 @@ async function buildPages(): Promise<SitemapEntry[]> {
       lastModified: listLastMod,
     }),
   );
+  out.push(
+    ...forAllLocales("/best", {
+      priority: 0.9,
+      changeFrequency: "daily",
+      lastModified: listLastMod,
+    }),
+  );
+  out.push(
+    ...forAllLocales("/compare", {
+      priority: 0.8,
+      changeFrequency: "weekly",
+      lastModified: listLastMod,
+    }),
+  );
+  out.push(
+    ...forAllLocales("/stats", {
+      priority: 0.8,
+      changeFrequency: "daily",
+      lastModified: listLastMod,
+    }),
+  );
   // 关于 / 联系 / 隐私政策：AdSense 审核会找这几页，进 sitemap 让它们尽快被抓到
   for (const p of ["/about", "/contact", "/privacy"]) {
     out.push(
@@ -211,6 +236,36 @@ async function buildPages(): Promise<SitemapEntry[]> {
         });
       }
     }
+  }
+  return out;
+}
+
+async function buildBest(): Promise<SitemapEntry[]> {
+  const out: SitemapEntry[] = [];
+  const lastModified = laterOf(newestPluginPush, TEMPLATE_REVISION);
+  for (const spec of BEST_COLLECTIONS) {
+    out.push(
+      ...forAllLocales(`/best/${spec.slug}`, {
+        priority: 0.85,
+        changeFrequency: "daily",
+        lastModified,
+      }),
+    );
+  }
+  return out;
+}
+
+async function buildCompare(): Promise<SitemapEntry[]> {
+  const out: SitemapEntry[] = [];
+  const lastModified = laterOf(newestPluginPush, TEMPLATE_REVISION);
+  for (const pair of listComparePairs()) {
+    out.push(
+      ...forAllLocales(`/compare/${pair.slug}`, {
+        priority: 0.75,
+        changeFrequency: "weekly",
+        lastModified,
+      }),
+    );
   }
   return out;
 }
@@ -323,6 +378,8 @@ async function buildPluginShard(index: number): Promise<SitemapEntry[]> {
 /** 取某个分片的条目；未知 id 返回 null（route handler 走 404）。 */
 export async function buildShard(id: string): Promise<SitemapEntry[] | null> {
   if (id === "pages") return buildPages();
+  if (id === "best") return buildBest();
+  if (id === "compare") return buildCompare();
   if (id === "hubs") return buildHubs();
   if (id === "docs") return buildDocs();
   if (id === "threads") return buildThreads();

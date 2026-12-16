@@ -1,0 +1,280 @@
+---
+/**
+ * 程序化高意图专题推荐页：/[locale]/best/[slug]（24 专题 × 4 语言 = 96 页全量静态预渲染）。
+ * 结构按 GEO Answer-First + SEO 决策意图设计：首屏选型结论 → Top 10 对比矩阵表 → Top 30 插件卡 → 关联文档/标签 → FAQ。
+ */
+import type { GetStaticPaths } from "astro";
+
+import { BEST_COLLECTIONS, buildBestFaqs, getBestCollection, listBestCollections } from "@/lib/best-collections";
+import { formatDownloads } from "@/lib/downloads";
+import { localizePluginDescription } from "@/lib/plugin-i18n";
+import { breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import FaqSection from "~/components/FaqSection.astro";
+import PluginCardList from "~/components/PluginCardList.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
+import Base from "~/layouts/Base.astro";
+import { locales, translator, type Locale } from "~/i18n";
+
+export const getStaticPaths = (() =>
+  locales.flatMap((locale) => BEST_COLLECTIONS.map((spec) => ({ params: { locale, slug: spec.slug } })))) satisfies GetStaticPaths;
+
+const locale = Astro.params.locale as Locale;
+const slug = Astro.params.slug!;
+const result = getBestCollection(slug)!;
+const { spec, total, plugins } = result;
+const copy = spec.copy[locale];
+const t = translator(locale);
+const faqs = buildBestFaqs(result, locale);
+
+const UI: Record<
+  Locale,
+  {
+    crumbBest: string;
+    tldrTitle: string;
+    topTableTitle: string;
+    allPicksTitle: string;
+    colRank: string;
+    colPlugin: string;
+    colStars: string;
+    colDownloads: string;
+    colScore: string;
+    colLang: string;
+    colDesc: string;
+    relatedTitle: string;
+    moreGuidesTitle: string;
+    faqTitle: string;
+    matchedLine: (shown: number, total: number) => string;
+  }
+> = {
+  zh: {
+    crumbBest: "精选专题",
+    tldrTitle: "30 秒选型结论",
+    topTableTitle: "Top 10 核心对比表",
+    allPicksTitle: "全部入选推荐插件",
+    colRank: "#",
+    colPlugin: "插件",
+    colStars: "Star / 周增",
+    colDownloads: "下载量",
+    colScore: "评分",
+    colLang: "语言",
+    colDesc: "核心能力",
+    relatedTitle: "延伸探索",
+    moreGuidesTitle: "更多 DSH 精选专题",
+    faqTitle: "常见问题（FAQ）",
+    matchedLine: (s, tot) => `共匹配 ${tot.toLocaleString("en-US")} 款仓库，以下精选排名前 ${s} 款（每日自动更新）`,
+  },
+  en: {
+    crumbBest: "Best Guides",
+    tldrTitle: "Quick Verdict & Selection Advice",
+    topTableTitle: "Top 10 Comparison Matrix",
+    allPicksTitle: "All Featured Picks",
+    colRank: "#",
+    colPlugin: "Plugin",
+    colStars: "Stars / 7d",
+    colDownloads: "Downloads",
+    colScore: "Score",
+    colLang: "Lang",
+    colDesc: "What it does",
+    relatedTitle: "Explore Further",
+    moreGuidesTitle: "More DSH Best Guides",
+    faqTitle: "Frequently Asked Questions",
+    matchedLine: (s, tot) => `Showing top ${s} of ${tot.toLocaleString("en-US")} matching repositories (synced daily)`,
+  },
+  ja: {
+    crumbBest: "おすすめ特集",
+    tldrTitle: "30秒選定ガイド",
+    topTableTitle: "トップ 10 比較マトリクス",
+    allPicksTitle: "選出プラグイン一覧",
+    colRank: "#",
+    colPlugin: "プラグイン",
+    colStars: "Star / 週間",
+    colDownloads: "DL 数",
+    colScore: "スコア",
+    colLang: "言語",
+    colDesc: "概要",
+    relatedTitle: "関連リンク",
+    moreGuidesTitle: "その他の DSH おすすめ特集",
+    faqTitle: "よくある質問（FAQ）",
+    matchedLine: (s, tot) => `該当 ${tot.toLocaleString("en-US")} 件から上位 ${s} 件を厳選（毎日更新）`,
+  },
+  ko: {
+    crumbBest: "추천 가이드",
+    tldrTitle: "30초 선택 요약",
+    topTableTitle: "Top 10 비교 매트릭스",
+    allPicksTitle: "선정된 추천 플러그인",
+    colRank: "#",
+    colPlugin: "플러그인",
+    colStars: "Star / 주간",
+    colDownloads: "다운로드",
+    colScore: "점수",
+    colLang: "언어",
+    colDesc: "핵심 기능",
+    relatedTitle: "더 알아보기",
+    moreGuidesTitle: "다른 DSH 추천 가이드",
+    faqTitle: "자주 묻는 질문 (FAQ)",
+    matchedLine: (s, tot) => `총 ${tot.toLocaleString("en-US")}개 저장소 중 상위 ${s}개 엄선 (매일 동기화)`,
+  },
+};
+const ui = UI[locale];
+
+const crumbs = [
+  { name: "dshfind", path: "" },
+  { name: ui.crumbBest, path: "/best" },
+  { name: copy.shortTitle, path: `/best/${slug}` },
+];
+
+const cards = plugins.map((p) => ({
+  fullName: p.fullName,
+  name: p.name,
+  owner: p.owner,
+  description: localizePluginDescription(p.fullName, locale, p.description),
+  stars: p.stars,
+  score: p.score,
+  language: p.language,
+  isFeatured: p.isFeatured,
+  isOfficial: p.isOfficial,
+  archived: p.archived,
+}));
+const top10 = plugins.slice(0, 10);
+const siblings = listBestCollections()
+  .filter((c) => c.spec.slug !== slug)
+  .slice(0, 8);
+---
+
+<Base
+  locale={locale}
+  path={`/best/${slug}`}
+  title={copy.title}
+  description={copy.description}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, copy.title, cards), faqPageJsonLd(faqs)]}
+>
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1>
+    <p class="mt-1.5 text-sm text-muted-foreground tabular-nums">{ui.matchedLine(plugins.length, total)}</p>
+
+    <!-- Answer-First 选型结论卡片 -->
+    <section class="mt-6 rounded-xl border border-border/60 bg-card p-5">
+      <h2 class="text-sm font-semibold text-foreground">{ui.tldrTitle}</h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.intro}</p>
+      <p class="mt-2 text-xs leading-relaxed text-muted-foreground/90">{copy.pickTip}</p>
+    </section>
+
+    <!-- Top 10 结构化对比表 -->
+    {
+      top10.length > 0 && (
+        <section class="mt-8">
+          <h2 class="text-lg font-semibold tracking-tight">{ui.topTableTitle}</h2>
+          <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+                  <th class="px-3 py-2.5 text-center font-medium">{ui.colRank}</th>
+                  <th class="px-3 py-2.5 font-medium">{ui.colPlugin}</th>
+                  <th class="px-3 py-2.5 text-right font-medium">{ui.colStars}</th>
+                  <th class="px-3 py-2.5 text-right font-medium">{ui.colDownloads}</th>
+                  <th class="px-3 py-2.5 text-center font-medium">{ui.colScore}</th>
+                  <th class="px-3 py-2.5 font-medium">{ui.colLang}</th>
+                  <th class="px-3 py-2.5 font-medium">{ui.colDesc}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/60">
+                {top10.map((p, i) => {
+                  const desc = localizePluginDescription(p.fullName, locale, p.description);
+                  return (
+                    <tr class="hover:bg-muted/20">
+                      <td class="px-3 py-2.5 text-center text-xs text-muted-foreground tabular-nums">{i + 1}</td>
+                      <td class="px-3 py-2.5 font-mono text-xs font-semibold whitespace-nowrap">
+                        <a href={`/${locale}/plugins/${p.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">
+                          {p.name}
+                        </a>
+                      </td>
+                      <td class="px-3 py-2.5 text-right text-xs whitespace-nowrap tabular-nums">
+                        {p.stars.toLocaleString("en-US")}
+                        {p.starGrowth > 0 && <span class="ml-1 text-emerald-600 dark:text-emerald-400">+{p.starGrowth}</span>}
+                      </td>
+                      <td class="px-3 py-2.5 text-right text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                        {p.downloads?.total ? formatDownloads(p.downloads.total) : "-"}
+                      </td>
+                      <td class="px-3 py-2.5 text-center">
+                        <ScoreBadge score={p.score} locale={locale} />
+                      </td>
+                      <td class="px-3 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{p.language || "-"}</td>
+                      <td class="max-w-xs px-3 py-2.5 text-xs text-muted-foreground">
+                        <span class="line-clamp-2">{desc || "-"}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- 全部精选卡片列表 -->
+    <section class="mt-8">
+      <h2 class="text-lg font-semibold tracking-tight">{ui.allPicksTitle}</h2>
+      <PluginCardList plugins={cards} locale={locale} />
+    </section>
+
+    <!-- 延伸探索：分类 + 文档 + 对比页交叉内链 -->
+    <section class="mt-10 border-t border-border/60 pt-6">
+      <h2 class="text-sm font-semibold">{ui.relatedTitle}</h2>
+      <div class="mt-3 flex flex-wrap gap-2 text-xs">
+        {
+          spec.category && (
+            <a
+              href={`/${locale}/plugins/c/${spec.category}`}
+              class="rounded-lg border border-border/60 bg-card px-3 py-1.5 hover:border-brand-500/60"
+            >
+              {t(`Plugins.categories.${spec.category}`)} →
+            </a>
+          )
+        }
+        {
+          spec.relatedDocs?.map(([sec, docSlug]) => (
+            <a
+              href={docSlug === "index" ? `/${locale}/docs/${sec}` : `/${locale}/docs/${sec}/${docSlug}`}
+              class="rounded-lg border border-border/60 bg-card px-3 py-1.5 hover:border-brand-500/60"
+            >
+              Docs: {sec}/{docSlug} →
+            </a>
+          ))
+        }
+        <a
+          href={`/${locale}/compare`}
+          class="rounded-lg border border-border/60 bg-card px-3 py-1.5 hover:border-brand-500/60"
+        >
+          Compare Plugins →
+        </a>
+        <a
+          href={`/${locale}/stats`}
+          class="rounded-lg border border-border/60 bg-card px-3 py-1.5 hover:border-brand-500/60"
+        >
+          Ecosystem Stats →
+        </a>
+      </div>
+    </section>
+
+    <FaqSection heading={ui.faqTitle} items={faqs} />
+
+    <section class="mt-10 border-t border-border/60 pt-6">
+      <h2 class="text-sm font-semibold">{ui.moreGuidesTitle}</h2>
+      <div class="mt-3 flex flex-wrap gap-2 text-xs">
+        {
+          siblings.map((s) => (
+            <a
+              href={`/${locale}/best/${s.spec.slug}`}
+              class="rounded-lg border border-border/60 px-3 py-1.5 text-muted-foreground hover:border-brand-500/60 hover:text-foreground"
+            >
+              {s.spec.copy[locale].shortTitle}
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Base>

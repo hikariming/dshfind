@@ -1,0 +1,126 @@
+---
+/** 插件横向对比总索引页：/[locale]/compare（4 语言预渲染），按 9 大分类展示全部热门 1v1 对比页。 */
+import type { GetStaticPaths } from "astro";
+
+import { PLUGIN_CATEGORIES } from "@/lib/categories";
+import { listComparePairs } from "@/lib/plugin-compare";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import Base from "~/layouts/Base.astro";
+import { locales, translator, type Locale } from "~/i18n";
+
+export const getStaticPaths = (() => locales.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
+
+const locale = Astro.params.locale as Locale;
+const t = translator(locale);
+const allPairs = listComparePairs();
+
+const COPY: Record<
+  Locale,
+  {
+    metaTitle: string;
+    metaDesc: string;
+    heading: string;
+    subtitle: string;
+    crumbSelf: string;
+    ctaBest: string;
+    ctaStats: string;
+  }
+> = {
+  zh: {
+    metaTitle: "DeepSeek Harness (DSH) 热门插件横向对比（A vs B）",
+    metaDesc: `按 9 大分类精选 ${allPairs.length} 组 DeepSeek Harness 热门插件 1v1 对比：直观对比 Star、周增速、下载量、dshfind 评分与维护活跃度。`,
+    heading: "DSH 热门插件横向对比",
+    subtitle: `纠结同类插件二选一？基于每日同步的 Star、周增长、实测下载量与质量评分，为 9 大分类头部插件生成 ${allPairs.length} 组客观对比。`,
+    crumbSelf: "插件对比",
+    ctaBest: "浏览 24 个专题推荐榜 →",
+    ctaStats: "查看 DSH 生态数据报告 →",
+  },
+  en: {
+    metaTitle: "Compare DeepSeek Harness (DSH) Plugins Side-by-Side",
+    metaDesc: `Explore ${allPairs.length} head-to-head DeepSeek Harness plugin comparisons across 9 categories: stars, weekly growth, downloads, quality scores, and maintenance.`,
+    heading: "Compare DeepSeek Harness Plugins",
+    subtitle: `Deciding between two popular DSH plugins? Browse ${allPairs.length} side-by-side comparisons powered by daily-synced GitHub stars, downloads, and dshfind quality scores.`,
+    crumbSelf: "Compare",
+    ctaBest: "Explore 24 Best Plugin Guides →",
+    ctaStats: "View live DSH Ecosystem Stats →",
+  },
+  ja: {
+    metaTitle: "DeepSeek Harness (DSH) 人気プラグイン横並び比較（A vs B）",
+    metaDesc: `9 カテゴリの人気 DSH プラグイン ${allPairs.length} 組をスター数・週間増加・ダウンロード数・品質スコアで徹底比較。`,
+    heading: "DSH 人気プラグイン横並び比較",
+    subtitle: `似た用途のプラグイン選びに迷ったらこちら。毎日更新される実測データに基づき ${allPairs.length} 組の 1 対 1 比較ページを用意しています。`,
+    crumbSelf: "プラグイン比較",
+    ctaBest: "おすすめ特集 24 選を見る →",
+    ctaStats: "DSH エコシステム統計を見る →",
+  },
+  ko: {
+    metaTitle: "DeepSeek Harness (DSH) 인기 플러그인 1:1 비교 (A vs B)",
+    metaDesc: `9개 카테고리 인기 DSH 플러그인 ${allPairs.length}쌍을 스타, 주간 성장, 다운로드, 품질 점수 기준으로 직접 비교합니다.`,
+    heading: "DSH 인기 플러그인 1:1 비교",
+    subtitle: `비슷한 플러그인 중 고민 중이신가요? 매일 동기화되는 실측 데이터로 핵심 플러그인 ${allPairs.length}쌍의 장단점을 한눈에 비교해 드립니다.`,
+    crumbSelf: "플러그인 비교",
+    ctaBest: "24개 추천 가이드 보기 →",
+    ctaStats: "DSH 생태계 통계 보고서 →",
+  },
+};
+
+const ui = COPY[locale];
+const crumbs = [
+  { name: "dshfind", path: "" },
+  { name: ui.crumbSelf, path: "/compare" },
+];
+---
+
+<Base
+  locale={locale}
+  path="/compare"
+  title={ui.metaTitle}
+  description={ui.metaDesc}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs)]}
+>
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{ui.heading}</h1>
+    <p class="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{ui.subtitle}</p>
+    <div class="mt-4 flex flex-wrap gap-4 text-xs font-medium">
+      <a href={`/${locale}/best`} class="text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">{ui.ctaBest}</a>
+      <a href={`/${locale}/stats`} class="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{ui.ctaStats}</a>
+    </div>
+
+    {
+      PLUGIN_CATEGORIES.map((cat) => {
+        const pairs = allPairs.filter((p) => p.category === cat);
+        if (pairs.length === 0) return null;
+        return (
+          <section class="mt-10">
+            <div class="flex items-baseline justify-between gap-2">
+              <h2 class="text-base font-semibold tracking-tight">{t(`Plugins.categories.${cat}`)}</h2>
+              <a href={`/${locale}/plugins/c/${cat}`} class="text-xs text-muted-foreground hover:text-foreground hover:underline">
+                {t("Plugins.title")} →
+              </a>
+            </div>
+            <ul class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {pairs.map((pair) => (
+                <li>
+                  <a
+                    href={`/${locale}/compare/${pair.slug}`}
+                    class="flex h-full flex-col justify-between rounded-xl border border-border/60 bg-card px-4 py-3 text-sm transition-colors hover:border-brand-500/60"
+                  >
+                    <div class="font-mono text-xs font-semibold text-foreground">
+                      {pair.a.name} <span class="text-muted-foreground">vs</span> {pair.b.name}
+                    </div>
+                    <div class="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                      <span>{pair.a.stars.toLocaleString("en-US")}★</span>
+                      <span>{pair.b.stars.toLocaleString("en-US")}★</span>
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })
+    }
+  </div>
+</Base>

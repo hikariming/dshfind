@@ -31,6 +31,27 @@ export function breadcrumbJsonLd(locale: Locale, crumbs: Crumb[]) {
   };
 }
 
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+/** FAQPage 结构化数据：提升 Google 富媒体问答展现与 AI 答案引擎（GEO）直接摘录率 */
+export function faqPageJsonLd(items: FaqItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}
+
 /**
  * 聚合页的 ItemList。
  * 只登记链接与名字——把 description/star 也塞进去会让 HTML 里的 JSON-LD

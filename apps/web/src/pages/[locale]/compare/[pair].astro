@@ -1,0 +1,343 @@
+---
+/**
+ * 插件 1v1 横向对比页：/[locale]/compare/[pair]（全量静态预渲染进 CF Assets）。
+ * Answer-First 结论 + 10 维度指标对比表 + 何时选 A / 何时选 B + 同类替代方案 + FAQPage JSON-LD。
+ */
+import type { GetStaticPaths } from "astro";
+
+import { formatDownloads } from "@/lib/downloads";
+import {
+  alternativePluginsFor,
+  buildCompareVerdict,
+  getComparePair,
+  listComparePairs,
+} from "@/lib/plugin-compare";
+import { localizePluginDescription } from "@/lib/plugin-i18n";
+import { breadcrumbJsonLd, faqPageJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import FaqSection from "~/components/FaqSection.astro";
+import PluginCardList from "~/components/PluginCardList.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
+import Base from "~/layouts/Base.astro";
+import { locales, translator, type Locale } from "~/i18n";
+
+export const getStaticPaths = (() =>
+  locales.flatMap((locale) => listComparePairs().map((p) => ({ params: { locale, pair: p.slug } })))) satisfies GetStaticPaths;
+
+const locale = Astro.params.locale as Locale;
+const pairSlug = Astro.params.pair!;
+const pair = getComparePair(pairSlug)!;
+const { a, b } = pair;
+const t = translator(locale);
+const catLabel = t(`Plugins.categories.${pair.category}`);
+const verdict = buildCompareVerdict(pair, locale, catLabel);
+
+const descA = localizePluginDescription(a.fullName, locale, a.description);
+const descB = localizePluginDescription(b.fullName, locale, b.description);
+
+const tagsA = new Set(a.tags);
+const tagsB = new Set(b.tags);
+const sharedTags = a.tags.filter((x) => tagsB.has(x)).slice(0, 8);
+const onlyATags = a.tags.filter((x) => !tagsB.has(x)).slice(0, 6);
+const onlyBTags = b.tags.filter((x) => !tagsA.has(x)).slice(0, 6);
+
+const alternatives = alternativePluginsFor(pair, 6).map((p) => ({
+  fullName: p.fullName,
+  name: p.name,
+  owner: p.owner,
+  description: localizePluginDescription(p.fullName, locale, p.description),
+  stars: p.stars,
+  score: p.score,
+  language: p.language,
+}));
+
+const UI: Record<
+  Locale,
+  {
+    crumbCompare: string;
+    title: string;
+    metaDesc: string;
+    verdictTitle: string;
+    matrixTitle: string;
+    metric: string;
+    stars: string;
+    weeklyGrowth: string;
+    downloads: string;
+    score: string;
+    language: string;
+    contributors: string;
+    updated: string;
+    badges: string;
+    uniqueTags: string;
+    sharedTagsLabel: string;
+    whenA: string;
+    whenB: string;
+    viewDetail: string;
+    viewGithub: string;
+    altTitle: string;
+    faqTitle: string;
+  }
+> = {
+  zh: {
+    crumbCompare: "插件对比",
+    title: `${a.name} vs ${b.name} — DeepSeek Harness ${catLabel}插件对比 (2026)`,
+    metaDesc: `全面对比 ${a.fullName}（${a.stars}★）与 ${b.fullName}（${b.stars}★）：Star、7 天增速、下载量、dshfind 评分、语言与选型建议。`,
+    verdictTitle: "一句话选型结论",
+    matrixTitle: "核心指标横向对比",
+    metric: "对比维度",
+    stars: "GitHub Stars",
+    weeklyGrowth: "近 7 天增速",
+    downloads: "实测下载量",
+    score: "dshfind 评分",
+    language: "主要语言",
+    contributors: "贡献者数",
+    updated: "最近更新",
+    badges: "官方 / 精选",
+    uniqueTags: "独有标签",
+    sharedTagsLabel: "共同标签",
+    whenA: `何时优先选 ${a.name}`,
+    whenB: `何时优先选 ${b.name}`,
+    viewDetail: "查看详情与安装命令",
+    viewGithub: "GitHub",
+    altTitle: `其他 ${catLabel} 同类替代方案`,
+    faqTitle: "常见问题（FAQ）",
+  },
+  en: {
+    crumbCompare: "Compare",
+    title: `${a.name} vs ${b.name} — DeepSeek Harness ${catLabel} Plugin Comparison (2026)`,
+    metaDesc: `Side-by-side comparison of ${a.fullName} (${a.stars}★) vs ${b.fullName} (${b.stars}★): stars, 7-day growth, downloads, quality scores, and when to pick each.`,
+    verdictTitle: "Quick Verdict",
+    matrixTitle: "Head-to-Head Metrics",
+    metric: "Metric",
+    stars: "GitHub Stars",
+    weeklyGrowth: "7-Day Star Growth",
+    downloads: "Tracked Downloads",
+    score: "dshfind Quality Score",
+    language: "Language",
+    contributors: "Contributors",
+    updated: "Last Updated",
+    badges: "Status Badges",
+    uniqueTags: "Unique Tags",
+    sharedTagsLabel: "Shared Tags",
+    whenA: `When to choose ${a.name}`,
+    whenB: `When to choose ${b.name}`,
+    viewDetail: "View details & install command",
+    viewGithub: "GitHub",
+    altTitle: `Top ${catLabel} Alternatives`,
+    faqTitle: "Frequently Asked Questions",
+  },
+  ja: {
+    crumbCompare: "プラグイン比較",
+    title: `${a.name} vs ${b.name} — DeepSeek Harness ${catLabel} プラグイン徹底比較 (2026)`,
+    metaDesc: `${a.fullName}（${a.stars}★）と ${b.fullName}（${b.stars}★）をスター数・週間増加・ダウンロード数・品質スコアで比較。`,
+    verdictTitle: "結論サマリー",
+    matrixTitle: "主要指標の比較表",
+    metric: "項目",
+    stars: "GitHub Stars",
+    weeklyGrowth: "7日間増加",
+    downloads: "実測ダウンロード",
+    score: "dshfind スコア",
+    language: "言語",
+    contributors: "コントリビューター",
+    updated: "最終更新",
+    badges: "公式・厳選",
+    uniqueTags: "固有タグ",
+    sharedTagsLabel: "共通タグ",
+    whenA: `${a.name} を選ぶべきケース`,
+    whenB: `${b.name} を選ぶべきケース`,
+    viewDetail: "詳細・インストールコマンドを見る",
+    viewGithub: "GitHub",
+    altTitle: `その他の ${catLabel} 代替候補`,
+    faqTitle: "よくある質問（FAQ）",
+  },
+  ko: {
+    crumbCompare: "플러그인 비교",
+    title: `${a.name} vs ${b.name} — DeepSeek Harness ${catLabel} 플러그인 비교 (2026)`,
+    metaDesc: `${a.fullName}(${a.stars}★) vs ${b.fullName}(${b.stars}★) 스타, 7일 성장, 다운로드, dshfind 품질 점수 및 선택 가이드.`,
+    verdictTitle: "한눈에 보는 결론",
+    matrixTitle: "핵심 지표 비교",
+    metric: "항목",
+    stars: "GitHub Stars",
+    weeklyGrowth: "7일 스타 증가",
+    downloads: "누적 다운로드",
+    score: "dshfind 품질 점수",
+    language: "개발 언어",
+    contributors: "기여자 수",
+    updated: "최근 업데이트",
+    badges: "공식 / 추천",
+    uniqueTags: "고유 태그",
+    sharedTagsLabel: "공통 태그",
+    whenA: `${a.name}을 선택해야 할 때`,
+    whenB: `${b.name}을 선택해야 할 때`,
+    viewDetail: "상세 정보 및 설치 명령 보기",
+    viewGithub: "GitHub",
+    altTitle: `다른 ${catLabel} 대안 플러그인`,
+    faqTitle: "자주 묻는 질문 (FAQ)",
+  },
+};
+
+const ui = UI[locale];
+const crumbs = [
+  { name: "dshfind", path: "" },
+  { name: ui.crumbCompare, path: "/compare" },
+  { name: `${a.name} vs ${b.name}`, path: `/compare/${pairSlug}` },
+];
+
+const badgesText = (p: typeof a) =>
+  [p.isOfficial ? "Official" : null, p.isFeatured ? "Featured" : null, p.isInsider ? "Insider" : null]
+    .filter(Boolean)
+    .join(" · ") || "-";
+---
+
+<Base
+  locale={locale}
+  path={`/compare/${pairSlug}`}
+  title={ui.title}
+  description={ui.metaDesc}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs), faqPageJsonLd(verdict.faqs)]}
+>
+  <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+      <span class="font-mono">{a.name}</span>
+      <span class="mx-2 text-lg font-normal text-muted-foreground">vs</span>
+      <span class="font-mono">{b.name}</span>
+    </h1>
+    <p class="mt-1.5 text-xs text-muted-foreground">
+      <a href={`/${locale}/plugins/c/${pair.category}`} class="hover:text-foreground hover:underline">{catLabel}</a>
+      <span> · </span>
+      <span class="font-mono">{a.fullName}</span> vs <span class="font-mono">{b.fullName}</span>
+    </p>
+
+    <!-- Answer-First 结论 -->
+    <section class="mt-6 rounded-xl border border-border/60 bg-card p-5">
+      <h2 class="text-sm font-semibold text-foreground">{ui.verdictTitle}</h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{verdict.summary}</p>
+    </section>
+
+    <!-- 10 维度对比矩阵 -->
+    <section class="mt-8">
+      <h2 class="text-lg font-semibold tracking-tight">{ui.matrixTitle}</h2>
+      <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+              <th class="px-4 py-3 font-medium">{ui.metric}</th>
+              <th class="px-4 py-3 font-mono font-semibold text-foreground">
+                <a href={`/${locale}/plugins/${a.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">{a.name}</a>
+              </th>
+              <th class="px-4 py-3 font-mono font-semibold text-foreground">
+                <a href={`/${locale}/plugins/${b.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">{b.name}</a>
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/60 text-xs sm:text-sm">
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.stars}</td>
+              <td class:list={["px-4 py-2.5 tabular-nums", a.stars > b.stars && "font-semibold text-emerald-600 dark:text-emerald-400"]}>
+                {a.stars.toLocaleString("en-US")}
+              </td>
+              <td class:list={["px-4 py-2.5 tabular-nums", b.stars > a.stars && "font-semibold text-emerald-600 dark:text-emerald-400"]}>
+                {b.stars.toLocaleString("en-US")}
+              </td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.weeklyGrowth}</td>
+              <td class:list={["px-4 py-2.5 tabular-nums", a.starGrowth > b.starGrowth && "font-semibold text-emerald-600 dark:text-emerald-400"]}>
+                {a.starGrowth > 0 ? `+${a.starGrowth.toLocaleString("en-US")}` : "0"}
+              </td>
+              <td class:list={["px-4 py-2.5 tabular-nums", b.starGrowth > a.starGrowth && "font-semibold text-emerald-600 dark:text-emerald-400"]}>
+                {b.starGrowth > 0 ? `+${b.starGrowth.toLocaleString("en-US")}` : "0"}
+              </td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.downloads}</td>
+              <td class:list={["px-4 py-2.5 tabular-nums", (a.downloads?.total ?? 0) > (b.downloads?.total ?? 0) && "font-semibold text-emerald-600 dark:text-emerald-400"]}>
+                {a.downloads?.total ? formatDownloads(a.downloads.total) : "-"}
+              </td>
+              <td class:list={["px-4 py-2.5 tabular-nums", (b.downloads?.total ?? 0) > (a.downloads?.total ?? 0) && "font-semibold text-emerald-600 dark:text-emerald-400"]}>
+                {b.downloads?.total ? formatDownloads(b.downloads.total) : "-"}
+              </td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.score}</td>
+              <td class="px-4 py-2.5"><ScoreBadge score={a.score} locale={locale} /></td>
+              <td class="px-4 py-2.5"><ScoreBadge score={b.score} locale={locale} /></td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.language}</td>
+              <td class="px-4 py-2.5">{a.language || "-"}</td>
+              <td class="px-4 py-2.5">{b.language || "-"}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.contributors}</td>
+              <td class="px-4 py-2.5 tabular-nums">{a.contributors ?? "-"}</td>
+              <td class="px-4 py-2.5 tabular-nums">{b.contributors ?? "-"}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.updated}</td>
+              <td class="px-4 py-2.5 tabular-nums">{a.pushedAt ? a.pushedAt.slice(0, 10) : "-"}</td>
+              <td class="px-4 py-2.5 tabular-nums">{b.pushedAt ? b.pushedAt.slice(0, 10) : "-"}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.badges}</td>
+              <td class="px-4 py-2.5">{badgesText(a)}</td>
+              <td class="px-4 py-2.5">{badgesText(b)}</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-2.5 text-muted-foreground">{ui.uniqueTags}</td>
+              <td class="px-4 py-2.5 font-mono text-xs text-muted-foreground">{onlyATags.length ? onlyATags.map((x) => `#${x}`).join(" ") : "-"}</td>
+              <td class="px-4 py-2.5 font-mono text-xs text-muted-foreground">{onlyBTags.length ? onlyBTags.map((x) => `#${x}`).join(" ") : "-"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {
+        sharedTags.length > 0 && (
+          <p class="mt-3 text-xs text-muted-foreground">
+            {ui.sharedTagsLabel}: <span class="font-mono">{sharedTags.map((x) => `#${x}`).join(" ")}</span>
+          </p>
+        )
+      }
+    </section>
+
+    <!-- 双栏选型建议 -->
+    <section class="mt-8 grid gap-4 sm:grid-cols-2">
+      <div class="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-5">
+        <div>
+          <h2 class="text-base font-semibold">{ui.whenA}</h2>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{verdict.chooseA}</p>
+          {descA && <p class="mt-3 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">{descA}</p>}
+        </div>
+        <div class="mt-4 flex flex-wrap gap-3 text-xs font-medium">
+          <a href={`/${locale}/plugins/${a.fullName}`} class="text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">{ui.viewDetail} →</a>
+          <a href={a.url} target="_blank" rel="noopener" class="text-muted-foreground hover:text-foreground hover:underline">{ui.viewGithub} ↗</a>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between rounded-xl border border-border/60 bg-card p-5">
+        <div>
+          <h2 class="text-base font-semibold">{ui.whenB}</h2>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{verdict.chooseB}</p>
+          {descB && <p class="mt-3 border-t border-border/60 pt-3 text-xs leading-relaxed text-muted-foreground">{descB}</p>}
+        </div>
+        <div class="mt-4 flex flex-wrap gap-3 text-xs font-medium">
+          <a href={`/${locale}/plugins/${b.fullName}`} class="text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">{ui.viewDetail} →</a>
+          <a href={b.url} target="_blank" rel="noopener" class="text-muted-foreground hover:text-foreground hover:underline">{ui.viewGithub} ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 同类替代方案（Alternatives） -->
+    {
+      alternatives.length > 0 && (
+        <section class="mt-10 border-t border-border/60 pt-6">
+          <h2 class="text-lg font-semibold tracking-tight">{ui.altTitle}</h2>
+          <PluginCardList plugins={alternatives} locale={locale} />
+        </section>
+      )
+    }
+
+    <FaqSection heading={ui.faqTitle} items={verdict.faqs} />
+  </div>
+</Base>

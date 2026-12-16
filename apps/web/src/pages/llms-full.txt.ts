@@ -42,6 +42,7 @@ export const GET: APIRoute = () => {
     "Sync cadence: Twice daily from GitHub topic `dsh-plugin` + npm/GitHub Release download probes + automated installability verification.",
     "Quality scoring: Composite 0–100 score across Activity (45), Stars (30), Engineering (25), Maintainer (20), plus AI engineering review.",
     "Clean Markdown mirrors: `/md/plugins/{owner}/{repo}.md` and `/md/docs/{locale}/{section}/{slug}.md`.",
+    `Curated guides & comparisons: ${SITE_URL}/en/best | ${SITE_URL}/en/compare | ${SITE_URL}/en/stats`,
     "",
     "---",
     "",

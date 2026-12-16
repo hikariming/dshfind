@@ -1,11 +1,19 @@
 ---
-/** 分类聚合页：全部分类 × 4 语言预渲染，数据取构建期快照（与老站同一份 plugins-real）。 */
+/** 分类聚合页：全部分类 × 4 语言预渲染，数据取构建期快照（含选型导购、Top 5 对比矩阵与 FAQPage 结构化数据）。 */
 import type { GetStaticPaths } from "astro";
 
+import type { PluginCategory } from "@/lib/categories";
+import { buildCategoryGuide } from "@/lib/category-guides";
+import { formatDownloads } from "@/lib/downloads";
 import { categoryHub, HUB_LIST_LIMIT, listCategories } from "@/lib/plugin-hubs";
-import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/structured-data";
+import { localizePluginDescription } from "@/lib/plugin-i18n";
+import { realPlugins } from "@/lib/plugins-real";
+import { breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
 import FacetNav from "~/components/FacetNav.astro";
-import HubShell from "~/components/HubShell.astro";
+import FaqSection from "~/components/FaqSection.astro";
+import PluginCardList from "~/components/PluginCardList.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
 import Base from "~/layouts/Base.astro";
 import { locales, translator, type Locale } from "~/i18n";
 
@@ -13,7 +21,7 @@ export const getStaticPaths = (() =>
   locales.flatMap((locale) => listCategories().map((c) => ({ params: { locale, category: c.slug } })))) satisfies GetStaticPaths;
 
 const locale = Astro.params.locale as Locale;
-const category = Astro.params.category!;
+const category = Astro.params.category as PluginCategory;
 const hub = categoryHub(category)!;
 const t = translator(locale);
 const name = t(`Plugins.categories.${category}`);
@@ -25,6 +33,90 @@ const crumbs = [
 ];
 const categories = listCategories();
 const labels = Object.fromEntries(categories.map((c) => [c.slug, t(`Plugins.categories.${c.slug}`)]));
+
+const byFullName = new Map(realPlugins.map((p) => [p.fullName, p]));
+const top5Full = hub.plugins
+  .slice(0, 5)
+  .map((p) => byFullName.get(p.fullName))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+const guide = buildCategoryGuide(category, locale, name, hub.total, top5Full);
+const cards = hub.plugins.map((p) => ({ ...p, description: localizePluginDescription(p.fullName, locale, p.description) }));
+
+const UI_COPY: Record<
+  Locale,
+  {
+    guideTitle: string;
+    topTableTitle: string;
+    colPlugin: string;
+    colStars: string;
+    colDownloads: string;
+    colScore: string;
+    colLang: string;
+    colSummary: string;
+    bestGuideCta: string;
+    compareCta: string;
+    faqTitle: string;
+  }
+> = {
+  zh: {
+    guideTitle: "选型导购",
+    topTableTitle: `Top 5 ${name} 插件快速对比`,
+    colPlugin: "插件",
+    colStars: "Star / 周增",
+    colDownloads: "下载量",
+    colScore: "评分",
+    colLang: "语言",
+    colSummary: "简介",
+    bestGuideCta: "查看深度专题推荐榜",
+    compareCta: "热门插件横向对比",
+    faqTitle: "常见问题（FAQ）",
+  },
+  en: {
+    guideTitle: "Buying Guide",
+    topTableTitle: `Top 5 ${name} Plugins at a Glance`,
+    colPlugin: "Plugin",
+    colStars: "Stars / 7d",
+    colDownloads: "Downloads",
+    colScore: "Score",
+    colLang: "Lang",
+    colSummary: "Summary",
+    bestGuideCta: "Open curated Best Guide",
+    compareCta: "Compare top plugins side-by-side",
+    faqTitle: "Frequently Asked Questions",
+  },
+  ja: {
+    guideTitle: "選定ガイド",
+    topTableTitle: `人気 ${name} プラグイン Top 5 比較`,
+    colPlugin: "プラグイン",
+    colStars: "Star / 週間",
+    colDownloads: "DL 数",
+    colScore: "スコア",
+    colLang: "言語",
+    colSummary: "概要",
+    bestGuideCta: "厳選おすすめ特集を見る",
+    compareCta: "人気プラグインを横並び比較",
+    faqTitle: "よくある質問（FAQ）",
+  },
+  ko: {
+    guideTitle: "선택 가이드",
+    topTableTitle: `인기 ${name} 플러그인 Top 5 한눈에 비교`,
+    colPlugin: "플러그인",
+    colStars: "Star / 주간",
+    colDownloads: "다운로드",
+    colScore: "점수",
+    colLang: "언어",
+    colSummary: "요약",
+    bestGuideCta: "추천 큐레이션 가이드 보기",
+    compareCta: "인기 플러그인 1:1 비교",
+    faqTitle: "자주 묻는 질문 (FAQ)",
+  },
+};
+const ui = UI_COPY[locale];
+const countLine =
+  hub.total > HUB_LIST_LIMIT
+    ? t("Plugins.hub.showingTop", { shown: hub.plugins.length, total: hub.total })
+    : t("Plugins.hub.showingAll", { total: hub.total });
 ---
 
 <Base
@@ -32,17 +124,83 @@ const labels = Object.fromEntries(categories.map((c) => [c.slug, t(`Plugins.cate
   path={`/plugins/c/${category}`}
   title={t("Meta.hubCategoryTitle", { name, count: hub.total })}
   description={t("Meta.hubCategoryDescription", { name, count: hub.total })}
-  jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, hub.plugins)]}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, hub.plugins), faqPageJsonLd(guide.faqs)]}
 >
-  <HubShell
-    locale={locale}
-    crumbs={crumbs}
-    heading={heading}
-    countLine={hub.total > HUB_LIST_LIMIT
-      ? t("Plugins.hub.showingTop", { shown: hub.plugins.length, total: hub.total })
-      : t("Plugins.hub.showingAll", { total: hub.total })}
-    plugins={hub.plugins}
-  >
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold sm:text-3xl">{heading}</h1>
+    <p class="mt-1.5 text-sm text-muted-foreground tabular-nums">{countLine}</p>
+
+    <!-- 选型导购摘要（GEO Answer-First + SEO 独有正文） -->
+    <section class="mt-6 rounded-xl border border-border/60 bg-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold tracking-tight text-foreground">{ui.guideTitle}</h2>
+        <div class="flex flex-wrap gap-3 text-xs">
+          <a href={`/${locale}/best/${guide.bestSlug}`} class="font-medium text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">
+            {ui.bestGuideCta} →
+          </a>
+          <a href={`/${locale}/compare`} class="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            {ui.compareCta} →
+          </a>
+        </div>
+      </div>
+      <p class="mt-2.5 text-sm leading-relaxed text-muted-foreground">{guide.summary}</p>
+      <p class="mt-2 text-xs leading-relaxed text-muted-foreground/90">{guide.selectionTip}</p>
+    </section>
+
+    <!-- Top 5 权威对比表（面向 Featured Snippet 与 AI RAG 直接引用） -->
+    {
+      top5Full.length > 0 && (
+        <section class="mt-6">
+          <h2 class="text-base font-semibold tracking-tight">{ui.topTableTitle}</h2>
+          <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+                  <th class="px-3.5 py-2.5 font-medium">{ui.colPlugin}</th>
+                  <th class="px-3 py-2.5 text-right font-medium">{ui.colStars}</th>
+                  <th class="px-3 py-2.5 text-right font-medium">{ui.colDownloads}</th>
+                  <th class="px-3 py-2.5 text-center font-medium">{ui.colScore}</th>
+                  <th class="px-3 py-2.5 font-medium">{ui.colLang}</th>
+                  <th class="px-3.5 py-2.5 font-medium">{ui.colSummary}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/60">
+                {top5Full.map((p) => {
+                  const desc = localizePluginDescription(p.fullName, locale, p.description);
+                  return (
+                    <tr class="hover:bg-muted/20">
+                      <td class="px-3.5 py-2.5 font-mono text-xs font-semibold whitespace-nowrap">
+                        <a href={`/${locale}/plugins/${p.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">
+                          {p.name}
+                        </a>
+                      </td>
+                      <td class="px-3 py-2.5 text-right text-xs whitespace-nowrap tabular-nums">
+                        {p.stars.toLocaleString("en-US")}
+                        {p.starGrowth > 0 && <span class="ml-1 text-emerald-600 dark:text-emerald-400">+{p.starGrowth}</span>}
+                      </td>
+                      <td class="px-3 py-2.5 text-right text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                        {p.downloads?.total ? formatDownloads(p.downloads.total) : "-"}
+                      </td>
+                      <td class="px-3 py-2.5 text-center">
+                        <ScoreBadge score={p.score} locale={locale} />
+                      </td>
+                      <td class="px-3 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{p.language || "-"}</td>
+                      <td class="max-w-xs px-3.5 py-2.5 text-xs text-muted-foreground">
+                        <span class="line-clamp-2">{desc || "-"}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )
+    }
+
+    <PluginCardList plugins={cards} locale={locale} />
+
     {
       hub.total > HUB_LIST_LIMIT && (
         <p class="mt-6 text-sm">
@@ -52,6 +210,9 @@ const labels = Object.fromEntries(categories.map((c) => [c.slug, t(`Plugins.cate
         </p>
       )
     }
+
+    <FaqSection heading={ui.faqTitle} items={guide.faqs} />
+
     <FacetNav
       locale={locale}
       title={t("Plugins.hub.browseCategories")}
@@ -60,5 +221,5 @@ const labels = Object.fromEntries(categories.map((c) => [c.slug, t(`Plugins.cate
       activeSlug={category}
       labels={labels}
     />
-  </HubShell>
+  </div>
 </Base>

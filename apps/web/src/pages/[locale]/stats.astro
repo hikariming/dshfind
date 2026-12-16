@@ -1,0 +1,433 @@
+---
+/**
+ * DSH 生态实时数据报告页：/[locale]/stats（4 语言静态预渲染）。
+ * 作为全网唯一一手数据源（总插件数、分类分布、语言分布、下载 Top 10、周增速 Top 10、评分分布），
+ * 附带 Dataset JSON-LD，供开发者、媒体与 AI 搜索引擎（GEO）权威引用。
+ */
+import type { GetStaticPaths } from "astro";
+
+import { CATEGORY_BEST_SLUG } from "@/lib/category-guides";
+import { PLUGIN_CATEGORIES } from "@/lib/categories";
+import { formatDownloads } from "@/lib/downloads";
+import { getPluginEditorial } from "@/lib/plugin-i18n";
+import { isIndexablePlugin } from "@/lib/plugin-indexing";
+import { pluginAuthorCount as authorCount, realPlugins } from "@/lib/plugins-real";
+import { SITE_URL } from "@/lib/site";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
+import Base from "~/layouts/Base.astro";
+import { locales, translator, type Locale } from "~/i18n";
+
+export const getStaticPaths = (() => locales.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
+
+const locale = Astro.params.locale as Locale;
+const t = translator(locale);
+
+const clean = realPlugins.filter((p) => !p.isRisky);
+const totalPlugins = clean.length;
+const indexableCount = clean.filter((p) =>
+  isIndexablePlugin({
+    fullName: p.fullName,
+    isRisky: p.isRisky,
+    isFeatured: p.isFeatured,
+    isOfficial: p.isOfficial,
+    stars: p.stars,
+    hasIntro: Object.values(getPluginEditorial(p.fullName)?.intro ?? {}).some(Boolean),
+    downloads: p.downloads?.total ?? 0,
+  }),
+).length;
+const scoredPlugins = clean.filter((p) => p.score != null);
+const sGradeCount = scoredPlugins.filter((p) => (p.score ?? 0) >= 85).length;
+const aGradeCount = scoredPlugins.filter((p) => (p.score ?? 0) >= 70 && (p.score ?? 0) < 85).length;
+const withDownloads = clean.filter((p) => (p.downloads?.total ?? 0) > 0);
+const totalDownloads = withDownloads.reduce((sum, p) => sum + (p.downloads?.total ?? 0), 0);
+const latestDate = clean.reduce((acc, p) => (p.pushedAt > acc ? p.pushedAt : acc), "").slice(0, 10);
+
+const catStats = PLUGIN_CATEGORIES.map((cat) => {
+  const list = clean.filter((p) => p.category === cat);
+  const top = list[0];
+  return {
+    cat,
+    count: list.length,
+    pct: totalPlugins ? ((list.length / totalPlugins) * 100).toFixed(1) : "0.0",
+    topName: top?.name ?? "-",
+    topFullName: top?.fullName ?? "",
+    topStars: top?.stars ?? 0,
+    bestSlug: CATEGORY_BEST_SLUG[cat],
+  };
+}).sort((a, b) => b.count - a.count);
+
+const langMap = new Map<string, number>();
+for (const p of clean) {
+  if (!p.language) continue;
+  langMap.set(p.language, (langMap.get(p.language) ?? 0) + 1);
+}
+const topLangs = [...langMap.entries()]
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 10)
+  .map(([lang, count]) => ({
+    lang,
+    count,
+    pct: totalPlugins ? ((count / totalPlugins) * 100).toFixed(1) : "0.0",
+  }));
+
+const topDownloads = [...withDownloads]
+  .sort((a, b) => (b.downloads?.total ?? 0) - (a.downloads?.total ?? 0))
+  .slice(0, 10);
+
+const topGrowth = [...clean]
+  .filter((p) => p.starGrowth > 0)
+  .sort((a, b) => b.starGrowth - a.starGrowth || b.stars - a.stars)
+  .slice(0, 10);
+
+const COPY: Record<
+  Locale,
+  {
+    metaTitle: string;
+    metaDesc: string;
+    crumbSelf: string;
+    heading: string;
+    subtitle: string;
+    kTotal: string;
+    kAuthors: string;
+    kQuality: string;
+    kDownloads: string;
+    secCat: string;
+    secLang: string;
+    secDl: string;
+    secGrowth: string;
+    secMethod: string;
+    methodBody: string;
+    colCat: string;
+    colCount: string;
+    colShare: string;
+    colLeader: string;
+    colGuide: string;
+    colLang: string;
+    colPlugin: string;
+    colStars: string;
+    colDownloads: string;
+    colGrowth: string;
+    colScore: string;
+    guideLink: string;
+  }
+> = {
+  zh: {
+    metaTitle: "2026 DeepSeek Harness (DSH) 插件生态实时数据报告",
+    metaDesc: `dshfind 每日实测统计：DeepSeek Harness 生态共收录 ${totalPlugins.toLocaleString("en-US")} 款开源插件、${authorCount.toLocaleString("en-US")} 位作者，含 9 大分类占比、语言分布、全网下载榜与周增速榜。`,
+    crumbSelf: "生态数据报告",
+    heading: "DeepSeek Harness (DSH) 插件生态实时数据报告",
+    subtitle: `每日自动同步 GitHub \`dsh-plugin\` 主题、npm / 镜像与 GitHub Release 下载数据（快照日期：${latestDate}）。可直接引用本页一手统计。`,
+    kTotal: "收录插件总数",
+    kAuthors: "独立插件作者",
+    kQuality: "活跃优质插件（可索引）",
+    kDownloads: "累计实测下载量",
+    secCat: "一、9 大插件分类分布",
+    secLang: "二、Top 10 开发语言分布",
+    secDl: "三、全网实测下载量 Top 10",
+    secGrowth: "四、近 7 天 Star 增速 Top 10",
+    secMethod: "统计口径与引用说明",
+    methodBody: `本报告基于 dshfind 每日两次自动同步的公开数据集生成（覆盖 ${totalPlugins.toLocaleString("en-US")} 个有效仓库，已排除风险与偏题项目；其中 ${scoredPlugins.length} 款已完成综合评分，含 S 级 ${sGradeCount} 款、A 级 ${aGradeCount} 款）。开放 JSON API 见 https://api.dshfind.com/v1/plugins，机器可读知识手册见 https://dshfind.com/llms-full.txt。`,
+    colCat: "分类",
+    colCount: "插件数",
+    colShare: "占比",
+    colLeader: "头部代表",
+    colGuide: "专题榜",
+    colLang: "语言",
+    colPlugin: "插件",
+    colStars: "Stars",
+    colDownloads: "累计下载",
+    colGrowth: "7 天增量",
+    colScore: "评分",
+    guideLink: "精选榜 →",
+  },
+  en: {
+    metaTitle: "DeepSeek Harness (DSH) Plugin Ecosystem Statistics & Report (2026)",
+    metaDesc: `Live DeepSeek Harness ecosystem stats tracked daily by dshfind: ${totalPlugins.toLocaleString("en-US")} plugins, ${authorCount.toLocaleString("en-US")} authors, category breakdown, language share, top downloads, and weekly growth.`,
+    crumbSelf: "Ecosystem Stats",
+    heading: "DeepSeek Harness (DSH) Plugin Ecosystem Report",
+    subtitle: `First-party ecosystem metrics synced twice daily from GitHub \`dsh-plugin\`, npm/mirror registries, and GitHub Releases (snapshot: ${latestDate}).`,
+    kTotal: "Tracked Plugins",
+    kAuthors: "Unique Authors",
+    kQuality: "Quality-Indexed Plugins",
+    kDownloads: "Tracked Downloads",
+    secCat: "1. Plugins by Category",
+    secLang: "2. Top 10 Programming Languages",
+    secDl: "3. Top 10 Most Downloaded Plugins",
+    secGrowth: "4. Top 10 Fastest-Growing Plugins (7d)",
+    secMethod: "Methodology & Open Data",
+    methodBody: `Generated from dshfind's twice-daily dataset (${totalPlugins.toLocaleString("en-US")} valid non-risky repositories; ${scoredPlugins.length} quality-scored including ${sGradeCount} S-grade and ${aGradeCount} A-grade plugins). Public API: https://api.dshfind.com/v1/plugins · LLM catalog: https://dshfind.com/llms-full.txt.`,
+    colCat: "Category",
+    colCount: "Plugins",
+    colShare: "Share",
+    colLeader: "Top Plugin",
+    colGuide: "Best Guide",
+    colLang: "Language",
+    colPlugin: "Plugin",
+    colStars: "Stars",
+    colDownloads: "Downloads",
+    colGrowth: "7d Growth",
+    colScore: "Score",
+    guideLink: "Guide →",
+  },
+  ja: {
+    metaTitle: "2026年 DeepSeek Harness (DSH) プラグインエコシステム統計レポート",
+    metaDesc: `dshfind 毎日集計：DSH プラグイン総数 ${totalPlugins.toLocaleString("en-US")} 件、開発者 ${authorCount.toLocaleString("en-US")} 名。カテゴリ別・言語別分布とダウンロード・急上昇ランキング。`,
+    crumbSelf: "エコシステム統計",
+    heading: "DeepSeek Harness (DSH) エコシステム統計レポート",
+    subtitle: `GitHub \`dsh-plugin\`・npm・GitHub Release を 1 日 2 回自動集計した一次データ（スナップショット：${latestDate}）。`,
+    kTotal: "収録プラグイン総数",
+    kAuthors: "開発者数",
+    kQuality: "注目プラグイン数",
+    kDownloads: "累計実測ダウンロード",
+    secCat: "1. カテゴリ別分布（9分野）",
+    secLang: "2. 開発言語 Top 10",
+    secDl: "3. ダウンロード数 Top 10",
+    secGrowth: "4. 週間スター急上昇 Top 10",
+    secMethod: "集計基準とオープンデータ",
+    methodBody: `dshfind の日次同期データセット（有効 ${totalPlugins.toLocaleString("en-US")} 件、品質評価済み ${scoredPlugins.length} 件うち S ランク ${sGradeCount}・A ランク ${aGradeCount}）から自動生成しています。公開 API：https://api.dshfind.com/v1/plugins`,
+    colCat: "カテゴリ",
+    colCount: "件数",
+    colShare: "構成比",
+    colLeader: "代表プラグイン",
+    colGuide: "特集",
+    colLang: "言語",
+    colPlugin: "プラグイン",
+    colStars: "Stars",
+    colDownloads: "DL 数",
+    colGrowth: "7日間増",
+    colScore: "スコア",
+    guideLink: "特集 →",
+  },
+  ko: {
+    metaTitle: "2026년 DeepSeek Harness (DSH) 플러그인 생태계 실시간 통계 보고서",
+    metaDesc: `dshfind 매일 집계: 총 ${totalPlugins.toLocaleString("en-US")}개 DSH 플러그인, ${authorCount.toLocaleString("en-US")}명 개발자. 카테고리·언어 분포, 최다 다운로드 및 주간 급상승 순위.`,
+    crumbSelf: "생태계 통계",
+    heading: "DeepSeek Harness (DSH) 생태계 실시간 통계 보고서",
+    subtitle: `GitHub \`dsh-plugin\`, npm/미러, GitHub Release 데이터를 하루 두 번 자동 집계한 1차 통계입니다(스냅샷: ${latestDate}).`,
+    kTotal: "전체 플러그인 수",
+    kAuthors: "독립 개발자 수",
+    kQuality: "주요 검증 플러그인",
+    kDownloads: "누적 실측 다운로드",
+    secCat: "1. 카테고리별 분포 (9개 분야)",
+    secLang: "2. 상위 10개 개발 언어",
+    secDl: "3. 누적 다운로드 Top 10",
+    secGrowth: "4. 최근 7일 스타 급상승 Top 10",
+    secMethod: "집계 기준 및 오픈 데이터",
+    methodBody: `dshfind 일일 동기화 데이터셋(유효 ${totalPlugins.toLocaleString("en-US")}개, 품질 평가 완료 ${scoredPlugins.length}개 중 S등급 ${sGradeCount}·A등급 ${aGradeCount}) 기반입니다. 공개 API: https://api.dshfind.com/v1/plugins`,
+    colCat: "카테고리",
+    colCount: "플러그인 수",
+    colShare: "비중",
+    colLeader: "대표 플러그인",
+    colGuide: "가이드",
+    colLang: "언어",
+    colPlugin: "플러그인",
+    colStars: "Stars",
+    colDownloads: "다운로드",
+    colGrowth: "7일 증가",
+    colScore: "점수",
+    guideLink: "가이드 →",
+  },
+};
+
+const ui = COPY[locale];
+const crumbs = [
+  { name: "dshfind", path: "" },
+  { name: ui.crumbSelf, path: "/stats" },
+];
+
+const datasetJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: ui.metaTitle,
+  description: ui.metaDesc,
+  url: `${SITE_URL}/${locale}/stats`,
+  license: "https://opensource.org/licenses/MIT",
+  dateModified: latestDate || undefined,
+  creator: { "@type": "Organization", name: "dshfind", url: SITE_URL },
+  distribution: [
+    {
+      "@type": "DataDownload",
+      encodingFormat: "application/json",
+      contentUrl: "https://api.dshfind.com/v1/plugins",
+    },
+    {
+      "@type": "DataDownload",
+      encodingFormat: "text/markdown",
+      contentUrl: `${SITE_URL}/llms-full.txt`,
+    },
+  ],
+};
+---
+
+<Base
+  locale={locale}
+  path="/stats"
+  title={ui.metaTitle}
+  description={ui.metaDesc}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs), datasetJsonLd]}
+>
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{ui.heading}</h1>
+    <p class="mt-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">{ui.subtitle}</p>
+
+    <!-- 4 个关键大指标 -->
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-border/60 bg-card p-4">
+        <div class="text-xs text-muted-foreground">{ui.kTotal}</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{totalPlugins.toLocaleString("en-US")}</div>
+      </div>
+      <div class="rounded-xl border border-border/60 bg-card p-4">
+        <div class="text-xs text-muted-foreground">{ui.kAuthors}</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{authorCount.toLocaleString("en-US")}</div>
+      </div>
+      <div class="rounded-xl border border-border/60 bg-card p-4">
+        <div class="text-xs text-muted-foreground">{ui.kQuality}</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{indexableCount.toLocaleString("en-US")}</div>
+      </div>
+      <div class="rounded-xl border border-border/60 bg-card p-4">
+        <div class="text-xs text-muted-foreground">{ui.kDownloads}</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{formatDownloads(totalDownloads)}</div>
+      </div>
+    </div>
+
+    <!-- 分类分布表 -->
+    <section class="mt-10">
+      <h2 class="text-lg font-semibold tracking-tight">{ui.secCat}</h2>
+      <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+              <th class="px-4 py-2.5 font-medium">{ui.colCat}</th>
+              <th class="px-3 py-2.5 text-right font-medium">{ui.colCount}</th>
+              <th class="px-3 py-2.5 text-right font-medium">{ui.colShare}</th>
+              <th class="px-3 py-2.5 font-medium">{ui.colLeader}</th>
+              <th class="px-4 py-2.5 text-right font-medium">{ui.colGuide}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/60 text-xs sm:text-sm">
+            {catStats.map((row) => (
+              <tr class="hover:bg-muted/20">
+                <td class="px-4 py-2.5 font-medium">
+                  <a href={`/${locale}/plugins/c/${row.cat}`} class="text-brand-600 hover:underline dark:text-brand-300">
+                    {t(`Plugins.categories.${row.cat}`)}
+                  </a>
+                </td>
+                <td class="px-3 py-2.5 text-right tabular-nums">{row.count.toLocaleString("en-US")}</td>
+                <td class="px-3 py-2.5 text-right text-muted-foreground tabular-nums">{row.pct}%</td>
+                <td class="px-3 py-2.5 font-mono text-xs">
+                  {row.topFullName ? (
+                    <a href={`/${locale}/plugins/${row.topFullName}`} class="hover:underline">
+                      {row.topName} <span class="text-muted-foreground">({row.topStars.toLocaleString("en-US")}★)</span>
+                    </a>
+                  ) : "-"}
+                </td>
+                <td class="px-4 py-2.5 text-right text-xs">
+                  <a href={`/${locale}/best/${row.bestSlug}`} class="text-muted-foreground hover:text-foreground hover:underline">
+                    {ui.guideLink}
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 语言分布 -->
+    <section class="mt-10">
+      <h2 class="text-lg font-semibold tracking-tight">{ui.secLang}</h2>
+      <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
+              <th class="px-4 py-2.5 font-medium">{ui.colLang}</th>
+              <th class="px-3 py-2.5 text-right font-medium">{ui.colCount}</th>
+              <th class="px-4 py-2.5 text-right font-medium">{ui.colShare}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/60 text-xs sm:text-sm">
+            {topLangs.map((row) => (
+              <tr class="hover:bg-muted/20">
+                <td class="px-4 py-2.5 font-medium">{row.lang}</td>
+                <td class="px-3 py-2.5 text-right tabular-nums">{row.count.toLocaleString("en-US")}</td>
+                <td class="px-4 py-2.5 text-right text-muted-foreground tabular-nums">{row.pct}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 下载 Top 10 & 周增速 Top 10 -->
+    <div class="mt-10 grid gap-8 lg:grid-cols-2">
+      <section>
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-base font-semibold tracking-tight">{ui.secDl}</h2>
+          <a href={`/${locale}/best/most-downloaded`} class="text-xs text-brand-600 hover:underline dark:text-brand-300">{ui.guideLink}</a>
+        </div>
+        <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-border/60 bg-muted/40 text-muted-foreground">
+                <th class="px-3 py-2 font-medium">{ui.colPlugin}</th>
+                <th class="px-3 py-2 text-right font-medium">{ui.colDownloads}</th>
+                <th class="px-3 py-2 text-center font-medium">{ui.colScore}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/60">
+              {topDownloads.map((p) => (
+                <tr class="hover:bg-muted/20">
+                  <td class="px-3 py-2 font-mono font-semibold">
+                    <a href={`/${locale}/plugins/${p.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">{p.name}</a>
+                  </td>
+                  <td class="px-3 py-2 text-right tabular-nums">{formatDownloads(p.downloads!.total)}</td>
+                  <td class="px-3 py-2 text-center"><ScoreBadge score={p.score} locale={locale} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-base font-semibold tracking-tight">{ui.secGrowth}</h2>
+          <a href={`/${locale}/best/trending-weekly`} class="text-xs text-brand-600 hover:underline dark:text-brand-300">{ui.guideLink}</a>
+        </div>
+        <div class="mt-3 overflow-x-auto rounded-xl border border-border/60 bg-card">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-border/60 bg-muted/40 text-muted-foreground">
+                <th class="px-3 py-2 font-medium">{ui.colPlugin}</th>
+                <th class="px-3 py-2 text-right font-medium">{ui.colGrowth}</th>
+                <th class="px-3 py-2 text-right font-medium">{ui.colStars}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/60">
+              {topGrowth.map((p) => (
+                <tr class="hover:bg-muted/20">
+                  <td class="px-3 py-2 font-mono font-semibold">
+                    <a href={`/${locale}/plugins/${p.fullName}`} class="text-brand-600 hover:underline dark:text-brand-300">{p.name}</a>
+                  </td>
+                  <td class="px-3 py-2 text-right font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                    +{p.starGrowth.toLocaleString("en-US")}
+                  </td>
+                  <td class="px-3 py-2 text-right text-muted-foreground tabular-nums">{p.stars.toLocaleString("en-US")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- 统计口径 -->
+    <section class="mt-10 rounded-xl border border-border/60 bg-card p-5">
+      <h2 class="text-sm font-semibold">{ui.secMethod}</h2>
+      <p class="mt-2 text-xs leading-relaxed text-muted-foreground">{ui.methodBody}</p>
+    </section>
+  </div>
+</Base>

@@ -18,6 +18,8 @@ export interface SidecarEntry {
   t: string[];
   /** 运营在 plugin-i18n 编辑稿里核对过的安装命令（优先级仅次于库里的 install_cmd） */
   c?: string;
+  /** 本插件参与的热门横向对比 [pairSlug, opponentName] */
+  cmp?: [string, string][];
 }
 
 export type SidecarShard = Record<string, SidecarEntry>;

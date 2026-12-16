@@ -1,0 +1,159 @@
+---
+/** Best 专题总索引页：/[locale]/best（4 语言预渲染），一站式直达全部 24 个高意图推荐榜。 */
+import type { GetStaticPaths } from "astro";
+
+import { listBestCollections } from "@/lib/best-collections";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import Base from "~/layouts/Base.astro";
+import { locales, type Locale } from "~/i18n";
+
+export const getStaticPaths = (() => locales.map((locale) => ({ params: { locale } }))) satisfies GetStaticPaths;
+
+const locale = Astro.params.locale as Locale;
+const collections = listBestCollections();
+
+const COPY: Record<
+  Locale,
+  {
+    metaTitle: string;
+    metaDesc: string;
+    heading: string;
+    subtitle: string;
+    crumbHome: string;
+    crumbSelf: string;
+    groups: Record<"core" | "workflow" | "ranking" | "stack", string>;
+    pluginsCount: (n: number) => string;
+    ctaCompare: string;
+    ctaStats: string;
+  }
+> = {
+  zh: {
+    metaTitle: "2026 DeepSeek Harness (DSH) 最佳插件专题推荐榜",
+    metaDesc: "按场景精选 24 个 DeepSeek Harness (DSH) 最佳插件专题：MCP、长期记忆、多智能体、飞书/微信接入、桌面宠物、下载榜与高分榜，每日自动更新。",
+    heading: "2026 DSH 最佳插件专题推荐榜",
+    subtitle: "不知道装什么插件？按真实使用场景、生态榜单与技术栈整理 24 份对比指南，数据每日同步自 GitHub 与全网下载实测。",
+    crumbHome: "dshfind",
+    crumbSelf: "精选专题",
+    groups: {
+      core: "核心能力专题",
+      workflow: "热门使用场景",
+      ranking: "全站权威榜单",
+      stack: "按开发语言精选",
+    },
+    pluginsCount: (n) => `${n.toLocaleString("en-US")} 款匹配插件`,
+    ctaCompare: "热门插件 1v1 横向对比 →",
+    ctaStats: "查看 DSH 生态实时数据报告 →",
+  },
+  en: {
+    metaTitle: "Best DeepSeek Harness (DSH) Plugin Guides (2026)",
+    metaDesc: "24 curated DeepSeek Harness plugin guides by use case, leaderboard, and tech stack—MCP, memory, multi-agent, IM channels, desktop pets, and more.",
+    heading: "Best DeepSeek Harness (DSH) Plugin Guides",
+    subtitle: "Find the right plugin fast across 24 curated use-case guides and live leaderboards, synced twice daily from GitHub, npm, and dshfind quality scores.",
+    crumbHome: "dshfind",
+    crumbSelf: "Best Guides",
+    groups: {
+      core: "Core Capabilities",
+      workflow: "Popular Workflows & Use Cases",
+      ranking: "Live Leaderboards",
+      stack: "By Tech Stack",
+    },
+    pluginsCount: (n) => `${n.toLocaleString("en-US")} matching plugins`,
+    ctaCompare: "Compare top plugins side-by-side →",
+    ctaStats: "View live DSH ecosystem stats →",
+  },
+  ja: {
+    metaTitle: "2026年 DeepSeek Harness (DSH) おすすめプラグイン特集一覧",
+    metaDesc: "MCP・長期記憶・マルチエージェント・チャット連携・ダウンロード数・S/A ランクなど 24 分野の DSH おすすめプラグイン特集を毎日更新。",
+    heading: "2026年 DSH おすすめプラグイン特集",
+    subtitle: "用途・ランキング・開発言語別に 24 の厳選ガイドを用意。GitHub スター・ダウンロード数・品質スコアを毎日自動更新しています。",
+    crumbHome: "dshfind",
+    crumbSelf: "おすすめ特集",
+    groups: {
+      core: "コア機能特集",
+      workflow: "用途・ワークフロー別",
+      ranking: "公式ランキング",
+      stack: "開発言語別",
+    },
+    pluginsCount: (n) => `${n.toLocaleString("en-US")} 件のプラグイン`,
+    ctaCompare: "人気プラグインを横並び比較 →",
+    ctaStats: "DSH エコシステム統計レポート →",
+  },
+  ko: {
+    metaTitle: "2026년 DeepSeek Harness (DSH) 추천 플러그인 가이드 모음",
+    metaDesc: "MCP, 장기 기억, 멀티 에이전트, 메신저 연동, 최다 다운로드, S/A 등급 등 24개 주제별 DSH 추천 플러그인 가이드를 매일 업데이트합니다.",
+    heading: "2026년 DSH 추천 플러그인 가이드",
+    subtitle: "용도별·순위별·언어별 24개 큐레이션 가이드로 나에게 딱 맞는 플러그인을 빠르게 찾으세요. GitHub 스타와 다운로드, 품질 점수가 매일 동기화됩니다.",
+    crumbHome: "dshfind",
+    crumbSelf: "추천 가이드",
+    groups: {
+      core: "핵심 기능 가이드",
+      workflow: "인기 워크플로 및 용도별",
+      ranking: "실시간 리더보드",
+      stack: "개발 언어별",
+    },
+    pluginsCount: (n) => `${n.toLocaleString("en-US")}개 플러그인`,
+    ctaCompare: "인기 플러그인 1:1 비교 →",
+    ctaStats: "DSH 생태계 실시간 통계 보고서 →",
+  },
+};
+
+const ui = COPY[locale];
+const crumbs = [
+  { name: ui.crumbHome, path: "" },
+  { name: ui.crumbSelf, path: "/best" },
+];
+const groupOrder = ["core", "workflow", "ranking", "stack"] as const;
+---
+
+<Base
+  locale={locale}
+  path="/best"
+  title={ui.metaTitle}
+  description={ui.metaDesc}
+  jsonLd={[breadcrumbJsonLd(locale, crumbs)]}
+>
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+    <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{ui.heading}</h1>
+    <p class="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{ui.subtitle}</p>
+    <div class="mt-4 flex flex-wrap gap-4 text-xs font-medium">
+      <a href={`/${locale}/compare`} class="text-brand-600 underline-offset-4 hover:underline dark:text-brand-300">{ui.ctaCompare}</a>
+      <a href={`/${locale}/stats`} class="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{ui.ctaStats}</a>
+    </div>
+
+    {
+      groupOrder.map((grp) => {
+        const items = collections.filter((c) => c.spec.group === grp);
+        return (
+          <section class="mt-10">
+            <h2 class="text-base font-semibold tracking-tight">{ui.groups[grp]}</h2>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((item) => {
+                const c = item.spec.copy[locale];
+                const top3 = item.plugins.slice(0, 3).map((p) => p.name).join(" · ");
+                return (
+                  <li>
+                    <a
+                      href={`/${locale}/best/${item.spec.slug}`}
+                      class="flex h-full flex-col justify-between rounded-xl border border-border/60 bg-card p-4 transition-colors hover:border-brand-500/60"
+                    >
+                      <div>
+                        <div class="text-sm font-semibold text-foreground">{c.shortTitle}</div>
+                        <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{c.description}</p>
+                      </div>
+                      <div class="mt-3 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
+                        <div class="font-medium text-foreground/80 tabular-nums">{ui.pluginsCount(item.total)}</div>
+                        <div class="mt-0.5 truncate font-mono">{top3}</div>
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })
+    }
+  </div>
+</Base>

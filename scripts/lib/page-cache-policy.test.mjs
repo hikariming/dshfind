@@ -24,7 +24,7 @@ test('exports the route and response policies', () => {
 
 test('all phase explicitly allows public routes with their TTLs', () => {
   for (const locale of ['en', 'zh', 'ja', 'ko']) {
-    for (const suffix of ['', '/plugins', '/plugins/browse', '/plugins/all/1', '/plugins/all/123', '/plugins/c/tools', '/plugins/t/test', '/plugins/lang/rust', '/plugins/owner/repo', '/docs', '/docs/start/install', '/learn', '/learn/guide']) {
+    for (const suffix of ['', '/plugins', '/plugins/browse', '/plugins/all/1', '/plugins/all/123', '/plugins/c/tools', '/plugins/t/test', '/plugins/lang/rust', '/plugins/owner/repo', '/docs', '/docs/start/install', '/learn', '/learn/guide', '/best', '/best/mcp', '/compare', '/compare/a-vs-b', '/stats']) {
       assert.equal(policy.cacheTtl(`/${locale}${suffix}`), 43200, suffix);
     }
     for (const suffix of ['/bbs', '/bbs/t/some-thread']) assert.equal(policy.cacheTtl(`/${locale}${suffix}`), 60);

@@ -11,14 +11,23 @@ const { locale } = Astro.props;
 const t = translator(locale);
 // 站内链接补语言前缀；外链原样
 const href = (h: string) => (h.startsWith("http") ? h : `/${locale}${h}`);
+const extraLabels: Record<Locale, { best: string; compare: string; stats: string }> = {
+  zh: { best: "精选专题榜", compare: "插件横向对比", stats: "生态数据报告" },
+  en: { best: "Best Guides", compare: "Compare Plugins", stats: "Ecosystem Stats" },
+  ja: { best: "おすすめ特集", compare: "プラグイン比較", stats: "エコシステム統計" },
+  ko: { best: "추천 가이드", compare: "플러그인 비교", stats: "생태계 통계" },
+};
+const extra = extraLabels[locale];
 const groups = [
   {
     title: t("Footer.product"),
     links: [
       { label: t("Footer.learn"), href: "/learn" },
       { label: t("Footer.plugins"), href: "/plugins" },
-      // 全站每一页都能一跳到分类索引，索引页再散出全部 hub——插件详情页拿到站内权重的主通路
+      // 全站每一页都能一跳到分类索引、精选专题与对比页——把站内权重高效传向高转化长尾矩阵
       { label: t("Footer.browse"), href: "/plugins/browse" },
+      { label: extra.best, href: "/best" },
+      { label: extra.compare, href: "/compare" },
     ],
   },
   {
@@ -26,7 +35,7 @@ const groups = [
     links: [
       { label: t("Footer.docs"), href: "/docs" },
       { label: t("Footer.cordis"), href: "/learn/cordis" },
-      { label: "DSH 入门指南", href: "/learn#dsh-intro" },
+      { label: extra.stats, href: "/stats" },
       { label: t("Footer.glossary"), href: "/learn/cordis#glossary" },
     ],
   },
