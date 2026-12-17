@@ -27,7 +27,7 @@ function staticEntries(base: URL): Promise<Entry[]> {
         // 站内详情页，不是 GitHub
         href: `/plugins/${p.fullName}`,
         stars: p.stars,
-        featured: p.isFeatured,
+        featured: Boolean(p.isFeatured),
         hay: `${p.fullName} ${p.description} ${p.tags.join(" ")}`.toLowerCase(),
       })),
     );

@@ -156,10 +156,25 @@ export default function PluginsBrowser({
       if (started) return;
       started = true;
       loadNowRef.current = null;
-      fetch("/api/plugins-data", { credentials: "omit" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((d: FullData) => {
-          if (alive) setFull(d);
+      Promise.all([
+        fetch("/api/plugins-data", { credentials: "omit" }).then((r) =>
+          r.ok ? (r.json() as Promise<FullData>) : Promise.reject(new Error(`HTTP ${r.status}`)),
+        ),
+        fetch(`/api/plugins-i18n/${locale}.json`, { credentials: "omit" })
+          .then((r) => (r.ok ? (r.json() as Promise<Record<string, string>>) : null))
+          .catch(() => null),
+      ])
+        .then(([d, locMap]) => {
+          if (!alive) return;
+          if (locMap) {
+            const merged: Record<string, Record<string, string>> = { ...d.i18nDescriptions };
+            for (const [k, text] of Object.entries(locMap)) {
+              merged[k] = { ...merged[k], [locale]: text };
+            }
+            setFull({ plugins: d.plugins, i18nDescriptions: merged });
+          } else {
+            setFull(d);
+          }
         })
         // 失败必须显式暴露：静默吞掉的话筛选会一直只作用于首屏 100 条，计数牌却写着全量数字
         .catch(() => {
