@@ -13,10 +13,12 @@ import { downloadTier, formatDownloads } from "@/lib/downloads";
 import { pluginOgImage } from "@/lib/og";
 import { isIndexablePlugin } from "@/lib/plugin-indexing";
 import { renamedTo } from "@/lib/plugin-renames";
+import { getCuratedPluginSeo } from "@/lib/plugin-seo-curated";
 import { tagSlug } from "@/lib/plugin-hubs-slug";
-import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { breadcrumbJsonLd, faqPageJsonLd } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/site";
 import Breadcrumb from "~/components/Breadcrumb.astro";
+import FaqSection from "~/components/FaqSection.astro";
 import PluginCardList from "~/components/PluginCardList.astro";
 import PluginDiscussion, { type DiscussionLabels } from "~/components/PluginDiscussion";
 import ScoreBadge from "~/components/ScoreBadge.astro";
@@ -47,8 +49,10 @@ if (!page) {
 const { plugin, readme, sidecar, related } = page;
 
 const live = plugin.i18n[locale];
-const intro = live?.intro;
-const highlights = live?.highlights;
+const curatedSeo = getCuratedPluginSeo(plugin.fullName, locale);
+const intro = live?.intro ?? curatedSeo?.intro;
+const highlights = live?.highlights?.length ? live.highlights : curatedSeo?.highlights;
+const curatedFaq = curatedSeo?.faq ?? [];
 // 安装命令优先级：运营核对（库）→ 编辑稿核对（旁车）→ 按 package.json/npm 推导；都没有就不编命令
 const curatedCmd = plugin.installCmd ?? sidecar.c ?? null;
 const installCmd = curatedCmd ?? plugin.installCmdAuto;
@@ -64,7 +68,7 @@ const indexable = isIndexablePlugin({
   isFeatured: plugin.isFeatured,
   isOfficial: plugin.isOfficial,
   stars: plugin.stars,
-  hasIntro: Object.values(plugin.i18n).some((row) => Boolean(row?.intro)),
+  hasIntro: Boolean(curatedSeo) || Object.values(plugin.i18n).some((row) => Boolean(row?.intro)),
   downloads: downloads?.total ?? 0,
 });
 
@@ -88,7 +92,14 @@ const displayScoredAt = (iso: string) => {
 };
 
 const title = t("Meta.pluginDetailTitle", { name: plugin.name });
-const metaDescription = description || t("Meta.pluginDetailFallbackDescription", { name: plugin.name, owner: plugin.owner });
+const fallbackDesc = t("Meta.pluginDetailFallbackDescription", { name: plugin.name, owner: plugin.owner });
+const metaDescription = curatedSeo?.intro
+  ? curatedSeo.intro.slice(0, 158)
+  : description && description.length >= 60
+    ? description
+    : description
+      ? `${description} · ${fallbackDesc}`.slice(0, 160)
+      : fallbackDesc;
 
 const crumbs = [
   { name: "dshfind", path: "" },
@@ -166,7 +177,7 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
   noindex={plugin.isRisky ? "noindex" : indexable ? false : "noindex, follow"}
   ogImage={plugin.isRisky ? undefined : { url: pluginOgImage(plugin.fullName, plugin.pushedAt), alt: title }}
   markdownAlternate={indexable ? `${SITE_URL}/md/plugins/${plugin.fullName}.md` : undefined}
-  jsonLd={[jsonLd, breadcrumbJsonLd(locale, crumbs)]}
+  jsonLd={[jsonLd, breadcrumbJsonLd(locale, crumbs), ...(curatedFaq.length ? [faqPageJsonLd(curatedFaq)] : [])]}
 >
   <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
     <a
@@ -551,6 +562,15 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
     }
 
     <!-- 标签：站内有 hub 页的链回站内，其余才外链 GitHub topic -->
+    {
+      curatedFaq.length > 0 && (
+        <FaqSection
+          heading={locale === "zh" ? `${plugin.name} 常见问题（FAQ）` : `${plugin.name} FAQ`}
+          items={curatedFaq}
+        />
+      )
+    }
+
     {
       plugin.tags.length > 0 && (
         <div class="mt-6 flex flex-wrap gap-1.5">
