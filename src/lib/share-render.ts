@@ -24,8 +24,8 @@ import {
 type Detail = Parameters<typeof pickHighlight>[0] & Parameters<typeof allChips>[0] & { name: string; owner: string };
 export type GetDetail = (fullName: string) => Promise<Detail | null>;
 
-/** README 里的小标被 camo 缓存，站内数据一天一同步，缓存 1 小时足够新鲜；未收录的短缓存 */
-export const SHARE_CACHE = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
+/** README 里的小标被 camo 缓存，站内数据一天一同步，边缘缓存 6 小时足够新鲜；未收录的短缓存 */
+export const SHARE_CACHE = "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400";
 export const SHARE_CACHE_SHORT = "public, max-age=60, s-maxage=300";
 
 /** 仓库改过名的话，作者 README 里还指着旧地址——直接按新名出图（不 301：camo 缓存的是字节，少一跳） */

@@ -22,6 +22,7 @@ import { readFileSync } from "node:fs";
 
 import { TOPIC, pluginTags } from "./lib/topics.mjs";
 import { classifyPlugin } from "./lib/categories.mjs";
+import { pluginRowChanged, snapshotDue } from "./lib/sync-diff.mjs";
 
 const API = "https://api.github.com";
 const CONCURRENCY = 10;
@@ -473,73 +474,149 @@ try {
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
 
+  // 增量 diff 预加载：读一次库内现状（D1 读比写便宜 1000 倍），只对真正有变化的仓库写 plugins，
+  // 只对指标变化或满心跳周期的仓库写 plugin_snapshots，把每日 D1 写入量压低 90%+。
+  const existingPlugins = new Map();
+  const latestSnapshots = new Map();
+  if (!ONLY.length) {
+    const snapSince = new Date(Date.now() - 15 * 86_400_000).toISOString().slice(0, 10);
+    const [pRs, sRs] = await Promise.all([
+      client.execute(
+        `SELECT full_name, name, owner, url, description, tags, language, stars,
+                contributors, pushed_at, archived, is_present, category, category_manual, is_insider
+         FROM plugins`,
+      ),
+      client.execute({
+        sql: `SELECT full_name, MAX(snapshot_date) AS snapshot_date
+              FROM plugin_snapshots
+              WHERE snapshot_date >= ?
+              GROUP BY full_name`,
+        args: [snapSince],
+      }),
+    ]);
+    for (const row of pRs.rows) existingPlugins.set(String(row.full_name), row);
+    for (const row of sRs.rows) latestSnapshots.set(String(row.full_name), String(row.snapshot_date));
+  }
+
   // 分类每天随仓库描述/topic 重算，但运营手工定的分类（category_manual=1）永不覆盖；
   // 内测白名单组织的仓库自动加 is_insider（只加不摘，手动标的照旧保留）
-  const upserts = repos.map((r, i) => ({
-    sql: `INSERT INTO plugins
-            (full_name, name, owner, url, description, tags, language, stars,
-             contributors, pushed_at, archived, first_seen_at, last_synced_at, is_present, category, is_insider)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
-          ON CONFLICT(full_name) DO UPDATE SET
-            name = excluded.name, owner = excluded.owner, url = excluded.url,
-            description = excluded.description, tags = excluded.tags,
-            language = excluded.language, stars = excluded.stars,
-            contributors = COALESCE(excluded.contributors, plugins.contributors),
-            pushed_at = excluded.pushed_at, archived = excluded.archived,
-            last_synced_at = excluded.last_synced_at, is_present = 1,
-            category = CASE WHEN plugins.category_manual = 1
-                            THEN plugins.category ELSE excluded.category END,
-            is_insider = CASE WHEN excluded.is_insider = 1 THEN 1 ELSE plugins.is_insider END`,
-    args: [
-      r.full_name,
-      r.name,
-      r.owner.login,
-      r.html_url,
-      (r.description ?? "").trim(),
-      JSON.stringify(pluginTags(r.topics)),
-      r.language ?? "",
-      r.stargazers_count ?? 0,
-      contributors[i],
-      r.pushed_at ?? "",
-      r.archived ? 1 : 0,
-      now,
-      now,
-      classifyPlugin({
-        name: r.name,
-        description: r.description ?? "",
-        tags: pluginTags(r.topics),
-      }),
-      INSIDER_OWNERS.has(r.owner.login.toLowerCase()) ? 1 : 0,
-    ],
-  }));
+  const upserts = [];
+  const snapshots = [];
+  for (let i = 0; i < repos.length; i++) {
+    const r = repos[i];
+    const tagsJson = JSON.stringify(pluginTags(r.topics));
+    const computedCategory = classifyPlugin({
+      name: r.name,
+      description: r.description ?? "",
+      tags: pluginTags(r.topics),
+    });
+    const nextRow = {
+      name: r.name,
+      owner: r.owner.login,
+      url: r.html_url,
+      description: (r.description ?? "").trim(),
+      tags: tagsJson,
+      language: r.language ?? "",
+      stars: r.stargazers_count ?? 0,
+      contributors: contributors[i],
+      pushed_at: r.pushed_at ?? "",
+      archived: r.archived ? 1 : 0,
+      category: computedCategory,
+      is_insider: INSIDER_OWNERS.has(r.owner.login.toLowerCase()) ? 1 : 0,
+    };
 
-  const snapshots = repos.map((r, i) => ({
-    sql: `INSERT OR REPLACE INTO plugin_snapshots
-            (full_name, snapshot_date, stars, contributors, pushed_at)
-          VALUES (?, ?, ?, ?, ?)`,
-    args: [
-      r.full_name,
-      today,
-      r.stargazers_count ?? 0,
-      contributors[i],
-      r.pushed_at ?? "",
-    ],
-  }));
+    const prev = ONLY.length ? undefined : existingPlugins.get(r.full_name);
+    if (ONLY.length || pluginRowChanged(prev, nextRow)) {
+      upserts.push({
+        sql: `INSERT INTO plugins
+                (full_name, name, owner, url, description, tags, language, stars,
+                 contributors, pushed_at, archived, first_seen_at, last_synced_at, is_present, category, is_insider)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+              ON CONFLICT(full_name) DO UPDATE SET
+                name = excluded.name, owner = excluded.owner, url = excluded.url,
+                description = excluded.description, tags = excluded.tags,
+                language = excluded.language, stars = excluded.stars,
+                contributors = COALESCE(excluded.contributors, plugins.contributors),
+                pushed_at = excluded.pushed_at, archived = excluded.archived,
+                last_synced_at = excluded.last_synced_at, is_present = 1,
+                category = CASE WHEN plugins.category_manual = 1
+                                THEN plugins.category ELSE excluded.category END,
+                is_insider = CASE WHEN excluded.is_insider = 1 THEN 1 ELSE plugins.is_insider END`,
+        args: [
+          r.full_name,
+          nextRow.name,
+          nextRow.owner,
+          nextRow.url,
+          nextRow.description,
+          nextRow.tags,
+          nextRow.language,
+          nextRow.stars,
+          nextRow.contributors,
+          nextRow.pushed_at,
+          nextRow.archived,
+          now,
+          now,
+          nextRow.category,
+          nextRow.is_insider,
+        ],
+      });
+    }
 
-  console.log(`写库：${upserts.length} 条 upsert + ${snapshots.length} 条快照…`);
+    const latestSnapDate = ONLY.length ? null : (latestSnapshots.get(r.full_name) ?? null);
+    if (
+      ONLY.length ||
+      snapshotDue({
+        prevPlugin: prev,
+        latestSnapshotDate: latestSnapDate,
+        today,
+        fullName: r.full_name,
+        stars: nextRow.stars,
+        contributors: nextRow.contributors,
+        pushedAt: nextRow.pushed_at,
+      })
+    ) {
+      snapshots.push({
+        sql: `INSERT OR REPLACE INTO plugin_snapshots
+                (full_name, snapshot_date, stars, contributors, pushed_at)
+              VALUES (?, ?, ?, ?, ?)`,
+        args: [
+          r.full_name,
+          today,
+          nextRow.stars,
+          nextRow.contributors,
+          nextRow.pushed_at,
+        ],
+      });
+    }
+  }
+
+  console.log(
+    `写库：${upserts.length}/${repos.length} 条插件变更 + ${snapshots.length}/${repos.length} 条快照（跳过无变化行）…`,
+  );
   const stmts = [...upserts, ...snapshots];
   for (let i = 0; i < stmts.length; i += 100) {
     await client.batch(stmts.slice(i, i + 100), "write");
   }
 
   // 全部 upsert 成功后才软删——中途崩溃不会把站点清空。
-  // 点名轮次没有全量名单，跳过（见 ONLY 的注释）。
+  // 点名轮次没有全量名单，跳过（见 ONLY 的注释）；只更新 is_present=1 且本轮消失的仓库，避免重复写已软删行。
   if (!ONLY.length) {
-    await client.execute({
-      sql: `UPDATE plugins SET is_present = 0
-            WHERE full_name NOT IN (SELECT value FROM json_each(?))`,
-      args: [JSON.stringify(repos.map((r) => r.full_name))],
-    });
+    const seen = new Set(repos.map((r) => r.full_name));
+    const missing = [];
+    for (const [fullName, row] of existingPlugins) {
+      if (Number(row.is_present ?? 0) === 1 && !seen.has(fullName)) {
+        missing.push({
+          sql: `UPDATE plugins SET is_present = 0 WHERE full_name = ? AND is_present = 1`,
+          args: [fullName],
+        });
+      }
+    }
+    if (missing.length > 0) {
+      console.log(`软删摘掉 topic 的仓库：${missing.length} 条…`);
+      for (let i = 0; i < missing.length; i += 100) {
+        await client.batch(missing.slice(i, i + 100), "write");
+      }
+    }
   }
 
   // 跳过贡献者、或只点名了几个仓库的轮次都不算 ok——没刷全，运维日志里要能一眼看出来

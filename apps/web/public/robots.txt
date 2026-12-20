@@ -1,6 +1,11 @@
-# dshfind robots.txt — SEO & GEO (AI Search) friendly policy
+# dshfind robots.txt — SEO & GEO (AI Search) friendly policy (RFC 9309 compliant)
 # LLM index: https://dshfind.com/llms.txt
 # Full LLM catalog: https://dshfind.com/llms-full.txt
+#
+# 注意（RFC 9309）：不要再为 Googlebot / GPTBot 等单独写只含 Allow: / 的块——
+# 独立 User-agent 块会覆盖 User-agent: *，导致 Disallow: /api/ 失效，
+# 引发爬虫狂抓 /api/badge/* 与 /api/card/* SVG 动态端点。
+# 所有主流搜索引擎与 AI 检索爬虫均自动继承 User-agent: *。
 
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
@@ -10,53 +15,16 @@ Disallow: /sidecar/
 Disallow: /*/login
 Disallow: /*/search
 
-# Explicitly welcome major search engines & AI search/answer bots
-User-agent: Googlebot
-Allow: /
+# Block high-volume non-search scrapers & image-only crawlers that burn Worker CPU without sending organic traffic
+User-agent: ExaSearchBot-Images
+Disallow: /
 
-User-agent: Bingbot
-Allow: /
+User-agent: ElevenlabsCrawler
+Disallow: /
 
-User-agent: Baiduspider
-Allow: /
+User-agent: KeenableBot
+Disallow: /
 
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: GPTBot
-Allow: /
-
-User-agent: Claude-SearchBot
-Allow: /
-
-User-agent: Claude-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Perplexity-User
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Bytespider
-Allow: /
-
-User-agent: KimiBot
-Allow: /
-
-User-agent: CCBot
-Allow: /
-
-# Block high-volume non-search scrapers that burn Worker CPU without sending organic traffic
 User-agent: AwarioBot
 Disallow: /
 

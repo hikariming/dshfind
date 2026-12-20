@@ -62,7 +62,7 @@ const alternates = languageAlternates(path);
 />
 {robots && <meta name="robots" content={robots} />}
 {!bare && <link rel="canonical" href={canonical ?? localeUrl(locale, path)} />}
-{!bare && !canonical && Object.entries(alternates).map(([lang, href]) => <link rel="alternate" hreflang={lang} href={href} />)}
+{!bare && !canonical && !noindex && Object.entries(alternates).map(([lang, href]) => <link rel="alternate" hreflang={lang} href={href} />)}
 {!bare && markdownAlternate && <link rel="alternate" type="text/markdown" href={markdownAlternate} />}
 <link rel="llms-txt" href="https://dshfind.com/llms.txt" />
 <meta property="og:title" content={title ?? siteTitle} />

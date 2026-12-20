@@ -165,7 +165,7 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
   description={metaDescription}
   noindex={plugin.isRisky ? "noindex" : indexable ? false : "noindex, follow"}
   ogImage={plugin.isRisky ? undefined : { url: pluginOgImage(plugin.fullName, plugin.pushedAt), alt: title }}
-  markdownAlternate={`${SITE_URL}/md/plugins/${plugin.fullName}.md`}
+  markdownAlternate={indexable ? `${SITE_URL}/md/plugins/${plugin.fullName}.md` : undefined}
   jsonLd={[jsonLd, breadcrumbJsonLd(locale, crumbs)]}
 >
   <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
