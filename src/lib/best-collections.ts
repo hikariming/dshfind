@@ -973,8 +973,13 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     category: "tools",
     relatedTags: ["llm", "model", "free", "api"],
     match: (p) =>
-      matchText(p, /\b(free[-_ ]?model|our[-_ ]?free[-_ ]?model|free[-_ ]?api|zero[-_ ]?key|openrouter|model[-_ ]?provider|免费模型|免\s*api\s*key)\b/i) ||
-      hasAnyTag(p, /^(free|free-model|llm|model-provider)$/i),
+      !p.archived &&
+      !matchText(p, /\b(web search|voice input|video studio|agent tools)\b/i) &&
+      (matchText(
+        p,
+        /(free[-_ ]?model|our[-_ ]?free[-_ ]?model|free[-_ ]?api|zero[-_ ]?key|free[-_ ]?llm|free[-_ ]?provider|opencode.*free|free.*opencode|免费模型|免\s*api\s*key|免费\s*api|免费大模型|免费渠道模型|白嫖.*模型|模型.*白嫖|公益\s*api|公益站|free[-_ ]?tier.*model|account[-_ ]?pool.*provider|model[-_ ]?provider)/i,
+      ) ||
+        hasAnyTag(p, /^(free-model|free-models|free-api|free-llm|model-provider)$/i)),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 免费模型插件推荐 — 免 API Key 接入指南",
@@ -1012,9 +1017,10 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     category: "skin",
     relatedTags: ["skin", "theme", "animation", "video", "ui"],
     match: (p) =>
-      p.category === "skin" ||
-      matchText(p, /\b(video[-_ ]?skin|boot[-_ ]?animation|live2d|wallpaper|开机动画|视频皮肤|动态壁纸|mood)\b/i) ||
-      hasAnyTag(p, /^(skin|video-skin|boot-animation|live2d)$/i),
+      p.fullName.toLowerCase() !== "zhu1090093659/dsh-web" &&
+      (p.category === "skin" ||
+        matchText(p, /(\bvideo[-_ ]?skin\b|\bboot[-_ ]?animation\b|\blive2d\b|\bwallpaper\b|开机动画|视频皮肤|动态壁纸|皮肤插件)/i) ||
+        hasAnyTag(p, /^(skin|video-skin|boot-animation|live2d|wallpaper)$/i)),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 视频皮肤、开机动画与视觉美化插件精选",
@@ -1052,9 +1058,10 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     category: "client",
     relatedTags: ["client", "desktop", "web", "tui", "mobile"],
     match: (p) =>
-      p.category === "client" ||
-      matchText(p, /\b(dsh[-_ ]?web|dshweb|dsh[-_ ]?desktop|dsh[-_ ]?go|dsh[-_ ]?next|oh[-_ ]?my[-_ ]?dsh|workbuddy)\b/i) ||
-      hasAnyTag(p, /^(client|desktop|web-ui|tui)$/i),
+      matchText(
+        p,
+        /(\bdsh[-_ ]?web\b|\bdshweb\b|\bdsh[-_ ]?desktop\b|\bdsh[-_ ]?go\b|\bdsh[-_ ]?tui\b|\boh[-_ ]?my[-_ ]?dsh\b|\bds[-_ ]?harness[-_ ]?remote\b|dsh.*(桌面端|桌面版|客户端|web\s*端|网页端|tui)|deepseek\s+harness.*(desktop|client|tui|web\s*ui))/i,
+      ),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) Web 版、桌面端与第三方客户端大全",
@@ -1093,8 +1100,8 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     relatedTags: ["fun", "bilibili", "pet", "entertainment"],
     match: (p) =>
       p.category === "fun" ||
-      matchText(p, /\b(bili|bilibili|scroll|moyu|摸鱼|game|music|mood|feiyu)\b/i) ||
-      hasAnyTag(p, /^(fun|bilibili|entertainment|game)$/i),
+      matchText(p, /(\bbilibili\b|\bbili[-_ ]?scroll\b|\bmoyu\b|摸鱼|刷\s*b\s*站|\bfeiyu[-_ ]?mood\b|桌宠|小游戏)/i) ||
+      hasAnyTag(p, /^(fun|bilibili|entertainment)$/i),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 趣味插件、B站刷视频与摸鱼娱乐推荐",
