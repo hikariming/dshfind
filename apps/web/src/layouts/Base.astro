@@ -69,11 +69,5 @@ const { ads = false, ...props } = Astro.props;
       <slot />
     </main>
     <SiteFooter locale={props.locale} />
-    <!-- Cloudflare Web Analytics（与老站同一 token）。defer：不与首屏抢带宽 -->
-    <script
-      is:inline
-      defer
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token": "73bd788bb2f74183b99a31d0c4d67156"}'></script>
   </body>
 </html>
