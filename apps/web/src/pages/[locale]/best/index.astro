@@ -1,5 +1,5 @@
 ---
-/** Best 专题总索引页：/[locale]/best（4 语言预渲染），一站式直达全部 24 个高意图推荐榜。 */
+/** Best 专题总索引页：/[locale]/best（4 语言预渲染），一站式直达全部推荐榜。 */
 import type { GetStaticPaths } from "astro";
 
 import { getBestCopy, listBestCollections } from "@/lib/best-collections";
@@ -13,6 +13,7 @@ export const getStaticPaths = (() => locales.map((locale) => ({ params: { locale
 
 const locale = Astro.params.locale as Locale;
 const collections = listBestCollections();
+const guideCount = collections.length;
 
 type CoreLocale = "zh" | "en" | "ja" | "ko";
 const COPY: Record<
@@ -32,9 +33,9 @@ const COPY: Record<
 > = {
   zh: {
     metaTitle: "2026 DeepSeek Harness (DSH) 最佳插件专题推荐榜",
-    metaDesc: "按场景精选 24 个 DeepSeek Harness (DSH) 最佳插件专题：MCP、长期记忆、多智能体、飞书/微信接入、桌面宠物、下载榜与高分榜，每日自动更新。",
+    metaDesc: `按场景精选 ${guideCount} 个 DeepSeek Harness (DSH) 最佳插件专题：MCP、长期记忆、多智能体、飞书/微信接入、桌面宠物、下载榜与高分榜，每日自动更新。`,
     heading: "2026 DSH 最佳插件专题推荐榜",
-    subtitle: "不知道装什么插件？按真实使用场景、生态榜单与技术栈整理 24 份对比指南，数据每日同步自 GitHub 与全网下载实测。",
+    subtitle: `不知道装什么插件？按真实使用场景、生态榜单与技术栈整理 ${guideCount} 份对比指南，数据每日同步自 GitHub 与全网下载实测。`,
     crumbHome: "dshfind",
     crumbSelf: "精选专题",
     groups: {
@@ -49,9 +50,9 @@ const COPY: Record<
   },
   en: {
     metaTitle: "Best DeepSeek Harness (DSH) Plugin Guides (2026)",
-    metaDesc: "24 curated DeepSeek Harness plugin guides by use case, leaderboard, and tech stack—MCP, memory, multi-agent, IM channels, desktop pets, and more.",
+    metaDesc: `${guideCount} curated DeepSeek Harness plugin guides by use case, leaderboard, and tech stack—MCP, memory, multi-agent, IM channels, desktop pets, and more.`,
     heading: "Best DeepSeek Harness (DSH) Plugin Guides",
-    subtitle: "Find the right plugin fast across 24 curated use-case guides and live leaderboards, synced twice daily from GitHub, npm, and dshfind quality scores.",
+    subtitle: `Find the right plugin fast across ${guideCount} curated use-case guides and live leaderboards, synced twice daily from GitHub, npm, and dshfind quality scores.`,
     crumbHome: "dshfind",
     crumbSelf: "Best Guides",
     groups: {
@@ -66,9 +67,9 @@ const COPY: Record<
   },
   ja: {
     metaTitle: "2026年 DeepSeek Harness (DSH) おすすめプラグイン特集一覧",
-    metaDesc: "MCP・長期記憶・マルチエージェント・チャット連携・ダウンロード数・S/A ランクなど 24 分野の DSH おすすめプラグイン特集を毎日更新。",
+    metaDesc: `MCP・長期記憶・マルチエージェント・チャット連携・ダウンロード数・S/A ランクなど ${guideCount} 分野の DSH おすすめプラグイン特集を毎日更新。`,
     heading: "2026年 DSH おすすめプラグイン特集",
-    subtitle: "用途・ランキング・開発言語別に 24 の厳選ガイドを用意。GitHub スター・ダウンロード数・品質スコアを毎日自動更新しています。",
+    subtitle: `用途・ランキング・開発言語別に ${guideCount} の厳選ガイドを用意。GitHub スター・ダウンロード数・品質スコアを毎日自動更新しています。`,
     crumbHome: "dshfind",
     crumbSelf: "おすすめ特集",
     groups: {
@@ -83,9 +84,9 @@ const COPY: Record<
   },
   ko: {
     metaTitle: "2026년 DeepSeek Harness (DSH) 추천 플러그인 가이드 모음",
-    metaDesc: "MCP, 장기 기억, 멀티 에이전트, 메신저 연동, 최다 다운로드, S/A 등급 등 24개 주제별 DSH 추천 플러그인 가이드를 매일 업데이트합니다.",
+    metaDesc: `MCP, 장기 기억, 멀티 에이전트, 메신저 연동, 최다 다운로드, S/A 등급 등 ${guideCount}개 주제별 DSH 추천 플러그인 가이드를 매일 업데이트합니다.`,
     heading: "2026년 DSH 추천 플러그인 가이드",
-    subtitle: "용도별·순위별·언어별 24개 큐레이션 가이드로 나에게 딱 맞는 플러그인을 빠르게 찾으세요. GitHub 스타와 다운로드, 품질 점수가 매일 동기화됩니다.",
+    subtitle: `용도별·순위별·언어별 ${guideCount}개 큐레이션 가이드로 나에게 딱 맞는 플러그인을 빠르게 찾으세요. GitHub 스타와 다운로드, 품질 점수가 매일 동기화됩니다.`,
     crumbHome: "dshfind",
     crumbSelf: "추천 가이드",
     groups: {
@@ -104,9 +105,9 @@ const extra = getExtraLocale(locale);
 const ui = extra
   ? {
       metaTitle: extra.ui.bestMetaTitle,
-      metaDesc: extra.ui.bestMetaDesc,
+      metaDesc: fmtTpl(extra.ui.bestMetaDesc, { count: guideCount }),
       heading: extra.ui.bestHeading,
-      subtitle: extra.ui.bestSubtitle,
+      subtitle: fmtTpl(extra.ui.bestSubtitle, { count: guideCount }),
       crumbHome: "dshfind",
       crumbSelf: extra.ui.bestCrumb,
       groups: {

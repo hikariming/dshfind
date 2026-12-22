@@ -54,7 +54,7 @@ export const GET: APIRoute = () => {
     `- [Homepage (ZH)](${SITE_URL}/zh): DeepSeek Harness (DSH) 插件市场与学习社区`,
     `- [Plugin Marketplace](${SITE_URL}/en/plugins): Browse and filter all DSH plugins by category, stars, weekly growth, downloads, and quality score`,
     `- [Plugin Index (Categories / Languages / Tags)](${SITE_URL}/en/plugins/browse): Full taxonomy hub`,
-    `- [Best Plugin Guides (24 Use-Case Leaderboards)](${SITE_URL}/en/best): Curated rankings for MCP, memory, multi-agent, IM channels, desktop pets, downloads, and S/A quality ratings`,
+    `- [Best Plugin Guides (${bestList.length} Use-Case Leaderboards)](${SITE_URL}/en/best): Curated rankings for MCP, memory, multi-agent, IM channels, desktop pets, downloads, and S/A quality ratings`,
     `- [Side-by-Side Plugin Comparisons](${SITE_URL}/en/compare): Head-to-head A vs B comparisons of top DSH plugins across all 9 categories`,
     `- [DSH Ecosystem Statistics Report](${SITE_URL}/en/stats): Live first-party counts, category & language shares, download & growth leaderboards`,
     `- [Official Docs — Nine-Language Community Edition](${SITE_URL}/en/docs): ${docManifest.length} documentation topics translated across EN, ZH, JA, KO, ES, DE, PT, FR, and RU`,

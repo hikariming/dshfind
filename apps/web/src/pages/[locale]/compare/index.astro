@@ -1,5 +1,6 @@
 ---
 /** 插件横向对比总索引页：/[locale]/compare（4 语言预渲染），按 9 大分类展示全部热门 1v1 对比页。 */
+import { BEST_COLLECTIONS } from "@/lib/best-collections";
 import type { GetStaticPaths } from "astro";
 
 import { fmtTpl, getExtraLocale } from "@/i18n/extra";
@@ -35,7 +36,7 @@ const COPY: Record<
     heading: "DSH 热门插件横向对比",
     subtitle: `纠结同类插件二选一？基于每日同步的 Star、周增长、实测下载量与质量评分，为 9 大分类头部插件生成 ${allPairs.length} 组客观对比。`,
     crumbSelf: "插件对比",
-    ctaBest: "浏览 24 个专题推荐榜 →",
+    ctaBest: `浏览 ${BEST_COLLECTIONS.length} 个专题推荐榜 →`,
     ctaStats: "查看 DSH 生态数据报告 →",
   },
   en: {
@@ -44,7 +45,7 @@ const COPY: Record<
     heading: "Compare DeepSeek Harness Plugins",
     subtitle: `Deciding between two popular DSH plugins? Browse ${allPairs.length} side-by-side comparisons powered by daily-synced GitHub stars, downloads, and dshfind quality scores.`,
     crumbSelf: "Compare",
-    ctaBest: "Explore 24 Best Plugin Guides →",
+    ctaBest: `Explore ${BEST_COLLECTIONS.length} Best Plugin Guides →`,
     ctaStats: "View live DSH Ecosystem Stats →",
   },
   ja: {
@@ -53,7 +54,7 @@ const COPY: Record<
     heading: "DSH 人気プラグイン横並び比較",
     subtitle: `似た用途のプラグイン選びに迷ったらこちら。毎日更新される実測データに基づき ${allPairs.length} 組の 1 対 1 比較ページを用意しています。`,
     crumbSelf: "プラグイン比較",
-    ctaBest: "おすすめ特集 24 選を見る →",
+    ctaBest: `おすすめ特集 ${BEST_COLLECTIONS.length} 選を見る →`,
     ctaStats: "DSH エコシステム統計を見る →",
   },
   ko: {
@@ -62,7 +63,7 @@ const COPY: Record<
     heading: "DSH 인기 플러그인 1:1 비교",
     subtitle: `비슷한 플러그인 중 고민 중이신가요? 매일 동기화되는 실측 데이터로 핵심 플러그인 ${allPairs.length}쌍의 장단점을 한눈에 비교해 드립니다.`,
     crumbSelf: "플러그인 비교",
-    ctaBest: "24개 추천 가이드 보기 →",
+    ctaBest: `${BEST_COLLECTIONS.length}개 추천 가이드 보기 →`,
     ctaStats: "DSH 생태계 통계 보고서 →",
   },
 };
