@@ -38,6 +38,7 @@ const EXCLUDE: Record<string, string[]> = {
     "beihzb/dsh-opencode-session-header", // 付费 OpenCode Go 的请求头补丁
     "zelotsnullzwei/dsh-ofm-updater", // 另一个插件的更新器
     "napstablooky233/dsh-agent-dispatch", // 任务派发面板
+    "vikrant-aleph/dsh-opencode-bridge", // 自称伪装官方客户端协议
   ],
   "multi-agent": ["bowenliang123/dsh-context", "dream-num/dsh-univer-office", "oceanbase/powercontext"],
   "remote-mobile": ["wsl043/dsh-codex-subscription"],
