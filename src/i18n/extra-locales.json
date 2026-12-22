@@ -185,7 +185,6 @@
       "bestFaqQ1": "Quais são os 3 melhores plugins de {title} para o DeepSeek Harness em 2026?",
       "bestFaqA1": "Entre {total} repositórios correspondentes acompanhados diariamente pelo dshfind, as 3 melhores escolhas são {top3}.",
       "bestFaqQ2": "Como este ranking do DeepSeek Harness é classificado e atualizado?",
-      "bestFaqA2": "O dshfind sincroniza o tópico dsh-plugin do GitHub duas vezes por dia, combinando estrelas, crescimento em 7 dias, downloads de npm/espelhos/Releases e a pontuação de qualidade de engenharia do dshfind, além de filtrar repositórios de risco.",
       "bestFaqQ3": "Como instalo um plugin deste guia?",
       "bestFaqA3": "{tip} Abra a página de detalhes de qualquer plugin abaixo para copiar o comando de instalação verificado e consultar a documentação relacionada.",
       "compareMetaTitle": "Compare plugins do DeepSeek Harness (DSH) lado a lado",
@@ -253,7 +252,7 @@
       "mcp": {
         "title": "Melhores plugins MCP para DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP e pontes de ferramentas",
-        "description": "Os melhores plugins e gerenciadores de servidores do Model Context Protocol (MCP) para o DeepSeek Harness, ranqueados por estrelas, crescimento semanal, downloads e notas de qualidade do dshfind.",
+        "description": "Os melhores plugins MCP e gerenciadores de servidores para DeepSeek Harness. Compare estrelas, crescimento semanal, downloads e pontuação de qualidade do dshfind.",
         "intro": "O Model Context Protocol (MCP) conecta o DeepSeek Harness a bancos de dados, navegadores, APIs e ferramentas locais. Este guia reúne os gerenciadores de MCP e as pontes nativas com os melhores sinais, acompanhados diariamente pelo dshfind.",
         "pickTip": "Escolha um gerenciador de MCP dedicado se você trabalha com vários servidores externos; prefira uma ponte focada em uma única função para ter menos overhead e permissões mais restritas."
       },
@@ -634,7 +633,6 @@
       "bestFaqQ1": "¿Cuáles son los 3 mejores plugins de {title} para DeepSeek Harness en 2026?",
       "bestFaqA1": "Entre los {total} repositorios coincidentes que dshfind rastrea a diario, las 3 mejores opciones son {top3}.",
       "bestFaqQ2": "¿Cómo se clasifica y se actualiza esta clasificación de DeepSeek Harness?",
-      "bestFaqA2": "dshfind sincroniza el topic dsh-plugin de GitHub dos veces al día y combina las estrellas, el crecimiento en 7 días, las descargas de npm, de espejos y de Release, y la puntuación de calidad de ingeniería de dshfind, a la vez que filtra los repositorios de riesgo.",
       "bestFaqQ3": "¿Cómo instalo un plugin de esta guía?",
       "bestFaqA3": "{tip} Abre la página de detalle de cualquier plugin de más abajo para copiar su comando de instalación verificado y consultar la documentación relacionada.",
       "compareMetaTitle": "Compara plugins de DeepSeek Harness (DSH) cara a cara",
@@ -702,7 +700,7 @@
       "mcp": {
         "title": "Los mejores plugins MCP para DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP y puentes de herramientas",
-        "description": "Los mejores plugins y gestores de servidores del Model Context Protocol (MCP) para DeepSeek Harness, ordenados por estrellas, crecimiento semanal, descargas y puntuaciones de calidad de dshfind.",
+        "description": "Los mejores plugins MCP y gestores de servidores para DeepSeek Harness. Compara estrellas, crecimiento semanal, descargas y puntuación de calidad de dshfind.",
         "intro": "El Model Context Protocol (MCP) conecta DeepSeek Harness con bases de datos, navegadores, APIs y herramientas locales externas. Esta guía reúne los gestores MCP y los puentes nativos con mejor señal que dshfind rastrea a diario.",
         "pickTip": "Elige un gestor MCP dedicado si manejas varios servidores externos; opta por un puente de propósito único si buscas menos sobrecarga y permisos más acotados."
       },
@@ -1083,7 +1081,6 @@
       "bestFaqQ1": "Какие три лучших плагина {title} для DeepSeek Harness в 2026 году?",
       "bestFaqA1": "Среди {total} подходящих репозиториев, которые dshfind отслеживает ежедневно, тройка лидеров — {top3}.",
       "bestFaqQ2": "Как составляется и обновляется этот рейтинг DeepSeek Harness?",
-      "bestFaqA2": "dshfind дважды в день синхронизирует тему dsh-plugin на GitHub, учитывая звёзды, прирост за 7 дней, загрузки из npm, зеркал и Release, а также инженерную оценку качества dshfind, и отсеивает рискованные репозитории.",
       "bestFaqQ3": "Как установить плагин из этой подборки?",
       "bestFaqA3": "{tip} Откройте страницу любого плагина ниже, чтобы скопировать его проверенную команду установки и посмотреть связанную документацию.",
       "compareMetaTitle": "Сравнение плагинов DeepSeek Harness (DSH) бок о бок",
@@ -1151,7 +1148,7 @@
       "mcp": {
         "title": "Лучшие MCP-плагины для DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP и мосты к инструментам",
-        "description": "Лучшие плагины и менеджеры серверов Model Context Protocol (MCP) для DeepSeek Harness: рейтинг по звёздам, недельному росту, загрузкам и оценкам качества dshfind.",
+        "description": "Лучшие MCP-плагины и менеджеры серверов для DeepSeek Harness. Сравните звёзды, недельный прирост, загрузки и оценку качества dshfind.",
         "intro": "Model Context Protocol (MCP) связывает DeepSeek Harness с внешними базами данных, браузерами, API и локальными инструментами. В этой подборке — самые заметные MCP-менеджеры и нативные мосты, которые dshfind отслеживает ежедневно.",
         "pickTip": "Если вы работаете сразу с несколькими внешними серверами, выбирайте специализированный MCP-менеджер; если нужны меньшие накладные расходы и более строгие права — узкоспециализированный мост для одной задачи."
       },
@@ -1532,7 +1529,6 @@
       "bestFaqQ1": "Quels sont les 3 meilleurs plugins {title} pour DeepSeek Harness en 2026 ?",
       "bestFaqA1": "Parmi les {total} dépôts correspondants suivis chaque jour par dshfind, le top 3 est {top3}.",
       "bestFaqQ2": "Comment ce classement DeepSeek Harness est-il établi et mis à jour ?",
-      "bestFaqA2": "dshfind synchronise le topic GitHub dsh-plugin deux fois par jour, en combinant les étoiles, la croissance sur 7 jours, les téléchargements npm/miroir/Release et le score de qualité d'ingénierie de dshfind, tout en écartant les dépôts à risque.",
       "bestFaqQ3": "Comment installer un plugin de ce guide ?",
       "bestFaqA3": "{tip} Ouvrez la page de détail de n'importe quel plugin ci-dessous pour copier sa commande d'installation vérifiée et consulter la documentation associée.",
       "compareMetaTitle": "Comparer les plugins DeepSeek Harness (DSH) côte à côte",
@@ -1600,7 +1596,7 @@
       "mcp": {
         "title": "Meilleurs plugins MCP pour DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP et passerelles d'outils",
-        "description": "Les meilleurs plugins Model Context Protocol (MCP) et gestionnaires de serveurs pour DeepSeek Harness, classés par étoiles, croissance hebdomadaire, téléchargements et scores de qualité dshfind.",
+        "description": "Les meilleurs plugins MCP et gestionnaires de serveurs pour DeepSeek Harness. Comparez étoiles, croissance hebdomadaire, téléchargements et score de qualité dshfind.",
         "intro": "Le Model Context Protocol (MCP) relie DeepSeek Harness à des bases de données, navigateurs, API et outils locaux externes. Ce guide met en avant les gestionnaires MCP et les passerelles natives les plus pertinents, suivis chaque jour par dshfind.",
         "pickTip": "Choisissez un gestionnaire MCP dédié si vous jonglez avec plusieurs serveurs externes ; optez pour une passerelle ciblée à usage unique pour une charge réduite et des permissions plus strictes."
       },
@@ -1981,7 +1977,6 @@
       "bestFaqQ1": "Was sind 2026 die Top 3 der {title}-Plugins für DeepSeek Harness?",
       "bestFaqA1": "Unter {total} passenden Repositories, die dshfind täglich erfasst, sind {top3} die Top 3.",
       "bestFaqQ2": "Wie wird diese Rangliste für DeepSeek Harness erstellt und aktualisiert?",
-      "bestFaqA2": "dshfind synchronisiert das GitHub-Topic dsh-plugin zweimal täglich und kombiniert dabei Stars, das 7-Tage-Wachstum, Downloads über npm/Mirror/Releases und den technischen Qualitätswert von dshfind. Riskante Repositories werden herausgefiltert.",
       "bestFaqQ3": "Wie installiere ich ein Plugin aus diesem Guide?",
       "bestFaqA3": "{tip} Öffne unten die Detailseite eines Plugins, um den verifizierten Installationsbefehl zu kopieren und die zugehörige Dokumentation einzusehen.",
       "compareMetaTitle": "DeepSeek-Harness-Plugins (DSH) direkt vergleichen",
@@ -2049,7 +2044,7 @@
       "mcp": {
         "title": "Die besten MCP-Plugins für DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP & Tool-Bridges",
-        "description": "Die besten Model-Context-Protocol-Plugins (MCP) und Server-Manager für DeepSeek Harness, sortiert nach Stars, wöchentlichem Wachstum, Downloads und dshfind-Qualitätsscore.",
+        "description": "Die besten MCP-Plugins und Server-Manager für DeepSeek Harness. Vergleichen Sie Stars, wöchentliches Wachstum, Downloads und dshfind-Qualitätswert.",
         "intro": "Das Model Context Protocol (MCP) verbindet DeepSeek Harness mit externen Datenbanken, Browsern, APIs und lokalen Tools. Dieser Leitfaden stellt die aussagekräftigsten MCP-Manager und nativen Bridges vor, die dshfind täglich erfasst.",
         "pickTip": "Wenn Sie mehrere externe Server parallel betreiben, lohnt sich ein spezieller MCP-Manager. Für weniger Overhead und engere Berechtigungen greifen Sie besser zu einer schlanken Bridge mit nur einem Zweck."
       },

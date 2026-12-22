@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import type { PluginCategory } from "./categories";
 import { guideMatcher, isOffTopicForGuides } from "./best-matchers";
+import { bestRankingAnswer } from "./best-ranking-copy";
 import { formatDownloads } from "./downloads";
 import { isPolicyExcluded } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
@@ -54,28 +55,28 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
       zh: {
         title: "2026 最好用的 DeepSeek Harness (DSH) MCP 插件推荐",
         shortTitle: "MCP 协议与工具桥接",
-        description: "精选最受欢迎的 DeepSeek Harness MCP 插件与服务器管理工具，按 Star、周增速、下载量与 dshfind 质量评分实时排名。",
+        description: "精选最受欢迎的 DeepSeek Harness MCP 插件与服务器管理工具，对比 Star、周增速、下载量与 dshfind 质量评分。",
         intro: "Model Context Protocol (MCP) 是连接外部数据库、浏览器、文件系统与第三方 API 的标准桥梁。本榜汇总 DSH 生态中维护最活跃的 MCP 管理器、桥接插件与开箱即用 MCP 集成。",
         pickTip: "选型建议：需要统一管理多个外部 MCP Server 优先选带配置界面与热重载的 MCP 管理器；单一高频工具（如数据库/代码检索）优先选轻量原生适配器。",
       },
       en: {
         title: "Best DeepSeek Harness (DSH) MCP Plugins (2026)",
         shortTitle: "MCP & Tool Bridges",
-        description: "Top Model Context Protocol (MCP) plugins and server managers for DeepSeek Harness, ranked by stars, weekly growth, downloads, and dshfind quality scores.",
+        description: "Top Model Context Protocol (MCP) plugins and server managers for DeepSeek Harness. Compare stars, weekly growth, downloads, and dshfind quality scores.",
         intro: "Model Context Protocol (MCP) bridges DeepSeek Harness to external databases, browsers, APIs, and local tools. This guide highlights the highest-signal MCP managers and native bridges tracked daily by dshfind.",
         pickTip: "Pick a dedicated MCP manager if you juggle multiple external servers; choose a focused single-purpose bridge for lower overhead and tighter permissions.",
       },
       ja: {
         title: "2026年おすすめ DeepSeek Harness (DSH) MCP プラグイン厳選",
         shortTitle: "MCP 連携・ブリッジ",
-        description: "DeepSeek Harness 向けの人気 MCP プラグイン・サーバー管理ツールをスター数・週間成長・品質スコアで厳選比較。",
+        description: "DeepSeek Harness 向けの人気 MCP プラグインとサーバー管理ツールを厳選。スター数・週間増加・ダウンロード数・dshfind 品質スコアを比較できます。",
         intro: "Model Context Protocol (MCP) は外部 DB・ブラウザ・API を DSH へ安全に接続する標準規格です。本ページでは更新が活発で評価の高い MCP プラグインをまとめています。",
         pickTip: "複数の MCP サーバーを併用するなら統合マネージャー系、単一用途なら軽量専用ブリッジがおすすめです。",
       },
       ko: {
         title: "2026년 추천 DeepSeek Harness (DSH) MCP 플러그인 베스트",
         shortTitle: "MCP 연동 및 브리지",
-        description: "DeepSeek Harness용 인기 MCP 플러그인과 서버 관리 도구를 스타, 주간 성장, 다운로드, dshfind 품질 점수 기준으로 비교합니다.",
+        description: "DeepSeek Harness용 인기 MCP 플러그인과 서버 관리 도구를 모았습니다. 스타, 주간 성장, 다운로드, dshfind 품질 점수를 비교하세요.",
         intro: "Model Context Protocol(MCP)은 외부 DB, 브라우저, API를 DSH와 연결하는 표준 인터페이스입니다. dshfind에서 매일 추적하는 상위 MCP 플러그인을 엄선했습니다.",
         pickTip: "여러 MCP 서버를 함께 쓴다면 통합 매니저를, 단일 기능이라면 가벼운 전용 브리지 플러그인을 선택하세요.",
       },
@@ -1165,6 +1166,7 @@ export function listBestCollections(): BestCollectionResult[] {
 
 export function buildBestFaqs(result: BestCollectionResult, locale: Locale): FaqItem[] {
   const copy = getBestCopy(result.spec, locale);
+  const rankingAnswer = bestRankingAnswer(locale, result.spec.sortBy);
   const top3 = result.plugins.slice(0, 3);
   const top3Str = top3.map((p) => `${p.name} (${p.stars.toLocaleString("en-US")}★)`).join(", ");
   const dlLeader = [...result.plugins]
@@ -1179,7 +1181,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
         question: fmtTpl(ui.bestFaqQ1, { title: copy.shortTitle }),
         answer: fmtTpl(ui.bestFaqA1, { total: result.total.toLocaleString("en-US"), top3: top3Str }),
       },
-      { question: ui.bestFaqQ2, answer: ui.bestFaqA2 },
+      { question: ui.bestFaqQ2, answer: rankingAnswer },
       { question: ui.bestFaqQ3, answer: fmtTpl(ui.bestFaqA3, { tip: copy.pickTip }) },
     ];
   }
@@ -1188,11 +1190,11 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
     return [
       {
         question: `2026 年「${copy.shortTitle}」排名前三的 DeepSeek Harness 插件是什么？`,
-        answer: `截至 dshfind 最新一次每日同步，本专题共匹配 ${result.total.toLocaleString("en-US")} 款仓库，综合排名前三为 ${top3Str}${dlLeader ? `；实测下载量最高的是 ${dlLeader.name}（${formatDownloads(dlLeader.downloads!.total)}）` : ""}。`,
+        answer: `截至 dshfind 最新一次每日同步，本专题共匹配 ${result.total.toLocaleString("en-US")} 款仓库，排名前三为 ${top3Str}${dlLeader ? `；实测下载量最高的是 ${dlLeader.name}（${formatDownloads(dlLeader.downloads!.total)}）` : ""}。`,
       },
       {
         question: `这份 ${copy.shortTitle} 榜单是如何排名和更新的？`,
-        answer: "dshfind 每日两次自动从 GitHub `dsh-plugin` 主题同步元数据，结合 Star 数、近 7 天增速、npm/镜像/Release 累计下载量以及 dshfind 质量评分（活跃度/工程规范/维护者）动态排序，排除风险与下线仓库。",
+        answer: rankingAnswer,
       },
       {
         question: `如何快速在本地安装这些 DeepSeek Harness 插件？`,
@@ -1208,7 +1210,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
       },
       {
         question: "このランキングの集計基準と更新頻度は？",
-        answer: "GitHub の `dsh-plugin` トピックを 1 日 2 回自動同期し、スター数・7 日間増加・npm/Release ダウンロード数・dshfind 品質スコアを組み合わせて順位付けしています。",
+        answer: rankingAnswer,
       },
       {
         question: "気に入ったプラグインはどうやって導入できますか？",
@@ -1224,7 +1226,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
       },
       {
         question: "이 추천 순위는 어떤 기준으로 매일 업데이트되나요?",
-        answer: "GitHub `dsh-plugin` 토픽을 하루 두 번 동기화하여 스타 수, 7일 성장률, npm/Release 다운로드 수, dshfind 품질 점수를 종합해 위험 저장소를 제외하고 정렬합니다.",
+        answer: rankingAnswer,
       },
       {
         question: "플러그인은 어떻게 바로 설치할 수 있나요?",
@@ -1239,7 +1241,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
     },
     {
       question: "How is this DeepSeek Harness leaderboard ranked and updated?",
-      answer: "dshfind syncs the GitHub `dsh-plugin` topic twice daily, combining stars, 7-day growth, npm/mirror/Release downloads, and dshfind's engineering quality score while filtering out risky repositories.",
+      answer: rankingAnswer,
     },
     {
       question: "How do I install a plugin from this guide?",
