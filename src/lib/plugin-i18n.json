@@ -8547,6 +8547,12 @@
    "ru": "Локальный граф знаний о коде и контекстный harness для кодинг-агентов. Плагин для MCP и DeepSeek Harness (dsh).",
    "zh": "面向编码 Agent 的本地优先代码知识图谱与上下文引擎,支持 MCP 与 DeepSeek Harness (dsh) 插件。"
   },
+  "RogerYu/dsh-viaim-connector": {
+   "en": "Bring recordings, transcripts and summaries from your viaim account into DSH with read-only access, and trace decisions across conversations.",
+   "ja": "viaim アカウントの録音記録・文字起こし・要約を読み取り専用で DSH に接続し、会話をまたいで決定や約束を追跡します。",
+   "ko": "viaim 계정의 녹음 기록, 전사, 요약을 읽기 전용으로 DSH에 연결해 여러 대화에 걸친 결정과 약속을 추적합니다.",
+   "zh": "把 viaim 账号里的倾听记录、转写和摘要接进 DSH，只读授权，跨对话追踪决定与承诺。"
+  },
   "Roland0511/dsh-marktext": {
    "de": "MarkText-(muya-)WYSIWYG-Markdown-Editor für die rechte Seitenleiste von DeepSeek Harness.",
    "en": "MarkText (muya) WYSIWYG Markdown editor for the DeepSeek Harness right sidebar.",
@@ -27088,6 +27094,36 @@
      "/role 多角色 Agent + scope 内并行多任务（默认 2，/concurrency 可调），一个 bot 顶一整个团队且不用排队",
      "lark_notify 跨会话主动通知并 @ 人：A 群任务跑完主动推到 B 群或私聊；/archive 与 /retention 管归档与保留",
      "一条命令装完扫码即用，无需公网 IP / 域名 / 内网穿透；/providers /key 在对话里直接切供应商、热更新密钥"
+    ]
+   }
+  },
+  "RogerYu/dsh-viaim-connector": {
+   "intro": {
+    "en": "Connects the records in your viaim AI-earphone account to DeepSeek Harness. Authorize once in the browser from the Plugins page, and the agent can list listening, fusion and uploaded records on demand and read their transcripts and existing summaries, so you can compare what was said across conversations and find changed decisions or commitments. The plugin registers viaim's remote MCP server with a single OAuth scope, records:read, so it cannot create, edit or delete records. It connects to the account rather than controlling the earphones, and does no background listening. Its eight tools load on demand by default to keep them out of every request. Independently developed under the MIT license; not affiliated with viaim or DeepSeek.",
+    "ja": "viaim の AI イヤホンのアカウントにある記録を DeepSeek Harness に接続します。プラグインページからブラウザで一度認可すれば、エージェントが必要に応じて記録を一覧し、文字起こしや既存の要約を読み取れるため、複数の会話を照合して変更された決定や約束を見つけられます。登録されるのは viaim のリモート MCP サーバーで、OAuth の権限は records:read のみ。記録の作成・編集・削除はできません。接続先はアカウントであり、イヤホンを直接操作したり、バックグラウンドで録音したりすることはありません。8 つのツールは既定でオンデマンド読み込みです。独立したコミュニティ開発で MIT ライセンス、viaim および DeepSeek とは提携関係にありません。",
+    "ko": "viaim AI 이어폰 계정에 있는 기록을 DeepSeek Harness에 연결합니다. 플러그인 페이지에서 브라우저로 한 번 승인하면 에이전트가 필요할 때 기록을 나열하고 전사와 기존 요약을 읽을 수 있어, 여러 대화를 대조해 바뀐 결정이나 약속을 찾을 수 있습니다. 플러그인이 등록하는 것은 viaim의 원격 MCP 서버이며 OAuth 권한은 records:read뿐이라 기록을 생성·수정·삭제할 수 없습니다. 이어폰을 직접 제어하지 않고 계정에 연결하며, 백그라운드 녹음도 하지 않습니다. 8개 도구는 기본적으로 필요할 때만 로드됩니다. 독립적인 커뮤니티 개발 프로젝트로 MIT 라이선스이며, viaim 및 DeepSeek과 제휴 관계가 없습니다.",
+    "zh": "把 viaim（未来智能）AI 耳机账号里的记录接进 DeepSeek Harness：在插件页用浏览器授权一次，Agent 就能按需列出倾听、融合、上传等记录，读取转写和已有摘要，用来对照几次谈话里的说法、找出改过的决定和答应过的事。插件注册的是 viaim 的远程 MCP 服务，OAuth 权限只有 records:read，不能增删改记录；它连接的是账号，不直接控制耳机，也没有后台监听。八个工具默认按需加载，不占每次请求的上下文。社区独立开发，MIT 许可，与 viaim 和 DeepSeek 官方无隶属关系。"
+   },
+   "highlights": {
+    "en": [
+     "Authorize once in the browser; DSH stores and refreshes the grant, and the only scope is records:read",
+     "List records by time, update or type, then read transcripts and summaries to check decisions and commitments across meetings",
+     "Note: requires DSH ^0.3.0-rc.1 and authorization on the machine running DSH; content it reads enters your chosen model's context"
+    ],
+    "ja": [
+     "ブラウザで一度認可するだけ。認証情報は DSH が保存・更新し、権限は records:read のみ",
+     "時間・更新・種類で記録を一覧し、文字起こしと要約を読んで会議をまたいだ決定や約束を確認",
+     "注意：DSH ^0.3.0-rc.1 が必要で、認可は DSH を実行する PC 上で行います。読み取った内容は選択したモデルのコンテキストに入ります"
+    ],
+    "ko": [
+     "브라우저에서 한 번만 승인하면 DSH가 자격 증명을 저장·갱신하며, 권한은 records:read뿐",
+     "시간·업데이트·유형별로 기록을 나열하고 전사와 요약을 읽어 여러 회의의 결정과 약속을 확인",
+     "유의: DSH ^0.3.0-rc.1이 필요하고 DSH를 실행하는 컴퓨터에서 승인해야 하며, 읽은 내용은 선택한 모델의 컨텍스트에 들어갑니다"
+    ],
+    "zh": [
+     "浏览器授权一次即可，凭据由 DSH 保存和续期，权限仅 records:read",
+     "可按时间、更新情况和类型列出记录，再读取转写与摘要，适合跨会议核对决定与承诺",
+     "注意：需 DSH ^0.3.0-rc.1 且要在运行 DSH 的电脑上授权；读取的内容会进入所选模型的上下文"
     ]
    }
   },
