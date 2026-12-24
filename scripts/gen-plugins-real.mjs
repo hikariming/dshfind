@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { openDb } from "./lib/db.mjs";
 import { openWranglerDb } from "./lib/wrangler-db.mjs";
 import { PLUGIN_GROWTH_JOIN_SQL } from "./lib/plugin-queries.mjs";
+import { compareCatalogOrder, readAllByFullName } from "./lib/paged-read.mjs";
 import { serializeSnapshot } from "./lib/plugin-snapshot.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,8 +29,9 @@ const outPicks = resolve(root, "src/lib/home-picks.json");
 
 const client = process.argv.includes("--wrangler") ? openWranglerDb() : openDb();
 
-const rs = await client.execute(
-  `SELECT p.full_name, p.name, p.owner, p.url, p.description, p.tags, p.language,
+const pluginRows = await readAllByFullName(
+  client,
+  (cursor) => `SELECT p.full_name, p.name, p.owner, p.url, p.description, p.tags, p.language,
           p.stars, p.contributors, p.pushed_at, p.archived, p.category, p.score,
           p.is_featured, p.featured_boost, p.is_insider, p.is_official, p.is_risky, p.risk_note,
           p.first_seen_at, p.is_plugin,
@@ -40,11 +42,12 @@ const rs = await client.execute(
                THEN p.contributors - bs.contributors END AS contributor_growth
    FROM plugins p
    ${PLUGIN_GROWTH_JOIN_SQL}
-   WHERE p.is_present = 1 AND p.is_offtopic = 0
-   ORDER BY p.is_risky ASC, p.is_featured * p.featured_boost DESC, p.stars DESC, p.full_name`,
+   WHERE p.is_present = 1 AND p.is_offtopic = 0 AND ${cursor}`,
+  { key: "p.full_name" },
 );
+pluginRows.sort(compareCatalogOrder);
 
-const plugins = rs.rows.map((r) => ({
+const plugins = pluginRows.map((r) => ({
   name: String(r.name),
   owner: String(r.owner),
   fullName: String(r.full_name),
@@ -148,7 +151,7 @@ console.log(
  * 首页照抄就永远是同一批。这里改用两个会自己走的维度——7 天增长与收录时间。
  */
 // Reuse the same generation snapshot; never GROUP BY the whole history again.
-const railRows = rs.rows.filter((r) => !r.is_risky && !r.archived);
+const railRows = pluginRows.filter((r) => !r.is_risky && !r.archived);
 
 const railAll = railRows.map((r) => ({
   fullName: String(r.full_name),
