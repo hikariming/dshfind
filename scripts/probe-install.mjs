@@ -497,6 +497,8 @@ async function probe(fullName, previous, { deep = false } = {}) {
     complete: merged.complete && manifestProbe.complete && npmProbe.complete,
     facts: {
       ...merged.facts,
+      // 限流时和清单一起沿用旧目录。确认是根包或清单已删除时清空。
+      bundleDir: manifestProbe.complete ? fetched.subdir : previous.manifest.bundleDir,
       readmeCmd,
       entryCommitted,
       ...npmEvidence,
@@ -526,6 +528,7 @@ for (const sql of [
   `ALTER TABLE plugins ADD COLUMN install_kind TEXT`,
   `ALTER TABLE plugins ADD COLUMN install_cmd_auto TEXT`,
   `ALTER TABLE plugins ADD COLUMN install_probed_at TEXT`,
+  `ALTER TABLE plugins ADD COLUMN bundle_dir TEXT`,
   `ALTER TABLE plugins ADD COLUMN readme_install_cmd TEXT`,
   `ALTER TABLE plugins ADD COLUMN install_source TEXT`,
   `ALTER TABLE plugins ADD COLUMN entry_committed INTEGER`,
@@ -547,7 +550,7 @@ for (const sql of [
 }
 
 let sql = `SELECT full_name, pkg_name, pkg_version, pkg_private, has_bundle, has_prepare,
-                  entry_needs_build, entry_committed, npm_published, readme_install_cmd,
+                  entry_needs_build, entry_committed, npm_published, bundle_dir, readme_install_cmd,
                   release_tgz_url, release_tag, release_prerelease, release_asset_name,
                   release_asset_size, release_asset_digest, release_etag, install_probed_at,
                   npm_latest_version, npm_index_prerelease, npm_repo_backlink, npm_desktop_installable,
@@ -614,6 +617,7 @@ async function probeRow(r) {
     hasPrepare: Boolean(r.has_prepare),
     entryNeedsBuild: Boolean(r.entry_needs_build),
     entryCommitted: Boolean(r.entry_committed),
+    bundleDir: r.bundle_dir ?? null,
     readmeCmd: r.readme_install_cmd == null ? null : String(r.readme_install_cmd),
   };
   const previousNpm = {
@@ -772,7 +776,7 @@ async function writeResults(part) {
 const stmts = part.map(({ fullName, facts, derived, probedAt, complete }) => ({
   sql: `UPDATE plugins SET
           pkg_name = ?, pkg_version = ?, pkg_private = ?, has_bundle = ?, has_prepare = ?,
-          entry_needs_build = ?, entry_committed = ?, npm_published = ?, readme_install_cmd = ?,
+          entry_needs_build = ?, entry_committed = ?, npm_published = ?, bundle_dir = ?, readme_install_cmd = ?,
           release_tgz_url = ?, release_tag = ?, release_prerelease = ?,
           release_asset_name = ?, release_asset_size = ?, release_asset_digest = ?,
           release_etag = ?,
@@ -790,6 +794,7 @@ const stmts = part.map(({ fullName, facts, derived, probedAt, complete }) => ({
     facts.entryNeedsBuild ? 1 : 0,
     facts.entryCommitted ? 1 : 0,
     facts.npmPublished ? 1 : 0,
+    facts.bundleDir ?? null,
     facts.readmeCmd ?? null,
     facts.releaseTgzUrl,
     facts.releaseTag,
