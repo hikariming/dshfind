@@ -29,25 +29,25 @@ import { fileURLToPath } from "node:url";
 import { openDb } from "./lib/db.mjs";
 import { openWranglerDb } from "./lib/wrangler-db.mjs";
 import { catalogSubdirectory } from "./lib/install.mjs";
+import { compareCatalogOrder, readAllByFullName } from "./lib/paged-read.mjs";
 import { assertDshIndex, buildDshIndex } from "./lib/dsh-index.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = resolve(root, "workers/api-edge/assets");
 
-// 与 server/internal/store/plugins.go loadPluginsSQL 逐字对齐（含行序）。
+// 列与过滤对齐 server/internal/store/plugins.go loadPluginsSQL；分页读取，行序由 compareCatalogOrder 还原。
 // 末尾的 has_bundle、npm_index_prerelease 和 npm_dsh_requires 只给 DSH 索引源用（dsh-index.mjs），toPlugin 不取。
-const LOAD_SQL = `
+const loadSql = (cursor) => `
 SELECT full_name, name, owner, url, description, tags, language,
        stars, contributors, pushed_at, archived, category, score, scored_at, score_version,
-       is_featured, is_insider, is_official, is_risky, risk_note, first_seen_at, last_synced_at,
+       is_featured, featured_boost, is_insider, is_official, is_risky, risk_note, first_seen_at, last_synced_at,
        install_cmd, install_kind, install_cmd_auto, pkg_name, pkg_version,
        npm_published, npm_latest_version, npm_repo_backlink, npm_desktop_installable,
        npm_repo_directory,
        release_tgz_url, release_tag, install_probed_at, is_plugin,
        has_bundle, npm_index_prerelease, npm_dsh_requires
 FROM plugins
-WHERE is_present = 1 AND is_offtopic = 0
-ORDER BY is_risky ASC, is_featured * featured_boost DESC, stars DESC, full_name`;
+WHERE is_present = 1 AND is_offtopic = 0 AND ${cursor}`;
 
 // 与桌面端适配器审查口径逐字一致（store/plugins.go 的同名 pattern）。
 const npmPackagePattern = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
@@ -309,7 +309,7 @@ function buildMarketItem(r) {
 }
 
 const db = process.argv.includes("--wrangler") ? openWranglerDb() : openDb();
-const { rows } = await db.execute(LOAD_SQL);
+const rows = (await readAllByFullName(db, loadSql)).sort(compareCatalogOrder);
 const plugins = rows.map(toPlugin);
 const items = plugins.map(goJSON);
 
