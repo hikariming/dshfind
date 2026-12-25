@@ -23,7 +23,7 @@ const TOOLS = [
       type: "object",
       properties: {
         query: { type: "string", description: "Search keywords (e.g. 'mcp', 'memory', 'browser', 'free model')" },
-        category: { type: "string", description: "Optional category slug (memory, agent, tools, ui, channels, mcp, models, workflow, security)" },
+        category: { type: "string", description: "Optional category slug (skin, ui, agent, memory, client, channel, tools, fun, resource)" },
         limit: { type: "number", description: "Max results to return (1-20, default 10)" },
       },
       required: ["query"],
@@ -112,10 +112,10 @@ async function runTool(name, args = {}) {
   if (name === "dshfind_search") {
     const q = String(args.query || "").trim();
     const limit = Math.min(20, Math.max(1, Number(args.limit) || 10));
-    const params = new URLSearchParams({ q, limit: String(limit) });
+    const params = new URLSearchParams({ q, per_page: String(limit) });
     if (args.category) params.set("category", String(args.category).trim());
     const data = await fetchJson(`${API_BASE}/v1/plugins?${params.toString()}`);
-    const items = data.items || data.plugins || [];
+    const items = data.data || [];
     if (!items.length) return `No plugins matched "${q}". Browse all at ${SITE_BASE}/en/plugins`;
     const lines = items.slice(0, limit).map((p, i) => {
       const fn = p.fullName || p.full_name;
@@ -125,7 +125,7 @@ async function runTool(name, args = {}) {
       const desc = (p.description || "").replace(/\s+/g, " ").slice(0, 140);
       return `${i + 1}. **${fn}** (★ ${stars}${growth > 0 ? ` +${growth}/w` : ""}, ${score})\n   ${desc}\n   ${SITE_BASE}/en/plugins/${fn}`;
     });
-    return `Found ${items.length} DSH plugins for "${q}":\n\n${lines.join("\n\n")}`;
+    return `Found ${data.total ?? items.length} DSH plugins for "${q}", showing ${lines.length}:\n\n${lines.join("\n\n")}`;
   }
 
   if (name === "dshfind_inspect") {
@@ -153,7 +153,7 @@ async function runTool(name, args = {}) {
     let entry = byRepo[raw];
     if (!entry) {
       entry = Object.values(byRepo).find(
-        (x) => x.slug === raw || x.name.toLowerCase() === raw || x.slug === raw.split("/").pop(),
+        (x) => !raw.includes("/") && (x.slug === raw || x.name.toLowerCase() === raw),
       );
     }
     if (!entry) {

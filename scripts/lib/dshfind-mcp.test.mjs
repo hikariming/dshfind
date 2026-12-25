@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+
+import { CATEGORIES } from "./categories.mjs";
 
 test("dshfind-mcp responds to MCP initialize and tools/list over stdio JSON-RPC", () => {
   const input = [
@@ -25,4 +28,32 @@ test("dshfind-mcp responds to MCP initialize and tools/list over stdio JSON-RPC"
     "dshfind_alternatives",
     "dshfind_trending",
   ]);
+});
+
+test("dshfind_search 读取 /v1/plugins 的 data 字段；分类说明与站点分类一致", async () => {
+  const server = createServer((req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ data: [{ full_name: "a/b", stars: 5, score: 80, description: "demo" }], echo: req.url }));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const child = spawn(process.execPath, ["packages/dshfind-mcp/bin/dshfind-mcp.mjs"], {
+    env: { ...process.env, DSHFIND_API_BASE: `http://127.0.0.1:${server.address().port}` },
+  });
+  try {
+    child.stdin.end(
+      [
+        JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+        JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "dshfind_search", arguments: { query: "x" } } }),
+      ].join("\n") + "\n",
+    );
+    let out = "";
+    for await (const chunk of child.stdout) out += chunk;
+    const byId = Object.fromEntries(out.trim().split("\n").map((l) => JSON.parse(l)).map((m) => [m.id, m.result]));
+    assert.match(byId[2].content[0].text, /\*\*a\/b\*\* \(★ 5, score 80\/100\)/);
+    const category = byId[1].tools[0].inputSchema.properties.category.description;
+    assert.ok(category.includes(`(${CATEGORIES.join(", ")})`), category);
+  } finally {
+    child.kill();
+    server.close();
+  }
 });
