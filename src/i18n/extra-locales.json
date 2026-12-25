@@ -167,9 +167,9 @@
       "catFaqQ3": "Como escolher o plugin de {name} certo para o DSH?",
       "catFaqA3": "{tip} Compare estrelas, crescimento semanal, downloads e pontuações de qualidade do dshfind na tabela acima e, depois, abra a página de qualquer plugin para ver o comando de instalação verificado.",
       "bestMetaTitle": "Melhores guias de plugins do DeepSeek Harness (DSH) (2026)",
-      "bestMetaDesc": "24 guias selecionados de plugins do DeepSeek Harness por caso de uso, ranking e stack tecnológica: MCP, memória, multiagente, canais de IM, pets de desktop e muito mais.",
+      "bestMetaDesc": "{count} guias selecionados de plugins do DeepSeek Harness por caso de uso, ranking e stack tecnológica: MCP, memória, multiagente, canais de IM, pets de desktop e muito mais.",
       "bestHeading": "Melhores guias de plugins do DeepSeek Harness (DSH)",
-      "bestSubtitle": "Encontre rapidamente o plugin certo em 24 guias de casos de uso selecionados e rankings em tempo real, sincronizados duas vezes por dia a partir do GitHub, do npm e das pontuações de qualidade do dshfind.",
+      "bestSubtitle": "Encontre rapidamente o plugin certo em {count} guias de casos de uso selecionados e rankings em tempo real, sincronizados duas vezes por dia a partir do GitHub, do npm e das pontuações de qualidade do dshfind.",
       "bestCrumb": "Guias dos Melhores",
       "bestGroupCore": "Recursos essenciais",
       "bestGroupWorkflow": "Fluxos de trabalho e casos de uso populares",
@@ -185,7 +185,6 @@
       "bestFaqQ1": "Quais são os 3 melhores plugins de {title} para o DeepSeek Harness em 2026?",
       "bestFaqA1": "Entre {total} repositórios correspondentes acompanhados diariamente pelo dshfind, as 3 melhores escolhas são {top3}.",
       "bestFaqQ2": "Como este ranking do DeepSeek Harness é classificado e atualizado?",
-      "bestFaqA2": "O dshfind sincroniza o tópico dsh-plugin do GitHub duas vezes por dia, combinando estrelas, crescimento em 7 dias, downloads de npm/espelhos/Releases e a pontuação de qualidade de engenharia do dshfind, além de filtrar repositórios de risco.",
       "bestFaqQ3": "Como instalo um plugin deste guia?",
       "bestFaqA3": "{tip} Abra a página de detalhes de qualquer plugin abaixo para copiar o comando de instalação verificado e consultar a documentação relacionada.",
       "compareMetaTitle": "Compare plugins do DeepSeek Harness (DSH) lado a lado",
@@ -253,7 +252,7 @@
       "mcp": {
         "title": "Melhores plugins MCP para DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP e pontes de ferramentas",
-        "description": "Os melhores plugins e gerenciadores de servidores do Model Context Protocol (MCP) para o DeepSeek Harness, ranqueados por estrelas, crescimento semanal, downloads e notas de qualidade do dshfind.",
+        "description": "Os melhores plugins MCP e gerenciadores de servidores para DeepSeek Harness. Compare estrelas, crescimento semanal, downloads e pontuação de qualidade do dshfind.",
         "intro": "O Model Context Protocol (MCP) conecta o DeepSeek Harness a bancos de dados, navegadores, APIs e ferramentas locais. Este guia reúne os gerenciadores de MCP e as pontes nativas com os melhores sinais, acompanhados diariamente pelo dshfind.",
         "pickTip": "Escolha um gerenciador de MCP dedicado se você trabalha com vários servidores externos; prefira uma ponte focada em uma única função para ter menos overhead e permissões mais restritas."
       },
@@ -293,11 +292,11 @@
         "pickTip": "Prefira adaptadores baseados em APIs oficiais de bots, com listas explícitas de usuários permitidos e isolamento de sessão por thread."
       },
       "remote-mobile": {
-        "title": "Melhores clientes de controle remoto, desktop e mobile para DeepSeek Harness (2026)",
-        "shortTitle": "Clientes remotos, desktop e mobile",
-        "description": "Controle o DeepSeek Harness por apps desktop, apps companheiros para iOS/Android e interfaces Web: compare os melhores clientes da comunidade.",
-        "intro": "Acompanhe tarefas de agentes de longa duração longe da sua mesa, com apps desktop dedicados, apps mobile companheiros e clientes web remotos criptografados para o DSH.",
-        "pickTip": "Priorize clientes open source com autenticação forte por token/Tailscale, saída em streaming ao vivo e uma boa experiência de aprovação."
+        "title": "Controle o DeepSeek Harness (DSH) pelo celular: melhores plugins de acesso remoto (2026)",
+        "shortTitle": "Celular e controle remoto",
+        "description": "Veja e controle pelo celular o DSH do seu computador. Compare dsh-Go, dsh-pocket, ds-harness-remote e outros apps Android/iOS, conexão por QR e túneis.",
+        "intro": "Para manter tarefas longas em andamento quando você está longe da mesa. Este guia reúne apps mobile, gateways de acesso remoto e interfaces web adaptadas ao celular para ler sessões, responder e aprovar ações. Para apps de computador, veja o guia de clientes desktop, web e TUI.",
+        "pickTip": "Na mesma rede Wi-Fi, a conexão por QR é a mais simples. Pela internet, escolha criptografia de ponta a ponta ou um túnel Tailscale ou Cloudflare. Um acesso remoto expõe o seu computador: sempre ative a autenticação."
       },
       "themes-skins": {
         "title": "Melhores temas e skins para DeepSeek Harness (DSH) (2026)",
@@ -342,11 +341,11 @@
         "pickTip": "Escolha plugins de Whisper local/TTS nativo para ter privacidade e custo zero de API, ou mecanismos de voz neurais para uma narração mais rica."
       },
       "local-llm-ollama": {
-        "title": "Melhores plugins local-first e Ollama para DeepSeek Harness (2026)",
-        "shortTitle": "Local-first e Ollama",
-        "description": "Rode o DeepSeek Harness com privacidade usando as melhores integrações com Ollama, armazenamento local-first e plugins sem dependência de nuvem.",
-        "intro": "Feitos para fluxos de trabalho que priorizam privacidade e funcionam offline: conheça os melhores plugins do DSH com suporte a Ollama, modelos locais e armazenamento de dados local-first.",
-        "pickTip": "Combine roteadores de modelos locais com regras de fallback, para que tarefas leves fiquem no local e raciocínios difíceis escalem sem atrito."
+        "title": "LLMs locais no DeepSeek Harness (DSH): melhores plugins para Ollama, llama.cpp e LM Studio (2026)",
+        "shortTitle": "LLMs locais (Ollama, llama.cpp)",
+        "description": "Use modelos locais no DeepSeek Harness. Compare plugins para Ollama, llama.cpp, LM Studio e MLX, além de ferramentas que reduzem o contexto para modelos pequenos.",
+        "intro": "Aqui há dois tipos de plugins: os que conectam ao DSH modelos do Ollama, llama.cpp, LM Studio, vLLM ou MLX, e os que reduzem o contexto ou ajustam o tempo limite para que modelos locais pequenos funcionem melhor. São úteis para código privado, trabalho offline e para gastar menos com API.",
+        "pickTip": "Se você já usa Ollama ou LM Studio, escolha o plugin de conexão correspondente. Se está começando do zero, prefira um que recomende, baixe e inicie o modelo. Em Apple silicon, considere o MLX. Plugins do Ollama Cloud usam modelos hospedados na nuvem, não locais."
       },
       "security-guardrails": {
         "title": "Melhores plugins de segurança, guardrails e privacidade para DeepSeek Harness (2026)",
@@ -417,6 +416,34 @@
         "description": "Plugins, CLIs e clientes desktop nativos em Rust e Go, rápidos e de baixo consumo de memória, para o DeepSeek Harness.",
         "intro": "Os projetos em Rust e Go do ecossistema DSH entregam distribuição em um único binário, consumo mínimo de memória e desempenho muito rápido em CLI e desktop.",
         "pickTip": "Prefira repositórios que publiquem binários pré-compilados nos GitHub Releases para o seu SO/arquitetura, para instalar na hora."
+      },
+      "free-models": {
+        "title": "Melhores plugins de modelos grátis para DeepSeek Harness (DSH), sem chave de API (2026)",
+        "shortTitle": "Modelos grátis",
+        "description": "Use LLMs de graça no DeepSeek Harness. Compare plugins como dsh-our-free-model e opencode2dsh: quais dispensam chave de API e quais exigem login.",
+        "intro": "Todos os plugins desta lista dão acesso a modelos gratuitos dentro do DSH. Há dois tipos principais: os que funcionam logo após a instalação, sem cadastro nem chave de API (dsh-our-free-model, a família OpenCode Zen), e os que reúnem os créditos gratuitos de contas em que você faz login, como WorkBuddy, Qoder ou Trae. Pontes para assinaturas pagas e gateways de API genéricos ficaram de fora.",
+        "pickTip": "Se você só quer experimentar o DSH, comece por um plugin sem chave de API. Considere os que agrupam créditos apenas para uso mais intenso e verifique se os termos da plataforma permitem isso. Acessos gratuitos podem ser limitados ou encerrados a qualquer momento, então tenha sua própria chave de API ou um modelo local como reserva."
+      },
+      "video-skins-animations": {
+        "title": "Melhores plugins de animação de inicialização, skins de vídeo e papéis de parede animados para DeepSeek Harness (2026)",
+        "shortTitle": "Animações de inicialização e papéis de parede animados",
+        "description": "Adicione uma animação de inicialização, um fundo em vídeo ou um papel de parede animado ao DSH. Compare dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin e outros.",
+        "intro": "Este guia trata só de plugins de movimento e papel de parede: animações que substituem a tela inicial, vídeos de fundo no chat e papéis de parede animados, incluindo cenas do Wallpaper Engine. Para paletas de cores ou temas claros e escuros, veja o guia de temas e skins.",
+        "pickTip": "Escolha uma animação de inicialização para trocar a tela de abertura, ou uma skin de vídeo ou papel de parede animado para dar movimento ao chat. Esses efeitos usam GPU e memória: em notebooks mais simples, prefira uma imagem estática."
+      },
+      "dsh-web-clients": {
+        "title": "Comparativo dos melhores clientes desktop, web e TUI para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Clientes desktop, web e TUI",
+        "description": "Qual cliente do DSH usar? Compare dsh-desktop, dsh-web, dsh-TUI, dsh-Go e outros clientes desktop, web, de terminal e mobile para DeepSeek Harness.",
+        "intro": "Este guia reúne clientes que servem como porta de entrada principal para o DSH: apps desktop, interfaces web, interfaces de terminal e alguns apps mobile. Se o objetivo é controlar pelo celular o DSH do seu computador, veja o guia de celular e controle remoto.",
+        "pickTip": "Escolha um app desktop com runtime incluído para evitar configuração, uma TUI se você vive no terminal ou usa SSH, ou o dsh-web para usar e estender o DSH no navegador. Confira o dono do repositório antes de baixar: há vários projetos chamados dsh-desktop."
+      },
+      "entertainment-bilibili": {
+        "title": "Melhores plugins de entretenimento para DeepSeek Harness: Bilibili, minijogos e roleplay (2026)",
+        "shortTitle": "Entretenimento e Bilibili",
+        "description": "O que fazer enquanto o modelo pensa: dsh-bili-scroll, dsh-tavern, dsh-minigames e outros plugins do DSH para Bilibili, minijogos, roleplay, anime e música.",
+        "intro": "Este guia reúne plugins feitos para entretenimento: conteúdo do Bilibili, minijogos, roleplay no estilo SillyTavern, interfaces de visual novel, memes e figurinhas, busca de anime e players de música. Pets de desktop e plugins de voz têm guias próprios.",
+        "pickTip": "Escolha um minijogo ou painel de música para esperas curtas, ou um plugin do Bilibili para acompanhar vídeos. Para roleplay, prefira um que importe fichas de personagem do SillyTavern e lembre que conversas longas gastam mais tokens."
       }
     }
   },
@@ -588,9 +615,9 @@
       "catFaqQ3": "¿Cómo elijo el plugin de {name} de DSH adecuado?",
       "catFaqA3": "{tip} Compara las estrellas, el crecimiento semanal, las descargas y las puntuaciones de calidad de dshfind en la tabla de arriba y, después, abre la página de cualquier plugin para ver su comando de instalación verificado.",
       "bestMetaTitle": "Las mejores guías de plugins de DeepSeek Harness (DSH) (2026)",
-      "bestMetaDesc": "24 guías seleccionadas de plugins de DeepSeek Harness por caso de uso, clasificación y stack tecnológico: MCP, memoria, multiagente, canales de mensajería, mascotas de escritorio y mucho más.",
+      "bestMetaDesc": "{count} guías seleccionadas de plugins de DeepSeek Harness por caso de uso, clasificación y stack tecnológico: MCP, memoria, multiagente, canales de mensajería, mascotas de escritorio y mucho más.",
       "bestHeading": "Las mejores guías de plugins de DeepSeek Harness (DSH)",
-      "bestSubtitle": "Encuentra rápidamente el plugin adecuado con 24 guías de casos de uso seleccionadas y clasificaciones en vivo, sincronizadas dos veces al día desde GitHub, npm y las puntuaciones de calidad de dshfind.",
+      "bestSubtitle": "Encuentra rápidamente el plugin adecuado con {count} guías de casos de uso seleccionadas y clasificaciones en vivo, sincronizadas dos veces al día desde GitHub, npm y las puntuaciones de calidad de dshfind.",
       "bestCrumb": "Mejores guías",
       "bestGroupCore": "Capacidades principales",
       "bestGroupWorkflow": "Flujos de trabajo y casos de uso populares",
@@ -606,7 +633,6 @@
       "bestFaqQ1": "¿Cuáles son los 3 mejores plugins de {title} para DeepSeek Harness en 2026?",
       "bestFaqA1": "Entre los {total} repositorios coincidentes que dshfind rastrea a diario, las 3 mejores opciones son {top3}.",
       "bestFaqQ2": "¿Cómo se clasifica y se actualiza esta clasificación de DeepSeek Harness?",
-      "bestFaqA2": "dshfind sincroniza el topic dsh-plugin de GitHub dos veces al día y combina las estrellas, el crecimiento en 7 días, las descargas de npm, de espejos y de Release, y la puntuación de calidad de ingeniería de dshfind, a la vez que filtra los repositorios de riesgo.",
       "bestFaqQ3": "¿Cómo instalo un plugin de esta guía?",
       "bestFaqA3": "{tip} Abre la página de detalle de cualquier plugin de más abajo para copiar su comando de instalación verificado y consultar la documentación relacionada.",
       "compareMetaTitle": "Compara plugins de DeepSeek Harness (DSH) cara a cara",
@@ -674,7 +700,7 @@
       "mcp": {
         "title": "Los mejores plugins MCP para DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP y puentes de herramientas",
-        "description": "Los mejores plugins y gestores de servidores del Model Context Protocol (MCP) para DeepSeek Harness, ordenados por estrellas, crecimiento semanal, descargas y puntuaciones de calidad de dshfind.",
+        "description": "Los mejores plugins MCP y gestores de servidores para DeepSeek Harness. Compara estrellas, crecimiento semanal, descargas y puntuación de calidad de dshfind.",
         "intro": "El Model Context Protocol (MCP) conecta DeepSeek Harness con bases de datos, navegadores, APIs y herramientas locales externas. Esta guía reúne los gestores MCP y los puentes nativos con mejor señal que dshfind rastrea a diario.",
         "pickTip": "Elige un gestor MCP dedicado si manejas varios servidores externos; opta por un puente de propósito único si buscas menos sobrecarga y permisos más acotados."
       },
@@ -714,11 +740,11 @@
         "pickTip": "Prefiere adaptadores basados en las APIs oficiales de bots, con listas de usuarios permitidos explícitas y aislamiento de sesión por hilo."
       },
       "remote-mobile": {
-        "title": "Los mejores clientes de control remoto, escritorio y móvil para DeepSeek Harness (2026)",
-        "shortTitle": "Clientes remotos, de escritorio y móviles",
-        "description": "Controla DeepSeek Harness desde apps de escritorio, compañeras móviles para iOS/Android e interfaces web: comparativa de los mejores clientes de la comunidad.",
-        "intro": "Supervisa tareas de agente de larga duración lejos de tu escritorio con apps de escritorio dedicadas, compañeras móviles y clientes web remotos cifrados para DSH.",
-        "pickTip": "Da prioridad a clientes de código abierto con autenticación sólida por token/Tailscale, salida en streaming en vivo y una experiencia de aprobación limpia."
+        "title": "Controla DeepSeek Harness (DSH) desde el móvil: los mejores plugins de acceso remoto (2026)",
+        "shortTitle": "Móvil y control remoto",
+        "description": "Consulta y controla desde el móvil el DSH de tu ordenador. Compara dsh-Go, dsh-pocket, ds-harness-remote y otras apps Android/iOS, conexión por QR y túneles.",
+        "intro": "Para que las tareas largas sigan avanzando cuando no estás en tu escritorio. Aquí encontrarás apps móviles, pasarelas de acceso remoto e interfaces web adaptadas al móvil para leer sesiones, responder y aprobar acciones. Para apps de ordenador, consulta la guía de clientes de escritorio, web y TUI.",
+        "pickTip": "En la misma red Wi-Fi, lo más sencillo es conectar por QR. Por internet, elige cifrado de extremo a extremo o un túnel de Tailscale o Cloudflare. Un acceso remoto expone tu ordenador: activa siempre la autenticación."
       },
       "themes-skins": {
         "title": "Los mejores temas y skins para DeepSeek Harness (DSH) (2026)",
@@ -763,11 +789,11 @@
         "pickTip": "Elige plugins de Whisper local o TTS nativo si priorizas la privacidad y no quieres costes de API, o motores de voz neuronales para una narración más rica."
       },
       "local-llm-ollama": {
-        "title": "Los mejores plugins local-first y de Ollama para DeepSeek Harness (2026)",
-        "shortTitle": "Local-first y Ollama",
-        "description": "Usa DeepSeek Harness de forma privada con las mejores integraciones de Ollama, almacenamiento local-first y plugins sin dependencia de la nube.",
-        "intro": "Pensado para flujos de trabajo que cuidan la privacidad y funcionan sin conexión: explora los mejores plugins de DSH compatibles con Ollama, modelos locales y almacenamiento de datos local-first.",
-        "pickTip": "Combina enrutadores de modelos locales con reglas de respaldo para que las tareas ligeras se queden en local y el razonamiento difícil escale sin fricciones."
+        "title": "Modelos locales en DeepSeek Harness (DSH): los mejores plugins de Ollama, llama.cpp y LM Studio (2026)",
+        "shortTitle": "LLM locales (Ollama, llama.cpp)",
+        "description": "Usa modelos locales en DeepSeek Harness. Compara plugins para Ollama, llama.cpp, LM Studio y MLX, y herramientas que reducen el contexto para modelos pequeños.",
+        "intro": "Aquí encontrarás dos tipos de plugins: los que conectan a DSH modelos de Ollama, llama.cpp, LM Studio, vLLM o MLX, y los que reducen el contexto o ajustan los tiempos de espera para que los modelos locales pequeños funcionen mejor. Son útiles para código privado, trabajo sin conexión y para gastar menos en API.",
+        "pickTip": "Si ya usas Ollama o LM Studio, elige el plugin de conexión correspondiente. Si empiezas de cero, busca uno que recomiende, descargue y arranque el modelo. En Apple silicon, prueba MLX. Los plugins de Ollama Cloud usan modelos alojados en la nube, no locales."
       },
       "security-guardrails": {
         "title": "Los mejores plugins de seguridad, guardarraíles y privacidad para DeepSeek Harness (2026)",
@@ -838,6 +864,34 @@
         "description": "Plugins, CLIs y clientes de escritorio nativos en Rust y Go, rápidos y de bajo consumo de memoria, para DeepSeek Harness.",
         "intro": "Los proyectos en Rust y Go del ecosistema DSH ofrecen distribución en un solo binario, un consumo de memoria mínimo y un rendimiento muy rápido tanto en CLI como en escritorio.",
         "pickTip": "Prefiere repositorios que publiquen binarios precompilados en GitHub Releases para tu sistema operativo y arquitectura, y así instalar al instante."
+      },
+      "free-models": {
+        "title": "Los mejores plugins de modelos gratis para DeepSeek Harness (DSH), sin clave API (2026)",
+        "shortTitle": "Modelos gratis",
+        "description": "Usa LLM gratis en DeepSeek Harness. Compara plugins como dsh-our-free-model y opencode2dsh: cuáles no necesitan clave API y cuáles requieren iniciar sesión.",
+        "intro": "Todos los plugins de esta lista te dan acceso a modelos gratuitos dentro de DSH. Hay dos tipos principales: los que funcionan nada más instalarlos, sin registro ni clave API (dsh-our-free-model, la familia OpenCode Zen), y los que reúnen los créditos gratuitos de cuentas en las que inicias sesión, como WorkBuddy, Qoder o Trae. No incluimos puentes para suscripciones de pago ni pasarelas de API genéricas.",
+        "pickTip": "Si solo quieres probar DSH, empieza por un plugin sin clave API. Recurre a los que agrupan créditos solo si necesitas más uso, y comprueba que las condiciones de la plataforma lo permitan. Los accesos gratuitos pueden limitarse o desaparecer en cualquier momento: ten a mano tu propia clave API o un modelo local."
+      },
+      "video-skins-animations": {
+        "title": "Los mejores plugins de animación de inicio, skins de vídeo y fondos animados para DeepSeek Harness (2026)",
+        "shortTitle": "Animaciones de inicio y fondos animados",
+        "description": "Añade una animación de inicio, un fondo de vídeo o un fondo animado a DSH. Compara dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin y más.",
+        "intro": "Esta guía se centra en plugins de movimiento y fondos: animaciones que sustituyen la pantalla de inicio, vídeos de fondo en el chat y fondos animados, incluidas escenas de Wallpaper Engine. Si buscas paletas de color o temas claros y oscuros, consulta la guía de temas y skins.",
+        "pickTip": "Elige una animación de inicio para cambiar la pantalla de arranque, o una skin de vídeo o un fondo animado para dar movimiento al chat. Estos efectos consumen GPU y memoria: en portátiles modestos es mejor un fondo de imagen estática."
+      },
+      "dsh-web-clients": {
+        "title": "Comparativa de los mejores clientes de escritorio, web y TUI para DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Clientes de escritorio, web y TUI",
+        "description": "¿Qué cliente de DSH elegir? Compara dsh-desktop, dsh-web, dsh-TUI, dsh-Go y otros clientes de escritorio, web, terminal y móvil para DeepSeek Harness.",
+        "intro": "Esta guía reúne clientes que puedes usar como entrada principal a DSH: aplicaciones de escritorio, interfaces web, interfaces de terminal y algunas apps móviles. Si lo que quieres es controlar desde el móvil el DSH de tu ordenador, consulta la guía de móvil y control remoto.",
+        "pickTip": "Elige una app de escritorio con runtime incluido para evitar configuraciones, una TUI si trabajas en la terminal o por SSH, o dsh-web para usar y ampliar DSH en el navegador. Comprueba el propietario del repositorio antes de descargar: hay varios proyectos llamados dsh-desktop."
+      },
+      "entertainment-bilibili": {
+        "title": "Los mejores plugins de entretenimiento para DeepSeek Harness: Bilibili, minijuegos y rol (2026)",
+        "shortTitle": "Entretenimiento y Bilibili",
+        "description": "Algo que hacer mientras el modelo piensa: dsh-bili-scroll, dsh-tavern, dsh-minigames y otros plugins de DSH para Bilibili, minijuegos, rol, anime y música.",
+        "intro": "Esta guía reúne plugins pensados para entretenerse: contenido de Bilibili, minijuegos, rol al estilo SillyTavern, interfaces de novela visual, memes y stickers, búsqueda de anime y reproductores de música. Las mascotas de escritorio y los plugins de voz tienen sus propias guías.",
+        "pickTip": "Elige un minijuego o un panel de música para las esperas cortas, o un plugin de Bilibili para seguir vídeos. Para el rol, busca uno que importe fichas de personaje de SillyTavern y ten en cuenta que las conversaciones largas gastan más tokens."
       }
     }
   },
@@ -1009,9 +1063,9 @@
       "catFaqQ3": "Как выбрать подходящий плагин {name} для DSH?",
       "catFaqA3": "{tip} Сравните звёзды, недельный прирост, загрузки и оценки качества dshfind в таблице выше, а затем откройте страницу любого плагина, чтобы увидеть проверенную команду установки.",
       "bestMetaTitle": "Лучшие плагины DeepSeek Harness (DSH): подборки (2026)",
-      "bestMetaDesc": "24 тематические подборки плагинов DeepSeek Harness по сценариям использования, рейтингам и технологическим стекам — MCP, память, мультиагентность, IM-каналы, десктопные питомцы и не только.",
+      "bestMetaDesc": "{count} тематические подборки плагинов DeepSeek Harness по сценариям использования, рейтингам и технологическим стекам — MCP, память, мультиагентность, IM-каналы, десктопные питомцы и не только.",
       "bestHeading": "Лучшие плагины DeepSeek Harness (DSH): подборки",
-      "bestSubtitle": "Быстро находите нужный плагин среди 24 тематических подборок и живых рейтингов, которые дважды в день обновляются по данным GitHub, npm и оценок качества dshfind.",
+      "bestSubtitle": "Быстро находите нужный плагин среди {count} тематических подборок и живых рейтингов, которые дважды в день обновляются по данным GitHub, npm и оценок качества dshfind.",
       "bestCrumb": "Лучшие подборки",
       "bestGroupCore": "Основные возможности",
       "bestGroupWorkflow": "Популярные рабочие процессы и сценарии",
@@ -1027,7 +1081,6 @@
       "bestFaqQ1": "Какие три лучших плагина {title} для DeepSeek Harness в 2026 году?",
       "bestFaqA1": "Среди {total} подходящих репозиториев, которые dshfind отслеживает ежедневно, тройка лидеров — {top3}.",
       "bestFaqQ2": "Как составляется и обновляется этот рейтинг DeepSeek Harness?",
-      "bestFaqA2": "dshfind дважды в день синхронизирует тему dsh-plugin на GitHub, учитывая звёзды, прирост за 7 дней, загрузки из npm, зеркал и Release, а также инженерную оценку качества dshfind, и отсеивает рискованные репозитории.",
       "bestFaqQ3": "Как установить плагин из этой подборки?",
       "bestFaqA3": "{tip} Откройте страницу любого плагина ниже, чтобы скопировать его проверенную команду установки и посмотреть связанную документацию.",
       "compareMetaTitle": "Сравнение плагинов DeepSeek Harness (DSH) бок о бок",
@@ -1095,7 +1148,7 @@
       "mcp": {
         "title": "Лучшие MCP-плагины для DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP и мосты к инструментам",
-        "description": "Лучшие плагины и менеджеры серверов Model Context Protocol (MCP) для DeepSeek Harness: рейтинг по звёздам, недельному росту, загрузкам и оценкам качества dshfind.",
+        "description": "Лучшие MCP-плагины и менеджеры серверов для DeepSeek Harness. Сравните звёзды, недельный прирост, загрузки и оценку качества dshfind.",
         "intro": "Model Context Protocol (MCP) связывает DeepSeek Harness с внешними базами данных, браузерами, API и локальными инструментами. В этой подборке — самые заметные MCP-менеджеры и нативные мосты, которые dshfind отслеживает ежедневно.",
         "pickTip": "Если вы работаете сразу с несколькими внешними серверами, выбирайте специализированный MCP-менеджер; если нужны меньшие накладные расходы и более строгие права — узкоспециализированный мост для одной задачи."
       },
@@ -1135,11 +1188,11 @@
         "pickTip": "Выбирайте адаптеры на основе официальных Bot API с явными списками разрешённых пользователей и изоляцией сессий по тредам."
       },
       "remote-mobile": {
-        "title": "Лучшие клиенты для удалённого управления, десктопа и мобильных устройств DeepSeek Harness (2026)",
-        "shortTitle": "Удалённые, десктопные и мобильные клиенты",
-        "description": "Управляйте DeepSeek Harness из десктопных приложений, мобильных клиентов для iOS/Android и веб-интерфейсов — сравнение лучших клиентов от сообщества.",
-        "intro": "Следите за долгими задачами агента вдали от рабочего стола с помощью десктопных приложений, мобильных клиентов и зашифрованных удалённых веб-клиентов для DSH.",
-        "pickTip": "Отдавайте предпочтение клиентам с открытым исходным кодом, надёжной аутентификацией по токену или через Tailscale, потоковым выводом в реальном времени и удобным подтверждением действий."
+        "title": "Управление DeepSeek Harness (DSH) с телефона: лучшие плагины удалённого доступа (2026)",
+        "shortTitle": "Телефон и удалённое управление",
+        "description": "Следите за DSH на компьютере и управляйте им с телефона: сравнение dsh-Go, dsh-pocket, ds-harness-remote, приложений для Android/iOS, входа по QR-коду и туннелей.",
+        "intro": "Чтобы долгие задачи не останавливались, когда вы не за столом. Здесь собраны мобильные приложения, шлюзы удалённого доступа и веб-интерфейсы для телефона, позволяющие читать сессии, отвечать и подтверждать действия. Приложения для компьютера ищите в подборке десктопных, веб- и TUI-клиентов.",
+        "pickTip": "В одной сети Wi-Fi проще всего подключиться по QR-коду. Для доступа через интернет выбирайте сквозное шифрование либо туннель Tailscale или Cloudflare. Удалённый вход открывает доступ к вашему компьютеру, поэтому всегда включайте аутентификацию."
       },
       "themes-skins": {
         "title": "Лучшие темы и скины для DeepSeek Harness (DSH) (2026)",
@@ -1184,11 +1237,11 @@
         "pickTip": "Выбирайте локальный Whisper и нативный TTS ради приватности и нулевой стоимости API или нейросетевые голосовые движки для более выразительной озвучки."
       },
       "local-llm-ollama": {
-        "title": "Лучшие локальные плагины и плагины Ollama для DeepSeek Harness (2026)",
-        "shortTitle": "Локальная работа и Ollama",
-        "description": "Запускайте DeepSeek Harness приватно: лучшие интеграции с Ollama, локальное хранение данных и плагины без зависимости от облака.",
-        "intro": "Для тех, кто заботится о приватности и работает офлайн: лучшие плагины DSH с поддержкой Ollama, локальных моделей и локального хранения данных.",
-        "pickTip": "Сочетайте маршрутизаторы локальных моделей с правилами фолбэка: простые задачи остаются локальными, а сложные рассуждения плавно передаются более мощной модели."
+        "title": "Локальные LLM в DeepSeek Harness (DSH): лучшие плагины для Ollama, llama.cpp и LM Studio (2026)",
+        "shortTitle": "Локальные LLM (Ollama, llama.cpp)",
+        "description": "Локальные модели в DeepSeek Harness: сравнение плагинов для Ollama, llama.cpp, LM Studio и MLX, а также инструментов, сокращающих контекст для небольших моделей.",
+        "intro": "Здесь два типа плагинов: одни подключают к DSH модели из Ollama, llama.cpp, LM Studio, vLLM или MLX, другие сокращают контекст или настраивают тайм-ауты, чтобы небольшие локальные модели работали лучше. Они подходят для закрытого кода, работы офлайн и экономии на API.",
+        "pickTip": "Если Ollama или LM Studio уже установлены, берите соответствующий плагин подключения. Если начинаете с нуля, выбирайте плагин, который сам подберёт, скачает и запустит модель. На Apple silicon обратите внимание на MLX. Плагины Ollama Cloud используют облачные, а не локальные модели."
       },
       "security-guardrails": {
         "title": "Лучшие плагины безопасности, ограничений и приватности для DeepSeek Harness (2026)",
@@ -1259,6 +1312,34 @@
         "description": "Быстрые и экономные по памяти плагины, CLI и нативные десктопные клиенты для DeepSeek Harness на Rust и Go.",
         "intro": "Проекты на Rust и Go в экосистеме DSH поставляются одним бинарником, потребляют минимум памяти и отличаются высокой скоростью работы CLI и десктопных клиентов.",
         "pickTip": "Выбирайте репозитории с готовыми бинарниками в GitHub Releases под вашу ОС и архитектуру — установка займёт секунды."
+      },
+      "free-models": {
+        "title": "Лучшие плагины с бесплатными моделями для DeepSeek Harness (DSH) — без API-ключа (2026)",
+        "shortTitle": "Бесплатные модели",
+        "description": "Бесплатные LLM в DeepSeek Harness: сравнение dsh-our-free-model, opencode2dsh и других плагинов — какие работают без API-ключа, а какие требуют входа в аккаунт.",
+        "intro": "Каждый плагин в этом списке открывает доступ к бесплатным моделям внутри DSH. Есть два основных типа: плагины, которые работают сразу после установки, без регистрации и API-ключа (dsh-our-free-model, семейство OpenCode Zen), и плагины, объединяющие бесплатные кредиты аккаунтов, в которые вы входите, например WorkBuddy, Qoder или Trae. Мосты к платным подпискам и универсальные API-шлюзы сюда не входят.",
+        "pickTip": "Чтобы просто попробовать DSH, начните с плагина без API-ключа. Объединение кредитов имеет смысл при более активном использовании — сначала проверьте, разрешают ли это условия платформы. Бесплатный доступ могут ограничить или закрыть в любой момент, поэтому держите в запасе свой API-ключ или локальную модель."
+      },
+      "video-skins-animations": {
+        "title": "Лучшие плагины стартовой анимации, видеоскинов и живых обоев для DeepSeek Harness (2026)",
+        "shortTitle": "Стартовая анимация и живые обои",
+        "description": "Добавьте в DSH стартовую анимацию, видеофон или живые обои: сравнение dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin и других плагинов.",
+        "intro": "Здесь собраны только плагины с анимацией и обоями: стартовые анимации, заменяющие экран загрузки, видеофон в чате и живые обои, включая сцены Wallpaper Engine. Цветовые схемы, светлые и тёмные темы ищите в подборке тем и скинов.",
+        "pickTip": "Чтобы изменить экран загрузки, выбирайте стартовую анимацию; чтобы оживить фон чата — видеоскин или живые обои. Такие эффекты нагружают видеокарту и память, поэтому на слабом ноутбуке лучше поставить статичное изображение."
+      },
+      "dsh-web-clients": {
+        "title": "Лучшие десктопные, веб- и TUI-клиенты для DeepSeek Harness (DSH): сравнение (2026)",
+        "shortTitle": "Десктопные, веб- и TUI-клиенты",
+        "description": "Какой клиент DSH выбрать? Сравнение dsh-desktop, dsh-web, dsh-TUI, dsh-Go и других десктопных, веб-, терминальных и мобильных клиентов DeepSeek Harness.",
+        "intro": "В подборке — клиенты, которые могут служить основным способом работы с DSH: десктопные приложения, веб-интерфейсы, терминальные интерфейсы и несколько мобильных приложений. Если вам нужно управлять DSH на компьютере с телефона, смотрите подборку о телефоне и удалённом управлении.",
+        "pickTip": "Чтобы не настраивать окружение, берите десктопное приложение со встроенной средой выполнения; для терминала и SSH подойдёт TUI; для работы в браузере и расширения интерфейса — dsh-web. Перед загрузкой проверьте владельца репозитория: проектов с именем dsh-desktop несколько."
+      },
+      "entertainment-bilibili": {
+        "title": "Лучшие развлекательные плагины для DeepSeek Harness: Bilibili, мини-игры и ролевые чаты (2026)",
+        "shortTitle": "Развлечения и Bilibili",
+        "description": "Чем заняться, пока модель думает: dsh-bili-scroll, dsh-tavern, dsh-minigames и другие плагины DSH для Bilibili, мини-игр, ролевых чатов, аниме и музыки.",
+        "intro": "В подборке — плагины для развлечения: контент Bilibili, мини-игры, ролевые чаты в стиле SillyTavern, интерфейсы визуальных новелл, мемы и стикеры, поиск аниме и музыкальные плееры. Десктопным питомцам и голосовым плагинам посвящены отдельные подборки.",
+        "pickTip": "Для коротких пауз подойдут мини-игры или музыкальная панель, для видео — плагин Bilibili. Для ролевых чатов выбирайте плагин с импортом карточек персонажей SillyTavern и учитывайте, что длинные диалоги расходуют больше токенов."
       }
     }
   },
@@ -1430,9 +1511,9 @@
       "catFaqQ3": "Comment choisir le bon plugin {name} pour DSH ?",
       "catFaqA3": "{tip} Comparez les étoiles, la croissance hebdomadaire, les téléchargements et les scores de qualité dshfind dans le tableau ci-dessus, puis ouvrez la page d'un plugin pour obtenir sa commande d'installation vérifiée.",
       "bestMetaTitle": "Meilleurs guides de plugins DeepSeek Harness (DSH) (2026)",
-      "bestMetaDesc": "24 guides sélectionnés de plugins DeepSeek Harness par cas d'usage, classement et stack technique : MCP, mémoire, multi-agents, canaux de messagerie, mascottes de bureau, et plus encore.",
+      "bestMetaDesc": "{count} guides sélectionnés de plugins DeepSeek Harness par cas d'usage, classement et stack technique : MCP, mémoire, multi-agents, canaux de messagerie, mascottes de bureau, et plus encore.",
       "bestHeading": "Meilleurs guides de plugins DeepSeek Harness (DSH)",
-      "bestSubtitle": "Trouvez rapidement le bon plugin grâce à 24 guides par cas d'usage et à des classements en direct, synchronisés deux fois par jour depuis GitHub, npm et les scores de qualité dshfind.",
+      "bestSubtitle": "Trouvez rapidement le bon plugin grâce à {count} guides par cas d'usage et à des classements en direct, synchronisés deux fois par jour depuis GitHub, npm et les scores de qualité dshfind.",
       "bestCrumb": "Meilleurs guides",
       "bestGroupCore": "Fonctionnalités essentielles",
       "bestGroupWorkflow": "Workflows et cas d'usage populaires",
@@ -1448,7 +1529,6 @@
       "bestFaqQ1": "Quels sont les 3 meilleurs plugins {title} pour DeepSeek Harness en 2026 ?",
       "bestFaqA1": "Parmi les {total} dépôts correspondants suivis chaque jour par dshfind, le top 3 est {top3}.",
       "bestFaqQ2": "Comment ce classement DeepSeek Harness est-il établi et mis à jour ?",
-      "bestFaqA2": "dshfind synchronise le topic GitHub dsh-plugin deux fois par jour, en combinant les étoiles, la croissance sur 7 jours, les téléchargements npm/miroir/Release et le score de qualité d'ingénierie de dshfind, tout en écartant les dépôts à risque.",
       "bestFaqQ3": "Comment installer un plugin de ce guide ?",
       "bestFaqA3": "{tip} Ouvrez la page de détail de n'importe quel plugin ci-dessous pour copier sa commande d'installation vérifiée et consulter la documentation associée.",
       "compareMetaTitle": "Comparer les plugins DeepSeek Harness (DSH) côte à côte",
@@ -1516,7 +1596,7 @@
       "mcp": {
         "title": "Meilleurs plugins MCP pour DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP et passerelles d'outils",
-        "description": "Les meilleurs plugins Model Context Protocol (MCP) et gestionnaires de serveurs pour DeepSeek Harness, classés par étoiles, croissance hebdomadaire, téléchargements et scores de qualité dshfind.",
+        "description": "Les meilleurs plugins MCP et gestionnaires de serveurs pour DeepSeek Harness. Comparez étoiles, croissance hebdomadaire, téléchargements et score de qualité dshfind.",
         "intro": "Le Model Context Protocol (MCP) relie DeepSeek Harness à des bases de données, navigateurs, API et outils locaux externes. Ce guide met en avant les gestionnaires MCP et les passerelles natives les plus pertinents, suivis chaque jour par dshfind.",
         "pickTip": "Choisissez un gestionnaire MCP dédié si vous jonglez avec plusieurs serveurs externes ; optez pour une passerelle ciblée à usage unique pour une charge réduite et des permissions plus strictes."
       },
@@ -1556,11 +1636,11 @@
         "pickTip": "Préférez les adaptateurs reposant sur les API officielles de bots, avec des listes d'autorisation d'utilisateurs explicites et une isolation des sessions par fil de discussion."
       },
       "remote-mobile": {
-        "title": "Meilleurs clients de contrôle à distance, de bureau et mobiles pour DeepSeek Harness (2026)",
-        "shortTitle": "Clients à distance, bureau et mobile",
-        "description": "Pilotez DeepSeek Harness depuis des applications de bureau, des compagnons mobiles iOS/Android et des interfaces Web : comparatif des meilleurs clients de la communauté.",
-        "intro": "Suivez les tâches d'agent de longue durée loin de votre bureau grâce à des applications de bureau dédiées, des compagnons mobiles et des clients web distants chiffrés pour DSH.",
-        "pickTip": "Privilégiez les clients open source dotés d'une authentification solide par token/Tailscale, d'une sortie en streaming en direct et d'une UX d'approbation claire."
+        "title": "Contrôler DeepSeek Harness (DSH) depuis son téléphone : meilleurs plugins d'accès à distance (2026)",
+        "shortTitle": "Mobile et contrôle à distance",
+        "description": "Consultez et pilotez depuis un téléphone le DSH de votre ordinateur : dsh-Go, dsh-pocket, ds-harness-remote, applis Android/iOS, connexion par QR code et tunnels.",
+        "intro": "Pour que les tâches longues avancent même loin de votre bureau. Ce guide couvre les applications mobiles, les passerelles d'accès à distance et les interfaces web adaptées au mobile, pour lire les sessions, répondre et approuver des actions. Pour les applications d'ordinateur, voyez le guide des clients de bureau, web et TUI.",
+        "pickTip": "Sur le même réseau Wi-Fi, la connexion par QR code est la plus simple. Par internet, préférez le chiffrement de bout en bout ou un tunnel Tailscale ou Cloudflare. Un accès distant expose votre ordinateur : activez toujours l'authentification."
       },
       "themes-skins": {
         "title": "Meilleurs thèmes et skins pour DeepSeek Harness (DSH) (2026)",
@@ -1605,11 +1685,11 @@
         "pickTip": "Choisissez des plugins Whisper local/TTS natif pour la confidentialité et un coût d'API nul, ou des moteurs de voix neuronales pour une narration plus riche."
       },
       "local-llm-ollama": {
-        "title": "Meilleurs plugins local-first et Ollama pour DeepSeek Harness (2026)",
-        "shortTitle": "Local-first et Ollama",
-        "description": "Exécutez DeepSeek Harness en toute confidentialité avec les meilleures intégrations Ollama, le stockage local-first et des plugins sans dépendance au cloud.",
-        "intro": "Conçus pour les workflows soucieux de la confidentialité et utilisables hors ligne : découvrez les meilleurs plugins DSH compatibles avec Ollama, les modèles locaux et le stockage de données local-first.",
-        "pickTip": "Associez des routeurs de modèles locaux à des règles de repli : les tâches légères restent en local, tandis que le raisonnement difficile bascule en douceur vers un modèle plus puissant."
+        "title": "LLM locaux dans DeepSeek Harness (DSH) : meilleurs plugins Ollama, llama.cpp et LM Studio (2026)",
+        "shortTitle": "LLM locaux (Ollama, llama.cpp)",
+        "description": "Utilisez des modèles locaux dans DeepSeek Harness. Comparez les plugins Ollama, llama.cpp, LM Studio et MLX, ainsi que les outils qui allègent le contexte des petits modèles.",
+        "intro": "Deux types de plugins sont présentés : ceux qui relient à DSH des modèles servis par Ollama, llama.cpp, LM Studio, vLLM ou MLX, et ceux qui allègent le contexte ou ajustent les délais d'attente pour mieux faire tourner de petits modèles locaux. Ils conviennent au code confidentiel, au travail hors ligne et à la réduction des coûts d'API.",
+        "pickTip": "Si vous utilisez déjà Ollama ou LM Studio, prenez le plugin de connexion correspondant. Si vous partez de zéro, choisissez un plugin qui recommande, télécharge et lance le modèle. Sur Apple silicon, regardez du côté de MLX. Les plugins Ollama Cloud utilisent des modèles hébergés, et non locaux."
       },
       "security-guardrails": {
         "title": "Meilleurs plugins de sécurité, garde-fous et confidentialité pour DeepSeek Harness (2026)",
@@ -1680,6 +1760,34 @@
         "description": "Des plugins, CLI et clients de bureau natifs en Rust et en Go, rapides et sobres en mémoire, pour DeepSeek Harness.",
         "intro": "Les projets Rust et Go de l'écosystème DSH offrent une distribution en un seul binaire, une empreinte mémoire minuscule et des performances remarquables en CLI comme en application de bureau.",
         "pickTip": "Préférez les dépôts qui publient des binaires précompilés dans les releases GitHub pour votre OS/architecture, afin d'installer instantanément."
+      },
+      "free-models": {
+        "title": "Meilleurs plugins de modèles gratuits pour DeepSeek Harness (DSH), sans clé API (2026)",
+        "shortTitle": "Modèles gratuits",
+        "description": "Utilisez des LLM gratuitement dans DeepSeek Harness. Comparez dsh-our-free-model, opencode2dsh et d'autres : lesquels se passent de clé API, lesquels exigent une connexion.",
+        "intro": "Tous les plugins de cette liste donnent accès à des modèles gratuits dans DSH. On distingue deux grandes catégories : ceux qui fonctionnent dès l'installation, sans inscription ni clé API (dsh-our-free-model, la famille OpenCode Zen), et ceux qui regroupent les crédits gratuits de comptes auxquels vous vous connectez, comme WorkBuddy, Qoder ou Trae. Les passerelles vers des abonnements payants et les passerelles API génériques sont exclues.",
+        "pickTip": "Pour simplement essayer DSH, commencez par un plugin sans clé API. Réservez le regroupement de crédits à un usage plus intensif, après avoir vérifié que les conditions de la plateforme l'autorisent. Un accès gratuit peut être limité ou fermé à tout moment : gardez votre propre clé API ou un modèle local en secours."
+      },
+      "video-skins-animations": {
+        "title": "Meilleurs plugins d'animation de démarrage, de skins vidéo et de fonds animés pour DeepSeek Harness (2026)",
+        "shortTitle": "Animations de démarrage et fonds animés",
+        "description": "Ajoutez une animation de démarrage, un fond vidéo ou un fond d'écran animé à DSH. Comparez dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin et d'autres.",
+        "intro": "Ce guide se limite aux plugins d'animation et de fond d'écran : animations qui remplacent l'écran de démarrage, vidéos derrière le chat et fonds animés, y compris les scènes Wallpaper Engine. Pour les palettes de couleurs et les thèmes clairs ou sombres, consultez le guide des thèmes et skins.",
+        "pickTip": "Choisissez une animation de démarrage pour changer l'écran de lancement, ou un skin vidéo ou un fond animé pour donner vie au chat. Ces effets consomment du GPU et de la mémoire : sur un portable modeste, préférez une image fixe."
+      },
+      "dsh-web-clients": {
+        "title": "Comparatif des meilleurs clients de bureau, web et TUI pour DeepSeek Harness (DSH) (2026)",
+        "shortTitle": "Clients de bureau, web et TUI",
+        "description": "Quel client DSH choisir ? Comparez dsh-desktop, dsh-web, dsh-TUI, dsh-Go et d'autres clients de bureau, web, terminal et mobiles pour DeepSeek Harness.",
+        "intro": "Ce guide recense les clients utilisables comme point d'entrée principal vers DSH : applications de bureau, interfaces web, interfaces de terminal et quelques applications mobiles. Pour piloter depuis un téléphone le DSH de votre ordinateur, consultez le guide mobile et contrôle à distance.",
+        "pickTip": "Choisissez une application de bureau avec runtime intégré pour éviter toute configuration, une TUI si vous travaillez dans le terminal ou via SSH, ou dsh-web pour utiliser et étendre DSH dans le navigateur. Vérifiez le propriétaire du dépôt avant de télécharger : plusieurs projets s'appellent dsh-desktop."
+      },
+      "entertainment-bilibili": {
+        "title": "Meilleurs plugins de divertissement pour DeepSeek Harness : Bilibili, mini-jeux et jeu de rôle (2026)",
+        "shortTitle": "Divertissement et Bilibili",
+        "description": "De quoi s'occuper pendant que le modèle réfléchit : dsh-bili-scroll, dsh-tavern, dsh-minigames et d'autres plugins DSH pour Bilibili, mini-jeux, jeu de rôle, anime et musique.",
+        "intro": "Ce guide rassemble les plugins conçus pour se divertir : contenus Bilibili, mini-jeux, jeu de rôle façon SillyTavern, interfaces de visual novel, mèmes et stickers, recherche d'anime et lecteurs de musique. Les mascottes de bureau et les plugins vocaux ont leurs propres guides.",
+        "pickTip": "Choisissez un mini-jeu ou un panneau musical pour les attentes courtes, ou un plugin Bilibili pour suivre des vidéos. Pour le jeu de rôle, prenez un plugin qui importe les fiches de personnage SillyTavern ; les longues conversations consomment davantage de tokens."
       }
     }
   },
@@ -1851,9 +1959,9 @@
       "catFaqQ3": "Wie wähle ich das passende DSH-{name}-Plugin aus?",
       "catFaqA3": "{tip} Vergleiche in der Tabelle oben Stars, wöchentliches Wachstum, Downloads und die dshfind-Qualitätsbewertung und öffne dann die Seite eines Plugins, um den verifizierten Installationsbefehl zu sehen.",
       "bestMetaTitle": "Die besten Plugin-Guides für DeepSeek Harness (DSH) (2026)",
-      "bestMetaDesc": "24 kuratierte Plugin-Guides für DeepSeek Harness nach Anwendungsfall, Rangliste und Tech-Stack – MCP, Memory, Multi-Agent, IM-Channels, Desktop-Haustiere und mehr.",
+      "bestMetaDesc": "{count} kuratierte Plugin-Guides für DeepSeek Harness nach Anwendungsfall, Rangliste und Tech-Stack – MCP, Memory, Multi-Agent, IM-Channels, Desktop-Haustiere und mehr.",
       "bestHeading": "Die besten Plugin-Guides für DeepSeek Harness (DSH)",
-      "bestSubtitle": "Finde schnell das passende Plugin – mit 24 kuratierten Anwendungsfall-Guides und Live-Ranglisten, die zweimal täglich mit GitHub, npm und den dshfind-Qualitätsbewertungen synchronisiert werden.",
+      "bestSubtitle": "Finde schnell das passende Plugin – mit {count} kuratierten Anwendungsfall-Guides und Live-Ranglisten, die zweimal täglich mit GitHub, npm und den dshfind-Qualitätsbewertungen synchronisiert werden.",
       "bestCrumb": "Best-of-Guides",
       "bestGroupCore": "Kernfunktionen",
       "bestGroupWorkflow": "Beliebte Workflows & Anwendungsfälle",
@@ -1869,7 +1977,6 @@
       "bestFaqQ1": "Was sind 2026 die Top 3 der {title}-Plugins für DeepSeek Harness?",
       "bestFaqA1": "Unter {total} passenden Repositories, die dshfind täglich erfasst, sind {top3} die Top 3.",
       "bestFaqQ2": "Wie wird diese Rangliste für DeepSeek Harness erstellt und aktualisiert?",
-      "bestFaqA2": "dshfind synchronisiert das GitHub-Topic dsh-plugin zweimal täglich und kombiniert dabei Stars, das 7-Tage-Wachstum, Downloads über npm/Mirror/Releases und den technischen Qualitätswert von dshfind. Riskante Repositories werden herausgefiltert.",
       "bestFaqQ3": "Wie installiere ich ein Plugin aus diesem Guide?",
       "bestFaqA3": "{tip} Öffne unten die Detailseite eines Plugins, um den verifizierten Installationsbefehl zu kopieren und die zugehörige Dokumentation einzusehen.",
       "compareMetaTitle": "DeepSeek-Harness-Plugins (DSH) direkt vergleichen",
@@ -1937,7 +2044,7 @@
       "mcp": {
         "title": "Die besten MCP-Plugins für DeepSeek Harness (DSH) (2026)",
         "shortTitle": "MCP & Tool-Bridges",
-        "description": "Die besten Model-Context-Protocol-Plugins (MCP) und Server-Manager für DeepSeek Harness, sortiert nach Stars, wöchentlichem Wachstum, Downloads und dshfind-Qualitätsscore.",
+        "description": "Die besten MCP-Plugins und Server-Manager für DeepSeek Harness. Vergleichen Sie Stars, wöchentliches Wachstum, Downloads und dshfind-Qualitätswert.",
         "intro": "Das Model Context Protocol (MCP) verbindet DeepSeek Harness mit externen Datenbanken, Browsern, APIs und lokalen Tools. Dieser Leitfaden stellt die aussagekräftigsten MCP-Manager und nativen Bridges vor, die dshfind täglich erfasst.",
         "pickTip": "Wenn Sie mehrere externe Server parallel betreiben, lohnt sich ein spezieller MCP-Manager. Für weniger Overhead und engere Berechtigungen greifen Sie besser zu einer schlanken Bridge mit nur einem Zweck."
       },
@@ -1977,11 +2084,11 @@
         "pickTip": "Bevorzugen Sie Adapter auf Basis offizieller Bot-APIs mit expliziten Nutzer-Allowlists und Sitzungsisolation pro Thread."
       },
       "remote-mobile": {
-        "title": "Die besten Remote-, Desktop- und Mobile-Clients für DeepSeek Harness (2026)",
-        "shortTitle": "Remote-, Desktop- & Mobile-Clients",
-        "description": "DeepSeek Harness per Desktop-App, iOS-/Android-Companion und Web-UI steuern – die besten Community-Clients im Vergleich.",
-        "intro": "Behalten Sie lang laufende Agent-Aufgaben auch abseits des Schreibtischs im Blick – mit dedizierten Desktop-Apps, Mobile-Companions und verschlüsselten Remote-Web-Clients für DSH.",
-        "pickTip": "Setzen Sie auf Open-Source-Clients mit solider Token-/Tailscale-Authentifizierung, Live-Streaming der Ausgabe und übersichtlichem Freigabe-Workflow."
+        "title": "DeepSeek Harness (DSH) per Smartphone steuern: die besten Mobile- und Fernzugriff-Plugins (2026)",
+        "shortTitle": "Smartphone & Fernsteuerung",
+        "description": "DSH auf dem Rechner per Smartphone im Blick behalten und steuern: dsh-Go, dsh-pocket, ds-harness-remote, Android-/iOS-Apps, QR-Kopplung und Tunnel im Vergleich.",
+        "intro": "Damit lange Aufgaben auch unterwegs weiterlaufen: Dieser Guide umfasst Mobile-Apps, Gateways für den Fernzugriff und mobilfreundliche Weboberflächen, mit denen Sie Sitzungen lesen, antworten und Aktionen freigeben. Apps für den Rechner finden Sie im Guide zu Desktop-, Web- und TUI-Clients.",
+        "pickTip": "Im selben WLAN ist die QR-Kopplung am einfachsten. Über das Internet empfiehlt sich Ende-zu-Ende-Verschlüsselung oder ein Tailscale- bzw. Cloudflare-Tunnel. Ein Fernzugang öffnet Ihren Rechner nach außen – aktivieren Sie immer die Authentifizierung."
       },
       "themes-skins": {
         "title": "Die besten Themes & Skins für DeepSeek Harness (DSH) (2026)",
@@ -2026,11 +2133,11 @@
         "pickTip": "Lokales Whisper bzw. native TTS schont den Datenschutz und verursacht keine API-Kosten. Neuronale Stimm-Engines liefern dafür eine natürlichere Vertonung."
       },
       "local-llm-ollama": {
-        "title": "Die besten Local-First- und Ollama-Plugins für DeepSeek Harness (2026)",
-        "shortTitle": "Local-First & Ollama",
-        "description": "Betreiben Sie DeepSeek Harness privat – mit den besten Ollama-Integrationen, lokaler Datenhaltung und Plugins ohne Cloud-Abhängigkeit.",
-        "intro": "Für datenschutzbewusste und offlinefähige Workflows: die besten DSH-Plugins mit Unterstützung für Ollama, lokale Modelle und lokale Datenspeicherung (Local-First).",
-        "pickTip": "Kombinieren Sie lokale Modell-Router mit Fallback-Regeln, damit leichte Aufgaben lokal bleiben und anspruchsvolles Reasoning nahtlos eskaliert."
+        "title": "Lokale LLMs in DeepSeek Harness (DSH): die besten Plugins für Ollama, llama.cpp & LM Studio (2026)",
+        "shortTitle": "Lokale LLMs (Ollama, llama.cpp)",
+        "description": "Lokale Modelle in DeepSeek Harness nutzen: Plugins für Ollama, llama.cpp, LM Studio und MLX im Vergleich, dazu Tools, die den Kontext für kleine Modelle verschlanken.",
+        "intro": "Dieser Guide umfasst zwei Arten von Plugins: solche, die Modelle aus Ollama, llama.cpp, LM Studio, vLLM oder MLX mit DSH verbinden, und solche, die den Kontext kürzen oder Timeouts anpassen, damit kleine lokale Modelle besser laufen. Sie eignen sich für vertraulichen Code, Offline-Arbeit und niedrigere API-Kosten.",
+        "pickTip": "Wenn Ollama oder LM Studio bereits läuft, nehmen Sie das passende Anbindungs-Plugin. Für den Einstieg eignet sich ein Plugin, das ein Modell empfiehlt, herunterlädt und startet. Auf Apple Silicon lohnt sich ein Blick auf MLX. Ollama-Cloud-Plugins nutzen gehostete statt lokaler Modelle."
       },
       "security-guardrails": {
         "title": "Die besten Sicherheits-, Guardrail- und Datenschutz-Plugins für DeepSeek Harness (2026)",
@@ -2101,6 +2208,34 @@
         "description": "Schnelle, speichersparsame Rust- und Go-Plugins, CLIs und native Desktop-Clients für DeepSeek Harness.",
         "intro": "Rust- und Go-Projekte im DSH-Ökosystem überzeugen mit Single-Binary-Distribution, minimalem Speicherbedarf und blitzschneller Performance bei CLI und Desktop.",
         "pickTip": "Bevorzugen Sie Repos, die vorkompilierte GitHub-Release-Binaries für Ihr Betriebssystem und Ihre Architektur bereitstellen – so installieren Sie sofort."
+      },
+      "free-models": {
+        "title": "Die besten Plugins für kostenlose Modelle in DeepSeek Harness (DSH) – ohne API-Key (2026)",
+        "shortTitle": "Kostenlose Modelle",
+        "description": "LLMs kostenlos in DeepSeek Harness nutzen: dsh-our-free-model, opencode2dsh und weitere im Vergleich – welche ohne API-Key laufen und welche einen Login brauchen.",
+        "intro": "Jedes Plugin in dieser Liste bringt kostenlose Modelle in DSH. Es gibt zwei Hauptarten: Plugins, die ohne Registrierung und API-Key direkt nach der Installation funktionieren (dsh-our-free-model, die OpenCode-Zen-Familie), und Plugins, die das Gratisguthaben von Konten bündeln, bei denen Sie sich anmelden, etwa WorkBuddy, Qoder oder Trae. Anbindungen für kostenpflichtige Abos und allgemeine API-Gateways sind nicht enthalten.",
+        "pickTip": "Wenn Sie DSH nur ausprobieren möchten, beginnen Sie mit einem Plugin ohne API-Key. Gebündeltes Guthaben lohnt sich erst bei höherem Bedarf – prüfen Sie vorher, ob die Nutzungsbedingungen der Plattform das erlauben. Kostenlose Zugänge können jederzeit gedrosselt oder abgeschaltet werden; halten Sie einen eigenen API-Key oder ein lokales Modell bereit."
+      },
+      "video-skins-animations": {
+        "title": "Die besten Plugins für Startanimationen, Video-Skins und Live-Wallpaper in DeepSeek Harness (2026)",
+        "shortTitle": "Startanimationen & Live-Wallpaper",
+        "description": "Startanimation, Videohintergrund oder Live-Wallpaper für DSH: dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin und weitere im Vergleich.",
+        "intro": "Dieser Guide behandelt nur Animations- und Wallpaper-Plugins: Startanimationen, die den Ladebildschirm ersetzen, Videohintergründe im Chat und Live-Wallpaper, einschließlich Wallpaper-Engine-Szenen. Farbschemata sowie helle und dunkle Themes finden Sie im Guide zu Themes und Skins.",
+        "pickTip": "Für einen neuen Ladebildschirm wählen Sie eine Startanimation, für einen bewegten Chat-Hintergrund einen Video-Skin oder ein Live-Wallpaper. Die Effekte beanspruchen GPU und Arbeitsspeicher; auf schwächeren Laptops ist ein statisches Bild die bessere Wahl."
+      },
+      "dsh-web-clients": {
+        "title": "Die besten Desktop-, Web- und TUI-Clients für DeepSeek Harness (DSH) im Vergleich (2026)",
+        "shortTitle": "Desktop-, Web- & TUI-Clients",
+        "description": "Welcher DSH-Client passt zu Ihnen? dsh-desktop, dsh-web, dsh-TUI, dsh-Go und weitere Desktop-, Web-, Terminal- und Mobile-Clients im Vergleich.",
+        "intro": "Dieser Guide listet Clients, die sich als Hauptzugang zu DSH eignen: Desktop-Apps, Weboberflächen, Terminal-UIs und einige Mobile-Apps. Wenn Sie vor allem DSH auf Ihrem Rechner per Smartphone steuern möchten, lesen Sie den Guide zu Smartphone und Fernsteuerung.",
+        "pickTip": "Eine Desktop-App mit mitgelieferter Runtime erspart die Einrichtung, eine TUI passt für Terminal und SSH, und mit dsh-web nutzen und erweitern Sie DSH im Browser. Prüfen Sie vor dem Download den Inhaber des Repositorys: Mehrere Projekte heißen dsh-desktop."
+      },
+      "entertainment-bilibili": {
+        "title": "Die besten Unterhaltungs-Plugins für DeepSeek Harness: Bilibili, Minispiele & Rollenspiel (2026)",
+        "shortTitle": "Unterhaltung & Bilibili",
+        "description": "Zeitvertreib, während das Modell denkt: dsh-bili-scroll, dsh-tavern, dsh-minigames und weitere DSH-Plugins für Bilibili, Minispiele, Rollenspiel, Anime und Musik.",
+        "intro": "Dieser Guide umfasst Plugins, die der Unterhaltung dienen: Bilibili-Inhalte, Minispiele, Rollenspiel im SillyTavern-Stil, Visual-Novel-Oberflächen, Memes und Sticker, Anime-Suche und Musikplayer. Desktop-Haustiere und Sprach-Plugins haben eigene Guides.",
+        "pickTip": "Für kurze Wartezeiten eignen sich Minispiele oder ein Musik-Panel, für Videos ein Bilibili-Plugin. Für Rollenspiel empfiehlt sich ein Plugin, das SillyTavern-Charakterkarten importiert; lange Chats verbrauchen mehr Tokens."
       }
     }
   }

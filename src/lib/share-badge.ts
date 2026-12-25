@@ -6,6 +6,7 @@
  * （downloads.ts 是纯口径函数、不碰数据源，不违反这条。）
  */
 import { downloadTier, type DownloadSummary } from "./downloads";
+import { assessPluginHealth, healthLabel, topPercent } from "./plugin-health";
 
 /** 等级线与 scripts/lib/scoring.mjs 的 GRADE_BANDS 保持一致（同 components/score-badge.tsx）。 */
 function gradeOf(score: number): string {
@@ -35,6 +36,12 @@ export interface BadgeInput {
   stars: number;
   /** 累计下载量摘要；缺省或 null 视为没有下载数据。 */
   downloadSummary?: DownloadSummary | null;
+  /** 可选：用于 ?metric=health 与 ?metric=rank 炫耀变体（不影响默认小标）。 */
+  pushedAt?: string | null;
+  archived?: boolean;
+  isRisky?: boolean;
+  category?: string;
+  categoryRank?: [number, number] | null;
 }
 
 export type HighlightKind =
@@ -44,14 +51,16 @@ export type HighlightKind =
   | "score"
   | "stars"
   | "downloads"
+  | "health"
+  | "rank"
   | "plugin";
 
 /**
  * 小标主推什么。默认按运营优先级挑（官方 > 推荐 > 内测 > 评分 > star），
- * `downloads` 是作者显式选的炫耀变体——**不能进默认优先级**：已经贴出去的徽章
- * 会被 camo 长期缓存，静默改变它展示的内容等于替作者改了他的 README。
+ * `downloads` / `health` / `rank` 是作者显式选的炫耀变体——**不能进默认优先级**：
+ * 已经贴出去的徽章会被 camo 长期缓存，且旧 URL 行为必须 100% 保持不变。
  */
-export const BADGE_METRICS = ["auto", "downloads"] as const;
+export const BADGE_METRICS = ["auto", "downloads", "health", "rank"] as const;
 export type BadgeMetric = (typeof BADGE_METRICS)[number];
 
 export function toBadgeMetric(raw: string | null): BadgeMetric {
@@ -179,6 +188,18 @@ export function pickHighlight(
   if (metric === "downloads") {
     const downloads = downloadsHighlight(p, locale);
     if (downloads) return downloads;
+  }
+  if (metric === "health") {
+    const report = assessPluginHealth({ pushedAt: p.pushedAt, archived: p.archived, isRisky: p.isRisky });
+    const icon = report.status === "risky" ? "⚠" : "●";
+    return { kind: "health", text: `${icon} ${healthLabel(report.status, locale)}`, color: report.color };
+  }
+  if (metric === "rank" && p.categoryRank) {
+    const [rank, total] = p.categoryRank;
+    const cat = p.category ? ` ${p.category}` : "";
+    const text = rank <= 50 ? `🏆 #${rank}${cat}` : `🏆 Top ${topPercent(rank, total)}%${cat}`;
+    const color = rank <= 10 ? "#d97706" : "#4d6bfe";
+    return { kind: "rank", text, color };
   }
   if (p.isOfficial) {
     return { kind: "official", text: `◆ ${L.official[locale]}`, color: "#4d6bfe" };

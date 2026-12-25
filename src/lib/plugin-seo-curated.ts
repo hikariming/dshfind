@@ -1,5 +1,5 @@
 /**
- * Top 20 high-impression GSC & ecosystem pillar plugins:
+ * High-impression GSC & ecosystem pillar plugins:
  * Curated bilingual (zh/en) SEO enrichment — intro, highlights, and FAQs.
  *
  * Used on `/[locale]/plugins/[owner]/[repo]` as a fallback/augmentation when D1
@@ -472,41 +472,6 @@ export const CURATED_PLUGIN_SEO: Record<string, CuratedPluginSeo> = {
           question: "Can dsh-nexttavern use free model plugins in DSH?",
           answer:
             "Yes. Because DSH decouples model providers from UI/memory plugins, any active DSH model provider works with it.",
-        },
-      ],
-    },
-  },
-
-  "kingcharleslzy-ai/dsh-purge": {
-    zh: {
-      intro:
-        "dsh-purge（社区维护版，1.8 万+ Star）是 DeepSeek Harness 的必备系统维护与诊断瑞士军刀，提供宿主环境兼容检查、一键状态诊断、提示词管理、安全更新以及本机备份回滚能力。",
-      highlights: [
-        "全能诊断与修复：快速排查插件冲突、依赖异常与宿主版本不兼容问题",
-        "本机备份与一键回滚：升级或折腾新插件前先备份，出问题秒级恢复",
-        "内置提示词与配置管理，适合重度插件玩家长期常驻",
-      ],
-      faq: [
-        {
-          question: "什么时候最需要安装 dsh-purge？",
-          answer:
-            "当你安装了十几个以上插件、准备升级 DSH 宿主版本，或者遇到启动报错/配置错乱需要一键诊断与备份回滚时，dsh-purge 是最省心的工具。",
-        },
-      ],
-    },
-    en: {
-      intro:
-        "dsh-purge (18,000+ stars) is the essential community maintenance toolkit for DeepSeek Harness — covering host compatibility checks, diagnostics, prompt management, safe updates, and local backup/rollback.",
-      highlights: [
-        "One-stop health diagnostics for plugin conflicts and host version mismatches",
-        "Local snapshot backup and fast rollback before major upgrades",
-        "Built-in prompt and configuration management for power users",
-      ],
-      faq: [
-        {
-          question: "When should I use dsh-purge?",
-          answer:
-            "Install it whenever you manage many DSH plugins, troubleshoot startup errors, or want reliable local backups before upgrading.",
         },
       ],
     },

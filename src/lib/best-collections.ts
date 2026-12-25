@@ -1,11 +1,13 @@
 /**
  * 程序化高意图专题榜单（/[locale]/best/[slug]）的数据与四语言文案定义。
- * 24 个经过快照实测（每主题均含 40~800+ 款 10★ 以上插件）的真实决策型专题 × 4 语言 = 96 页。
+ * 入选规则见 best-matchers.ts：标题承诺什么，就只收主要用途是它的插件。
  * 全部构建期静态预渲染进 CF Assets，零 Worker CPU 开销。
  */
 import type { Locale } from "@/i18n/config";
 import { fmtTpl, getExtraLocale } from "@/i18n/extra";
 import type { PluginCategory } from "./categories";
+import { guideMatcher, isOffTopicForGuides } from "./best-matchers";
+import { bestRankingAnswer } from "./best-ranking-copy";
 import { formatDownloads } from "./downloads";
 import { isPolicyExcluded } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
@@ -39,7 +41,6 @@ export function getBestCopy(spec: BestCollectionSpec, locale: Locale): BestLocal
   return spec.copy[locale as CoreLocale] ?? spec.copy.en;
 }
 
-const hasAnyTag = (p: RealPlugin, re: RegExp) => p.tags.some((t) => re.test(t));
 const matchText = (p: RealPlugin, re: RegExp) => re.test(`${p.name} ${p.description}`);
 
 export const BEST_COLLECTIONS: BestCollectionSpec[] = [
@@ -54,28 +55,28 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
       zh: {
         title: "2026 最好用的 DeepSeek Harness (DSH) MCP 插件推荐",
         shortTitle: "MCP 协议与工具桥接",
-        description: "精选最受欢迎的 DeepSeek Harness MCP 插件与服务器管理工具，按 Star、周增速、下载量与 dshfind 质量评分实时排名。",
+        description: "精选最受欢迎的 DeepSeek Harness MCP 插件与服务器管理工具，对比 Star、周增速、下载量与 dshfind 质量评分。",
         intro: "Model Context Protocol (MCP) 是连接外部数据库、浏览器、文件系统与第三方 API 的标准桥梁。本榜汇总 DSH 生态中维护最活跃的 MCP 管理器、桥接插件与开箱即用 MCP 集成。",
         pickTip: "选型建议：需要统一管理多个外部 MCP Server 优先选带配置界面与热重载的 MCP 管理器；单一高频工具（如数据库/代码检索）优先选轻量原生适配器。",
       },
       en: {
         title: "Best DeepSeek Harness (DSH) MCP Plugins (2026)",
         shortTitle: "MCP & Tool Bridges",
-        description: "Top Model Context Protocol (MCP) plugins and server managers for DeepSeek Harness, ranked by stars, weekly growth, downloads, and dshfind quality scores.",
+        description: "Top Model Context Protocol (MCP) plugins and server managers for DeepSeek Harness. Compare stars, weekly growth, downloads, and dshfind quality scores.",
         intro: "Model Context Protocol (MCP) bridges DeepSeek Harness to external databases, browsers, APIs, and local tools. This guide highlights the highest-signal MCP managers and native bridges tracked daily by dshfind.",
         pickTip: "Pick a dedicated MCP manager if you juggle multiple external servers; choose a focused single-purpose bridge for lower overhead and tighter permissions.",
       },
       ja: {
         title: "2026年おすすめ DeepSeek Harness (DSH) MCP プラグイン厳選",
         shortTitle: "MCP 連携・ブリッジ",
-        description: "DeepSeek Harness 向けの人気 MCP プラグイン・サーバー管理ツールをスター数・週間成長・品質スコアで厳選比較。",
+        description: "DeepSeek Harness 向けの人気 MCP プラグインとサーバー管理ツールを厳選。スター数・週間増加・ダウンロード数・dshfind 品質スコアを比較できます。",
         intro: "Model Context Protocol (MCP) は外部 DB・ブラウザ・API を DSH へ安全に接続する標準規格です。本ページでは更新が活発で評価の高い MCP プラグインをまとめています。",
         pickTip: "複数の MCP サーバーを併用するなら統合マネージャー系、単一用途なら軽量専用ブリッジがおすすめです。",
       },
       ko: {
         title: "2026년 추천 DeepSeek Harness (DSH) MCP 플러그인 베스트",
         shortTitle: "MCP 연동 및 브리지",
-        description: "DeepSeek Harness용 인기 MCP 플러그인과 서버 관리 도구를 스타, 주간 성장, 다운로드, dshfind 품질 점수 기준으로 비교합니다.",
+        description: "DeepSeek Harness용 인기 MCP 플러그인과 서버 관리 도구를 모았습니다. 스타, 주간 성장, 다운로드, dshfind 품질 점수를 비교하세요.",
         intro: "Model Context Protocol(MCP)은 외부 DB, 브라우저, API를 DSH와 연결하는 표준 인터페이스입니다. dshfind에서 매일 추적하는 상위 MCP 플러그인을 엄선했습니다.",
         pickTip: "여러 MCP 서버를 함께 쓴다면 통합 매니저를, 단일 기능이라면 가벼운 전용 브리지 플러그인을 선택하세요.",
       },
@@ -124,7 +125,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "core",
     category: "agent",
     relatedTags: ["multi-agent", "ai-agents", "ai-agent"],
-    match: (p) => p.tags.includes("multi-agent") || p.tags.includes("ai-agents") || matchText(p, /multi-agent/i),
+    match: guideMatcher("multi-agent"),
     copy: {
       zh: {
         title: "2026 最好用的 DeepSeek Harness (DSH) 多智能体协作插件",
@@ -162,7 +163,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     category: "memory",
     relatedTags: ["session", "memory", "context-compression"],
     relatedDocs: [["subsystems", "compaction"]],
-    match: (p) => hasAnyTag(p, /compact|context|session/i) || matchText(p, /compact|context/i),
+    match: guideMatcher("context-compaction"),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 上下文压缩与会话管理插件推荐",
@@ -236,7 +237,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "channel",
     relatedTags: ["feishu", "lark", "weixin", "telegram", "discord"],
-    match: (p) => p.category === "channel" || hasAnyTag(p, /feishu|lark|weixin|wechat|telegram|discord|dingtalk|slack/i),
+    match: guideMatcher("im-channels"),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 飞书/微信/Telegram 消息接入插件",
@@ -273,35 +274,35 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "client",
     relatedTags: ["web-ui", "electron", "android-app"],
-    match: (p) => p.category === "client" || matchText(p, /remote|mobile|android|ios/i) || p.tags.includes("web-ui"),
+    match: guideMatcher("remote-mobile"),
     copy: {
       zh: {
-        title: "2026 最好用的 DeepSeek Harness (DSH) 远程控制与桌面/手机客户端",
-        shortTitle: "远程控制与多端客户端",
-        description: "精选支持手机（iOS/Android）、桌面端与浏览器远程操控 DeepSeek Harness 的热门 Client 插件排行。",
-        intro: "离开工位也不想中断长任务？远程客户端与桌面/移动伴侣插件让你随时查看实时会话流、终端输出和文件变更，并在手机上远程审批。",
-        pickTip: "选型建议：优先选择带端到端认证或 Tailscale/LAN 直连模式的开源客户端，兼顾流畅会话渲染与低延迟。",
+        title: "2026 用手机远程控制 DeepSeek Harness (DSH)：手机端与远程访问插件推荐",
+        shortTitle: "手机与远程控制",
+        description: "用手机查看和控制电脑上的 DSH：对比 dsh-Go、dsh-pocket、ds-harness-remote 等 Android / iOS 客户端、扫码直连与内网穿透插件。",
+        intro: "离开工位也不想中断长任务？本榜收录手机客户端、远程访问网关和移动端适配插件，让你在手机上查看会话、继续对话和审批操作。想找电脑上的桌面客户端，请看「桌面端 / Web / TUI 客户端」专题。",
+        pickTip: "选型建议：同一 Wi-Fi 下选扫码直连；在外网使用，选带端到端加密或 Tailscale / Cloudflare 隧道的方案。远程入口等于开放电脑权限，务必启用登录认证。",
       },
       en: {
-        title: "Best DeepSeek Harness Remote Control, Desktop & Mobile Clients (2026)",
-        shortTitle: "Remote, Desktop & Mobile Clients",
-        description: "Control DeepSeek Harness from desktop apps, iOS/Android mobile companions, and Web UIs—top community clients compared.",
-        intro: "Monitor long-running agent tasks away from your desk with dedicated desktop apps, mobile companions, and encrypted remote web clients for DSH.",
-        pickTip: "Prioritize open-source clients with strong token/Tailscale auth, live streaming output, and clean approval UX.",
+        title: "Control DeepSeek Harness (DSH) from Your Phone: Best Mobile & Remote Access Plugins (2026)",
+        shortTitle: "Mobile & Remote Control",
+        description: "Check and control DSH on your computer from a phone. Compare dsh-Go, dsh-pocket, ds-harness-remote, and other Android/iOS apps, QR pairing, and tunnel plugins.",
+        intro: "Keep long tasks moving when you are away from your desk. This guide covers mobile apps, remote access gateways, and mobile-friendly web UIs that let you read sessions, reply, and approve actions from a phone. For desktop apps, see the desktop, web, and TUI clients guide.",
+        pickTip: "On the same Wi-Fi, QR pairing is simplest. Over the internet, choose end-to-end encryption or a Tailscale or Cloudflare tunnel. A remote entry point exposes your computer, so always turn on authentication.",
       },
       ja: {
-        title: "2026年おすすめ DeepSeek Harness リモート操作・デスクトップ／モバイルクライアント",
-        shortTitle: "リモート・デスクトップ／モバイル",
-        description: "PC デスクトップ・iOS/Android・Web から DeepSeek Harness を遠隔操作できる人気クライアントを比較。",
-        intro: "席を離れていても長時間タスクの進捗確認や承認ができる、DSH 向けデスクトップ・モバイル・Web クライアントの上位一覧です。",
-        pickTip: "トークン認証や Tailscale 連携に対応し、セッションのストリーミング表示が快適なクライアントがおすすめです。",
+        title: "2026年 スマホから DeepSeek Harness (DSH) を操作：モバイル・リモートアクセスプラグイン",
+        shortTitle: "スマホ・リモート操作",
+        description: "PC 上の DSH をスマホで確認・操作。dsh-Go、dsh-pocket、ds-harness-remote など、Android／iOS アプリ、QR 接続、トンネル系プラグインを比較。",
+        intro: "席を離れても長時間タスクを止めたくない方へ。スマホからセッションの確認、返信、承認ができるモバイルアプリ、リモートアクセスゲートウェイ、モバイル対応 Web UI を集めました。PC 用アプリはデスクトップ・Web・TUI クライアント特集をご覧ください。",
+        pickTip: "同じ Wi-Fi 内なら QR 接続が手軽です。外出先から使うなら、エンドツーエンド暗号化や Tailscale／Cloudflare トンネル対応のものを選びましょう。PC を外部に公開することになるため、認証は必ず有効にしてください。",
       },
       ko: {
-        title: "2026년 추천 DeepSeek Harness 원격 제어·데스크톱·모바일 클라이언트",
-        shortTitle: "원격 제어 및 멀티 클라이언트",
-        description: "데스크톱 앱, iOS/Android 모바일, Web UI로 DeepSeek Harness를 원격 제어하는 인기 클라이언트를 비교합니다.",
-        intro: "자리를 비운 동안에도 장시간 에이전트 작업을 실시간 모니터링하고 승인할 수 있는 DSH 클라이언트 생태계 상위 프로젝트입니다.",
-        pickTip: "토큰 인증 또는 Tailscale 연동을 지원하고 세션 스트리밍 UX가 깔끔한 오픈소스 클라이언트를 선택하세요.",
+        title: "2026년 휴대폰으로 DeepSeek Harness (DSH) 제어하기: 모바일·원격 접속 플러그인 추천",
+        shortTitle: "모바일·원격 제어",
+        description: "PC에서 실행 중인 DSH를 휴대폰으로 확인하고 제어하세요. dsh-Go, dsh-pocket, ds-harness-remote 등 Android/iOS 앱, QR 연결, 터널 플러그인을 비교합니다.",
+        intro: "자리를 비워도 긴 작업을 이어가고 싶다면? 휴대폰에서 세션 확인, 답장, 승인을 할 수 있는 모바일 앱, 원격 접속 게이트웨이, 모바일 웹 UI 플러그인을 모았습니다. PC용 앱은 데스크톱·웹·TUI 클라이언트 가이드를 참고하세요.",
+        pickTip: "같은 Wi-Fi에서는 QR 연결이 간편합니다. 외부에서 접속할 때는 종단 간 암호화나 Tailscale/Cloudflare 터널을 지원하는 방식을 고르세요. 원격 접속은 PC를 외부에 여는 것이므로 반드시 인증을 켜야 합니다.",
       },
     },
   },
@@ -347,7 +348,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "ui",
     relatedTags: ["sidebar", "web-ui", "ui"],
-    match: (p) => p.category === "ui" || p.tags.includes("sidebar") || p.tags.includes("web-ui"),
+    match: guideMatcher("ui-sidebar"),
     copy: {
       zh: {
         title: "2026 效率翻倍的 DeepSeek Harness (DSH) 侧边栏与界面增强插件",
@@ -384,7 +385,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "tools",
     relatedTags: ["developer-tools", "coding-agent", "cli"],
-    match: (p) => p.category === "tools" || p.tags.includes("developer-tools") || p.tags.includes("coding-agent"),
+    match: guideMatcher("coding-devtools"),
     copy: {
       zh: {
         title: "2026 程序员必装的 DeepSeek Harness (DSH) 编程与开发工具插件",
@@ -458,7 +459,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "tools",
     relatedTags: ["browser", "gui-automation", "chrome"],
-    match: (p) => hasAnyTag(p, /browser|playwright|puppeteer|gui-automation/i) || matchText(p, /browser|playwright/i),
+    match: guideMatcher("browser-automation"),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 浏览器自动化与网页抓取插件推荐",
@@ -495,7 +496,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "fun",
     relatedTags: ["speech-to-text", "gpt-sovits", "voice"],
-    match: (p) => hasAnyTag(p, /voice|tts|speech|audio|stt/i) || matchText(p, /voice|tts|speech/i),
+    match: guideMatcher("voice-tts"),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 语音对话、TTS 朗读与 STT 听写插件",
@@ -531,36 +532,36 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     slug: "local-llm-ollama",
     group: "workflow",
     category: "tools",
-    relatedTags: ["local-first", "ollama", "free-models"],
-    match: (p) => hasAnyTag(p, /ollama|local-first|local-llm|free-models/i) || matchText(p, /ollama|local-first/i),
+    relatedTags: ["ollama", "local-llm", "llama-cpp"],
+    match: guideMatcher("local-llm-ollama"),
     copy: {
       zh: {
-        title: "2026 DeepSeek Harness 本地模型（Ollama）与 Local-First 插件推荐",
-        shortTitle: "本地模型与 Local-First",
-        description: "注重隐私与零云端依赖？精选支持 Ollama 本地大模型、离线推理与 Local-First 存储的 DSH 插件。",
-        intro: "针对内网研发、隐私敏感代码与低成本推理场景，本榜汇总支持 Ollama 本地模型路由、离线工具与 Local-First 架构的优质 DSH 插件。",
-        pickTip: "选型建议：配合本地模型时优先挑带自动 fallback（回退云端模型）与精简上下文能力的插件组合。",
+        title: "2026 DeepSeek Harness (DSH) 接入本地模型：Ollama、llama.cpp 与 LM Studio 插件推荐",
+        shortTitle: "本地模型（Ollama / llama.cpp）",
+        description: "让 DeepSeek Harness 使用本机大模型：对比 Ollama、llama.cpp、LM Studio、MLX 接入插件，以及适合小模型的精简与压缩工具。",
+        intro: "本榜收录两类插件：一类把 Ollama、llama.cpp、LM Studio、vLLM 或 MLX 上的模型接入 DSH，另一类为本地小模型做上下文精简与超时优化。适合代码不能出内网、希望离线使用或想节省 API 费用的场景。",
+        pickTip: "选型建议：已经装好 Ollama 或 LM Studio，选对应的接入插件；从零开始，选能推荐模型并一键下载启动的插件；Apple 芯片可以看 MLX 方案。注意 Ollama Cloud 类插件使用的是云端模型。",
       },
       en: {
-        title: "Best Local-First & Ollama Plugins for DeepSeek Harness (2026)",
-        shortTitle: "Local-First & Ollama",
-        description: "Run DeepSeek Harness privately with top Ollama integrations, local-first storage, and zero-cloud-dependency plugins.",
-        intro: "Built for privacy-conscious and offline-ready workflows: explore the best DSH plugins supporting Ollama, local models, and local-first data storage.",
-        pickTip: "Pair local model routers with fallback rules so lightweight tasks stay local while hard reasoning escalates smoothly.",
+        title: "Run Local LLMs in DeepSeek Harness (DSH): Best Ollama, llama.cpp & LM Studio Plugins (2026)",
+        shortTitle: "Local LLMs (Ollama, llama.cpp)",
+        description: "Use local models in DeepSeek Harness. Compare plugins for Ollama, llama.cpp, LM Studio, and MLX, plus tools that trim context for small models.",
+        intro: "Two kinds of plugins are covered here: those that connect models on Ollama, llama.cpp, LM Studio, vLLM, or MLX to DSH, and those that trim context or fix timeouts so small local models work better. They suit private code, offline work, and lower API bills.",
+        pickTip: "If you already run Ollama or LM Studio, pick the matching provider plugin. If you are starting from scratch, choose one that recommends, downloads, and starts a model for you. On Apple silicon, look at MLX. Note that Ollama Cloud plugins use hosted models, not local ones.",
       },
       ja: {
-        title: "2026年 Ollama・ローカルファースト対応 DeepSeek Harness プラグイン厳選",
-        shortTitle: "Ollama・ローカルファースト",
-        description: "プライバシー重視・オフライン志向の開発者向け Ollama 連携・ローカル完結型 DSH プラグインまとめ。",
-        intro: "社内ネットワークや機密コード向けに、Ollama ローカルモデルやローカルファースト保存に対応する高評価プラグインを厳選しました。",
-        pickTip: "軽量タスクはローカルモデル、難題はクラウドへフォールバックできるルーター系との併用が効果的です。",
+        title: "2026年 DeepSeek Harness (DSH) でローカル LLM を使う：Ollama・llama.cpp・LM Studio プラグイン",
+        shortTitle: "ローカル LLM（Ollama / llama.cpp）",
+        description: "DeepSeek Harness でローカルモデルを利用。Ollama、llama.cpp、LM Studio、MLX の連携プラグインと、小型モデル向けのコンテキスト軽量化ツールを比較。",
+        intro: "Ollama、llama.cpp、LM Studio、vLLM、MLX のモデルを DSH に接続するプラグインと、小型モデル向けにコンテキスト削減やタイムアウト対策を行うプラグインを集めました。社外に出せないコード、オフライン作業、API 費用の節約に向いています。",
+        pickTip: "Ollama や LM Studio を導入済みなら対応する連携プラグインを、これから始めるならモデルの推薦・ダウンロード・起動まで行えるものを選びましょう。Apple シリコンなら MLX 系も候補です。Ollama Cloud 系はローカルではなくクラウドのモデルを使います。",
       },
       ko: {
-        title: "2026년 Ollama 및 로컬 우선(Local-First) DeepSeek Harness 플러그인 추천",
-        shortTitle: "Ollama 및 로컬 우선",
-        description: "프라이버시와 오프라인 환경을 위한 Ollama 로컬 모델 연동 및 Local-First DSH 플러그인 베스트.",
-        intro: "보안이 중요한 코드베이스와 비용 절감을 위해 Ollama 로컬 추론과 로컬 우선 저장을 지원하는 인기 플러그인을 모았습니다.",
-        pickTip: "간단한 작업은 로컬 모델로 처리하고 복잡한 추론만 클라우드로 넘기는 폴백 라우터와 함께 쓰면 효율적입니다.",
+        title: "2026년 DeepSeek Harness (DSH)에서 로컬 LLM 사용하기: Ollama·llama.cpp·LM Studio 플러그인",
+        shortTitle: "로컬 LLM (Ollama / llama.cpp)",
+        description: "DeepSeek Harness에서 로컬 모델을 사용하세요. Ollama, llama.cpp, LM Studio, MLX 연동 플러그인과 소형 모델용 컨텍스트 경량화 도구를 비교합니다.",
+        intro: "Ollama, llama.cpp, LM Studio, vLLM, MLX의 모델을 DSH에 연결하는 플러그인과, 소형 로컬 모델이 잘 동작하도록 컨텍스트를 줄이거나 타임아웃을 조정하는 플러그인을 모았습니다. 외부로 내보낼 수 없는 코드, 오프라인 작업, API 비용 절감에 적합합니다.",
+        pickTip: "이미 Ollama나 LM Studio를 쓰고 있다면 해당 연동 플러그인을, 처음 시작한다면 모델 추천·다운로드·실행까지 해 주는 플러그인을 고르세요. Apple 실리콘이라면 MLX도 살펴보세요. Ollama Cloud 플러그인은 로컬이 아닌 클라우드 모델을 사용합니다.",
       },
     },
   },
@@ -569,7 +570,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "agent",
     relatedTags: ["ai-security", "agent-security", "guardrails", "privacy"],
-    match: (p) => hasAnyTag(p, /security|safety|guardrail|privacy/i),
+    match: guideMatcher("security-guardrails"),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness (DSH) 安全护栏、权限审计与隐私保护插件",
@@ -643,7 +644,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "memory",
     relatedTags: ["markdown", "knowledge", "rag"],
-    match: (p) => hasAnyTag(p, /markdown|obsidian|notion|knowledge|rag/i),
+    match: guideMatcher("markdown-notes"),
     copy: {
       zh: {
         title: "2026 DeepSeek Harness 知识库、Markdown 与笔记（Obsidian/Notion）插件",
@@ -935,7 +936,7 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "ranking",
     relatedTags: ["awesome", "plugin-market", "ai-agent", "mcp"],
     relatedDocs: [["guide", "getting-started"]],
-    match: (p) => p.stars >= 50 || Boolean(p.isFeatured) || Boolean(p.isOfficial) || matchText(p, /awesome[-_ ]?dsh/i),
+    match: guideMatcher("awesome-dsh-plugins"),
     copy: {
       zh: {
         title: "Awesome DSH Plugins (2026)：最全 DeepSeek Harness 必装热门插件总榜",
@@ -972,42 +973,35 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "core",
     category: "tools",
     relatedTags: ["llm", "model", "free", "api"],
-    match: (p) =>
-      !p.archived &&
-      !matchText(p, /\b(web search|voice input|video studio|agent tools)\b/i) &&
-      (matchText(
-        p,
-        /(free[-_ ]?model|our[-_ ]?free[-_ ]?model|free[-_ ]?api|zero[-_ ]?key|free[-_ ]?llm|free[-_ ]?provider|opencode.*free|free.*opencode|免费模型|免\s*api\s*key|免费\s*api|免费大模型|免费渠道模型|白嫖.*模型|模型.*白嫖|公益\s*api|公益站|free[-_ ]?tier.*model|account[-_ ]?pool.*provider|model[-_ ]?provider)/i,
-      ) ||
-        hasAnyTag(p, /^(free-model|free-models|free-api|free-llm|model-provider)$/i)),
+    match: guideMatcher("free-models"),
     copy: {
       zh: {
-        title: "2026 DeepSeek Harness (DSH) 免费模型插件推荐 — 免 API Key 接入指南",
-        shortTitle: "免费模型与零 Key 接入",
-        description: "精选 dsh-our-free-model 等热门 DeepSeek Harness 免费模型插件与多模型聚合器，无需复杂配置即可体验前沿大模型，附安装命令与可用性评分。",
-        intro: "想在 DeepSeek Harness 里低门槛体验前沿大模型？本榜汇总最受欢迎的免费模型插件、免 API Key 代理与多模型路由聚合插件，按社区 Star、近期活跃度与 dshfind 评分排序。",
-        pickTip: "选型建议：优先选择近期仍在高频更新、支持多模型自动切换的插件；若用于生产开发，建议同时配置自有 API Key 或本地 Ollama 兜底。",
+        title: "2026 DeepSeek Harness (DSH) 免费模型插件推荐：免 API Key 与免费额度接入",
+        shortTitle: "免费模型接入",
+        description: "想在 DeepSeek Harness 里免费用大模型？对比 dsh-our-free-model、opencode2dsh 等免费模型插件：哪些免登录、免 API Key，哪些要登录账号领免费额度，附安装命令。",
+        intro: "本榜只收能让你在 DSH 里直接用上免费模型的插件，主要分两类：一类免注册、免 API Key，装上即用（如 dsh-our-free-model、OpenCode Zen 系列）；另一类需要登录 WorkBuddy、Qoder、Trae 等平台账号，汇总其免费额度。需要付费订阅的接入插件和通用中转网关不在此列。",
+        pickTip: "选型建议：只想先试用，选免 API Key 的一类；用量较大再考虑多账号免费额度聚合，并先确认对应平台是否允许这样使用。免费通道随时可能限流或下线，重要工作请备好自己的 API Key 或本地模型。",
       },
       en: {
-        title: "Best Free Model & Zero-Key DeepSeek Harness (DSH) Plugins (2026)",
-        shortTitle: "Free Models & Providers",
-        description: "Top DeepSeek Harness free model plugins including dsh-our-free-model and multi-provider routers — compare stars, freshness, install commands, and alternatives.",
-        intro: "Compare the most popular zero-key and free-tier model provider plugins for DeepSeek Harness, ranked by community adoption, maintenance freshness, and quality score.",
-        pickTip: "Check recent push dates since free endpoints change often; pair with a local Ollama or BYOK fallback for critical workflows.",
+        title: "Best Free Model Plugins for DeepSeek Harness (DSH) — No API Key Needed (2026)",
+        shortTitle: "Free Models",
+        description: "Use LLMs for free in DeepSeek Harness. Compare free model plugins such as dsh-our-free-model and opencode2dsh: which need no API key, and which need an account login.",
+        intro: "Every plugin here gets you free models inside DSH. There are two main kinds: no-signup, no-API-key plugins that work once installed (dsh-our-free-model, the OpenCode Zen family), and plugins that pool the free credits of accounts you log in to, such as WorkBuddy, Qoder, or Trae. Paid-subscription bridges and generic API gateways are left out.",
+        pickTip: "Start with a no-API-key plugin if you just want to try DSH. Consider credit pooling only for heavier use, and check that the platform's terms allow it. Free endpoints can be throttled or shut down at any time, so keep your own API key or a local model as a fallback.",
       },
       ja: {
-        title: "2026年 DeepSeek Harness (DSH) 無料モデル・APIキー不要プラグイン厳選",
-        shortTitle: "無料モデル連携",
-        description: "dsh-our-free-model をはじめ、API キー不要で先端モデルを試せる DeepSeek Harness 無料モデルプラグインとマルチプロバイダ連携まとめ。",
-        intro: "DeepSeek Harness で手軽に最新モデルを利用できる無料モデルプラグイン・ルーターを Star 数と更新頻度で比較できます。",
-        pickTip: "無料枠エンドポイントは仕様変更が多いため、直近の更新日とフォールバック設定対応を確認しましょう。",
+        title: "2026年 DeepSeek Harness (DSH) 無料モデルプラグインおすすめ：APIキー不要で使う",
+        shortTitle: "無料モデル",
+        description: "DeepSeek Harness で LLM を無料で使いたい方へ。dsh-our-free-model や opencode2dsh など、API キー不要のものとアカウントログインが必要なものを比較。",
+        intro: "DSH 内で無料モデルを使えるようにするプラグインだけを集めました。主に 2 種類あり、登録も API キーも不要で導入後すぐ使えるもの（dsh-our-free-model、OpenCode Zen 系）と、WorkBuddy・Qoder・Trae などにログインして無料枠をまとめるものがあります。有料サブスクリプション連携や汎用 API ゲートウェイは対象外です。",
+        pickTip: "まず試すなら API キー不要のタイプがおすすめです。無料枠をまとめるタイプは、各サービスの規約で認められているか確認してから使いましょう。無料エンドポイントは制限や終了の可能性があるため、自分の API キーかローカルモデルも用意しておくと安心です。",
       },
       ko: {
-        title: "2026년 DeepSeek Harness (DSH) 무료 모델·무료 API 플러그인 추천",
-        shortTitle: "무료 모델 연동",
-        description: "dsh-our-free-model 등 API 키 없이 최신 모델을 사용할 수 있는 DeepSeek Harness 무료 모델 플러그인과 멀티 라우터 비교.",
-        intro: "DeepSeek Harness에서 무료 모델과 다양한 LLM 공급자를 손쉽게 연결해 주는 인기 플러그인을 정리했습니다.",
-        pickTip: "무료 엔드포인트는 변경이 잦으므로 최근 업데이트 여부와 로컬 Ollama·자체 API 키 백업 지원 여부를 확인하세요.",
+        title: "2026년 DeepSeek Harness (DSH) 무료 모델 플러그인 추천: API 키 없이 사용하기",
+        shortTitle: "무료 모델",
+        description: "DeepSeek Harness에서 LLM을 무료로 쓰고 싶다면? dsh-our-free-model, opencode2dsh 등 API 키가 필요 없는 플러그인과 계정 로그인이 필요한 플러그인을 비교합니다.",
+        intro: "DSH 안에서 무료 모델을 쓸 수 있게 해 주는 플러그인만 모았습니다. 크게 두 종류로, 가입과 API 키 없이 설치 후 바로 쓰는 유형(dsh-our-free-model, OpenCode Zen 계열)과 WorkBuddy·Qoder·Trae 등에 로그인해 무료 크레딧을 모아 쓰는 유형이 있습니다. 유료 구독 연동과 범용 API 게이트웨이는 제외했습니다.",
+        pickTip: "먼저 체험해 보려면 API 키가 필요 없는 유형을 고르세요. 무료 크레딧을 모아 쓰는 유형은 해당 플랫폼 약관에서 허용하는지 먼저 확인해야 합니다. 무료 엔드포인트는 언제든 제한되거나 종료될 수 있으니 자체 API 키나 로컬 모델을 함께 준비하세요.",
       },
     },
   },
@@ -1016,39 +1010,35 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "skin",
     relatedTags: ["skin", "theme", "animation", "video", "ui"],
-    match: (p) =>
-      p.fullName.toLowerCase() !== "zhu1090093659/dsh-web" &&
-      (p.category === "skin" ||
-        matchText(p, /(\bvideo[-_ ]?skin\b|\bboot[-_ ]?animation\b|\blive2d\b|\bwallpaper\b|开机动画|视频皮肤|动态壁纸|皮肤插件)/i) ||
-        hasAnyTag(p, /^(skin|video-skin|boot-animation|live2d|wallpaper)$/i)),
+    match: guideMatcher("video-skins-animations"),
     copy: {
       zh: {
-        title: "2026 DeepSeek Harness (DSH) 视频皮肤、开机动画与视觉美化插件精选",
-        shortTitle: "视频皮肤与开机动画",
-        description: "汇总 dsh-video-skin、dsh-boot-animation、dsh-feiyu-mood 等高人气 DSH 视频皮肤、开机动画与主题美化插件，打造专属桌面视觉体验。",
-        intro: "除了基础暗黑/浅色主题，DSH 生态还涌现了大量视频背景皮肤、自定义开机动画、情绪状态栏与 Live2D 桌面美化插件。本榜为你精选口碑最好的视觉美化扩展。",
-        pickTip: "选型建议：视频皮肤与开机动画建议关注 GPU 硬件加速与内存占用控制，低配笔记本优先选轻量静态/CSS 皮肤。",
+        title: "2026 DeepSeek Harness (DSH) 开机动画、视频皮肤与动态壁纸插件推荐",
+        shortTitle: "开机动画与动态壁纸",
+        description: "给 DSH 换上开机动画、视频背景或动态壁纸：对比 dsh-wallpaper-engine、dsh-boot-animation、dsh-video-skin 等插件的效果与安装方式。",
+        intro: "本榜只收「会动」的美化插件和壁纸插件：替换启动画面的开机动画、聊天背景视频，以及接入 Wallpaper Engine 的动态壁纸。只想换配色或深浅主题，请看「高颜值主题与皮肤」专题。",
+        pickTip: "选型建议：想换启动画面选开机动画类；想让聊天背景动起来选视频皮肤或动态壁纸类。动态效果会占用 GPU 和内存，低配笔记本建议用静态图片壁纸。",
       },
       en: {
-        title: "Best DeepSeek Harness (DSH) Video Skins, Boot Animations & Visual Plugins (2026)",
-        shortTitle: "Video Skins & Animations",
-        description: "Discover top DSH video skins, custom boot animations, and mood/theme plugins like dsh-video-skin and dsh-boot-animation with install commands.",
-        intro: "Customize DeepSeek Harness with video backgrounds, custom boot animations, mood indicators, and visual skin packs ranked by stars and community quality scores.",
-        pickTip: "Look for hardware-accelerated playback and low idle CPU usage when pairing video skins with long coding sessions.",
+        title: "Best Boot Animation, Video Skin & Live Wallpaper Plugins for DeepSeek Harness (2026)",
+        shortTitle: "Boot Animations & Live Wallpapers",
+        description: "Add a boot animation, video background, or live wallpaper to DSH. Compare dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin, and more.",
+        intro: "This guide covers motion and wallpaper plugins only: boot animations that replace the startup screen, video backgrounds behind the chat, and live wallpapers, including Wallpaper Engine scenes. For color schemes and light or dark themes, see the themes and skins guide.",
+        pickTip: "Choose a boot animation to change the startup screen, or a video skin or live wallpaper to animate the chat background. Motion effects use GPU and memory, so a static image wallpaper is the safer pick on low-end laptops.",
       },
       ja: {
-        title: "2026年 DeepSeek Harness (DSH) 動画スキン・起動アニメーションプラグイン特集",
-        shortTitle: "動画スキン・起動演出",
-        description: "dsh-video-skin や dsh-boot-animation など、DSH の見た目を劇的に変える動画スキン・起動アニメーション・テーマ拡張まとめ。",
-        intro: "DeepSeek Harness に動画背景・カスタム起動アニメーション・ムード演出を追加できる人気ビジュアルプラグインを厳選しました。",
-        pickTip: "長時間の作業に使う場合は、省メモリ設計・ハードウェアデコード対応のスキンを選ぶのがおすすめです。",
+        title: "2026年 DeepSeek Harness (DSH) 起動アニメーション・動画スキン・動く壁紙プラグイン",
+        shortTitle: "起動アニメ・動く壁紙",
+        description: "DSH に起動アニメーション、動画背景、動く壁紙を追加。dsh-wallpaper-engine、dsh-boot-animation、dsh-video-skin などを比較。",
+        intro: "起動画面を差し替えるアニメーション、チャット背景の動画、Wallpaper Engine 対応の動く壁紙など、動きのある演出と壁紙のプラグインに絞って紹介します。配色やライト／ダークテーマを探している方は、テーマ・スキン特集をご覧ください。",
+        pickTip: "起動画面を変えたいなら起動アニメーション系、チャット背景を動かしたいなら動画スキンや動く壁紙系を選びましょう。GPU とメモリを使うため、低スペックのノート PC では静止画の壁紙が無難です。",
       },
       ko: {
-        title: "2026년 DeepSeek Harness (DSH) 비디오 스킨·부팅 애니메이션 플러그인 추천",
-        shortTitle: "비디오 스킨·부팅 애니메이션",
-        description: "dsh-video-skin, dsh-boot-animation 등 DSH 화면을 개성 있게 꾸며 주는 비디오 스킨·부팅 애니메이션·비주얼 테마 플러그인 모음.",
-        intro: "DeepSeek Harness에 동영상 배경, 커스텀 부팅 애니메이션, 상태 연출을 더하는 인기 스킨 플러그인을 모았습니다.",
-        pickTip: "노트북 환경에서는 CPU/메모리 점유율이 낮은 경량 스킨이나 하드웨어 가속 지원 플러그인을 권장합니다.",
+        title: "2026년 DeepSeek Harness (DSH) 부팅 애니메이션·비디오 스킨·라이브 배경화면 플러그인",
+        shortTitle: "부팅 애니메이션·라이브 배경화면",
+        description: "DSH에 부팅 애니메이션, 동영상 배경, 움직이는 배경화면을 추가하세요. dsh-wallpaper-engine, dsh-boot-animation, dsh-video-skin 등을 비교합니다.",
+        intro: "시작 화면을 바꾸는 부팅 애니메이션, 채팅 배경 동영상, Wallpaper Engine 장면을 포함한 라이브 배경화면 등 움직이는 효과와 배경화면 플러그인만 모았습니다. 색상 구성이나 라이트/다크 테마를 찾는다면 테마·스킨 가이드를 참고하세요.",
+        pickTip: "시작 화면을 바꾸려면 부팅 애니메이션을, 채팅 배경을 움직이게 하려면 비디오 스킨이나 라이브 배경화면을 고르세요. GPU와 메모리를 사용하므로 저사양 노트북에서는 정지 이미지 배경화면이 안전합니다.",
       },
     },
   },
@@ -1057,39 +1047,35 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "core",
     category: "client",
     relatedTags: ["client", "desktop", "web", "tui", "mobile"],
-    match: (p) =>
-      matchText(
-        p,
-        /(\bdsh[-_ ]?web\b|\bdshweb\b|\bdsh[-_ ]?desktop\b|\bdsh[-_ ]?go\b|\bdsh[-_ ]?tui\b|\boh[-_ ]?my[-_ ]?dsh\b|\bds[-_ ]?harness[-_ ]?remote\b|dsh.*(桌面端|桌面版|客户端|web\s*端|网页端|tui)|deepseek\s+harness.*(desktop|client|tui|web\s*ui))/i,
-      ),
+    match: guideMatcher("dsh-web-clients"),
     copy: {
       zh: {
-        title: "2026 DeepSeek Harness (DSH) Web 版、桌面端与第三方客户端大全",
-        shortTitle: "Web / 桌面与第三方客户端",
-        description: "对比 dsh-desktop、dsh-web、dsh-Go、dsh-connect-workbuddy 等最受欢迎的 DeepSeek Harness 桌面端、Web 端、手机端与终端 TUI 客户端。",
-        intro: "无论你想在浏览器里打开 DSH Web、在桌面使用现代化 GUI、在终端跑轻量 TUI，还是用手机远程操控电脑里的 Harness，本榜汇总了全生态最成熟的客户端与桥接方案。",
-        pickTip: "选型建议：日常主力推荐独立桌面端（dsh-desktop）或 Web 工作台（dsh-web）；移动办公与远程操控优先看 dsh-Go 和远程桥接插件。",
+        title: "2026 DeepSeek Harness (DSH) 桌面端、Web 版与 TUI 客户端对比推荐",
+        shortTitle: "桌面端 / Web / TUI 客户端",
+        description: "DSH 用哪个客户端好？对比 dsh-desktop、dsh-web、dsh-TUI、dsh-Go 等 DeepSeek Harness 桌面端、网页端、终端与手机客户端，附评分与安装方式。",
+        intro: "本榜只收可以直接当作 DSH 使用入口的客户端：桌面应用、Web 界面、终端 TUI，以及少量手机端。如果主要需求是用手机遥控电脑上的 DSH，请看「手机与远程控制」专题。",
+        pickTip: "选型建议：不想折腾环境，选自带运行时的桌面端；习惯命令行或通过 SSH 使用，选 TUI；想在浏览器里使用并扩展界面，选 dsh-web。下载前请核对仓库作者，同名的 dsh-desktop 项目不止一个。",
       },
       en: {
-        title: "Best DeepSeek Harness (DSH) Web, Desktop, Mobile & TUI Clients (2026)",
-        shortTitle: "Web & Desktop Clients",
-        description: "Compare the top DeepSeek Harness desktop apps, Web UIs (dsh-web), mobile companions (dsh-Go), and terminal TUI clients with scores and install guides.",
-        intro: "Explore the best ways to run DeepSeek Harness across desktop, web browser, mobile, and terminal — ranked by stars, maintenance, and quality score.",
-        pickTip: "Choose dsh-desktop or dsh-web for full visual plugin management, or a TUI/mobile bridge for SSH and on-the-go workflows.",
+        title: "Best DeepSeek Harness (DSH) Desktop, Web & TUI Clients Compared (2026)",
+        shortTitle: "Desktop, Web & TUI Clients",
+        description: "Which DSH client should you use? Compare dsh-desktop, dsh-web, dsh-TUI, dsh-Go, and other DeepSeek Harness desktop, web, terminal, and mobile clients.",
+        intro: "This guide lists clients you can use as your main way into DSH: desktop apps, web interfaces, terminal UIs, and a few mobile apps. If you mainly want to control DSH on your computer from a phone, see the mobile and remote control guide.",
+        pickTip: "Pick a desktop app with a bundled runtime to avoid setup, a TUI if you live in the terminal or work over SSH, or dsh-web to use and extend DSH in the browser. Check the repository owner before you download: several projects are named dsh-desktop.",
       },
       ja: {
-        title: "2026年 DeepSeek Harness (DSH) Web版・デスクトップ・モバイルクライアント比較",
-        shortTitle: "Web・デスクトップクライアント",
-        description: "dsh-desktop・dsh-web・dsh-Go など、ブラウザ・PC・スマホ・ターミナルで使える人気 DSH クライアントを徹底比較。",
-        intro: "DeepSeek Harness をより快適に使えるデスクトップアプリ、Web UI、モバイル連携、TUI クライアントを厳選して紹介します。",
-        pickTip: "普段使いにはデスクトップ版や Web 版、外出先からの操作にはモバイル対応クライアントが便利です。",
+        title: "2026年 DeepSeek Harness (DSH) デスクトップ・Web・TUI クライアント比較",
+        shortTitle: "デスクトップ・Web・TUI",
+        description: "DSH のクライアント選びに。dsh-desktop、dsh-web、dsh-TUI、dsh-Go など、デスクトップ・Web・ターミナル・モバイルの各クライアントを比較。",
+        intro: "DSH を使う入口になるクライアントだけを集めました。デスクトップアプリ、Web UI、ターミナル TUI、一部のモバイルアプリが対象です。スマホから PC 上の DSH を操作したい方は、スマホ・リモート操作特集をご覧ください。",
+        pickTip: "環境構築を避けたいならランタイム同梱のデスクトップ版、ターミナルや SSH 中心なら TUI、ブラウザで使って拡張したいなら dsh-web がおすすめです。dsh-desktop という名前のプロジェクトは複数あるため、ダウンロード前にリポジトリの作者を確認してください。",
       },
       ko: {
-        title: "2026년 DeepSeek Harness (DSH) 웹·데스크톱·모바일 클라이언트 추천",
-        shortTitle: "웹·데스크톱 클라이언트",
-        description: "dsh-desktop, dsh-web, dsh-Go 등 브라우저·PC·모바일·터미널 환경에 맞는 인기 DSH 클라이언트 비교 가이드.",
-        intro: "DeepSeek Harness를 데스크톱, 웹 브라우저, 모바일, 터미널에서 가장 쾌적하게 실행할 수 있는 핵심 클라이언트를 모았습니다.",
-        pickTip: "시각적 플러그인 관리는 데스크톱·웹 클라이언트를, 원격 제어와 이동 중 작업은 모바일·TUI 클라이언트를 추천합니다.",
+        title: "2026년 DeepSeek Harness (DSH) 데스크톱·웹·TUI 클라이언트 비교 추천",
+        shortTitle: "데스크톱·웹·TUI 클라이언트",
+        description: "어떤 DSH 클라이언트를 써야 할까요? dsh-desktop, dsh-web, dsh-TUI, dsh-Go 등 데스크톱·웹·터미널·모바일 클라이언트를 비교합니다.",
+        intro: "DSH를 사용하는 기본 창구로 쓸 수 있는 클라이언트만 모았습니다. 데스크톱 앱, 웹 UI, 터미널 TUI와 일부 모바일 앱이 포함됩니다. 휴대폰으로 PC의 DSH를 조작하는 것이 목적이라면 모바일·원격 제어 가이드를 참고하세요.",
+        pickTip: "환경 설정이 번거롭다면 런타임이 포함된 데스크톱 앱, 터미널이나 SSH 위주라면 TUI, 브라우저에서 쓰고 확장하려면 dsh-web을 고르세요. dsh-desktop이라는 이름의 프로젝트가 여러 개이므로 다운로드 전에 저장소 소유자를 확인하세요.",
       },
     },
   },
@@ -1098,38 +1084,35 @@ export const BEST_COLLECTIONS: BestCollectionSpec[] = [
     group: "workflow",
     category: "fun",
     relatedTags: ["fun", "bilibili", "pet", "entertainment"],
-    match: (p) =>
-      p.category === "fun" ||
-      matchText(p, /(\bbilibili\b|\bbili[-_ ]?scroll\b|\bmoyu\b|摸鱼|刷\s*b\s*站|\bfeiyu[-_ ]?mood\b|桌宠|小游戏)/i) ||
-      hasAnyTag(p, /^(fun|bilibili|entertainment)$/i),
+    match: guideMatcher("entertainment-bilibili"),
     copy: {
       zh: {
-        title: "2026 DeepSeek Harness (DSH) 趣味插件、B站刷视频与摸鱼娱乐推荐",
-        shortTitle: "趣味娱乐与 B 站插件",
-        description: "精选 dsh-bili-scroll、dsh-feiyu-mood 等高人气 DSH 趣味插件，涵盖 B 站刷视频、桌面情绪陪伴、互动小游戏与音乐控制。",
-        intro: "写代码间隙也需要一点乐趣！本榜收集 DeepSeek Harness 社区最火的趣味互动插件，包括 B 站内容浏览、桌面宠物情绪系统、小游戏与音乐播放器集成。",
-        pickTip: "选型建议：优先选择不占用主会话上下文窗口、可一键折叠/隐藏的轻量娱乐插件，兼顾工作专注与放松。",
+        title: "2026 DeepSeek Harness (DSH) 摸鱼娱乐插件推荐：B 站、小游戏、酒馆与追番",
+        shortTitle: "摸鱼娱乐与 B 站",
+        description: "等模型回复时玩点什么？精选 dsh-bili-scroll、dsh-tavern、dsh-minigames 等 DSH 娱乐插件：刷 B 站、小游戏、酒馆角色扮演、追番与音乐播放。",
+        intro: "本榜只收娱乐消遣类插件：B 站内容、小游戏、SillyTavern 酒馆与角色扮演、Galgame 界面、表情包和梗、追番与音乐播放。桌宠请看「桌面宠物」专题，朗读配音请看语音专题。",
+        pickTip: "选型建议：只想打发等待时间，选小游戏或音乐面板；想看 B 站内容，选 B 站类插件；喜欢角色扮演，选能导入 SillyTavern 角色卡的酒馆插件，但长对话会消耗较多 token。",
       },
       en: {
-        title: "Best Fun, Entertainment & Bilibili Plugins for DeepSeek Harness (2026)",
-        shortTitle: "Fun & Entertainment",
-        description: "Top fun and entertainment DSH plugins including dsh-bili-scroll, mood companions, mini-games, and media integrations ranked by community stars.",
-        intro: "Explore the most creative fun plugins in the DeepSeek Harness community — from Bilibili feeds and mood companions to mini-games and music widgets.",
-        pickTip: "Pick lightweight plugins that stay outside your main agent context window so they never consume extra tokens.",
+        title: "Best Entertainment Plugins for DeepSeek Harness: Bilibili, Mini-Games & Roleplay (2026)",
+        shortTitle: "Entertainment & Bilibili",
+        description: "Something to do while the model thinks: dsh-bili-scroll, dsh-tavern, dsh-minigames, and other DSH plugins for Bilibili, mini-games, roleplay, anime, and music.",
+        intro: "This guide covers plugins made for entertainment: Bilibili feeds, mini-games, SillyTavern-style roleplay, visual-novel interfaces, memes and stickers, anime search, and music players. Desktop pets and voice plugins have their own guides.",
+        pickTip: "Pick a mini-game or music panel to fill short waits, or a Bilibili plugin to follow videos. For roleplay, choose a tavern plugin that imports SillyTavern character cards, and expect long chats to use more tokens.",
       },
       ja: {
-        title: "2026年 DeepSeek Harness (DSH) エンタメ・Bilibili・おもしろプラグイン厳選",
-        shortTitle: "エンタメ・趣味プラグイン",
-        description: "dsh-bili-scroll やムード演出、ミニゲームなど、作業の合間に楽しめる人気 DSH エンタメプラグインまとめ。",
-        intro: "DeepSeek Harness コミュニティで話題の Bilibili 連携、デスクトップ演出、ミニゲームなど楽しい拡張機能を厳選しました。",
-        pickTip: "トークン消費を避けるため、メインの会話コンテキストを占有しない軽量プラグインを選ぶのがポイントです。",
+        title: "2026年 DeepSeek Harness (DSH) 娯楽プラグイン厳選：Bilibili・ミニゲーム・ロールプレイ",
+        shortTitle: "エンタメ・Bilibili",
+        description: "モデルの応答待ちに楽しめる DSH プラグイン集。dsh-bili-scroll、dsh-tavern、dsh-minigames など、Bilibili・ミニゲーム・ロールプレイ・アニメ・音楽を紹介。",
+        intro: "Bilibili、ミニゲーム、SillyTavern 系ロールプレイ、ノベルゲーム風 UI、ミームやスタンプ、アニメ検索、音楽プレーヤーなど、娯楽目的のプラグインに絞りました。デスクトップペットと音声プラグインは別の特集で紹介しています。",
+        pickTip: "待ち時間の暇つぶしならミニゲームや音楽パネル、動画を楽しむなら Bilibili 系がおすすめです。ロールプレイには SillyTavern のキャラクターカードを読み込めるものを選びましょう。長い会話ではトークン消費が増えます。",
       },
       ko: {
-        title: "2026년 DeepSeek Harness (DSH) 재미·엔터테인먼트·Bilibili 플러그인 추천",
-        shortTitle: "엔터테인먼트·재미 플러그인",
-        description: "dsh-bili-scroll, 무드 컴패니언, 미니게임 등 작업 중 소소한 즐거움을 주는 인기 DSH 재미 플러그인 모음.",
-        intro: "Bilibili 피드, 무드 연출, 미니게임 등 DeepSeek Harness 커뮤니티에서 사랑받는 엔터테인먼트 플러그인을 정리했습니다.",
-        pickTip: "메인 에이전트 컨텍스트를 차지하지 않는 경량 플러그인을 선택하면 토큰 낭비 없이 쾌적하게 사용할 수 있습니다.",
+        title: "2026년 DeepSeek Harness (DSH) 엔터테인먼트 플러그인 추천: Bilibili·미니게임·롤플레이",
+        shortTitle: "엔터테인먼트·Bilibili",
+        description: "모델 응답을 기다리는 동안 즐길 거리: dsh-bili-scroll, dsh-tavern, dsh-minigames 등 Bilibili·미니게임·롤플레이·애니메이션·음악 DSH 플러그인.",
+        intro: "Bilibili 콘텐츠, 미니게임, SillyTavern 방식 롤플레이, 비주얼 노벨 UI, 밈과 스티커, 애니메이션 검색, 음악 플레이어 등 즐길 거리 목적의 플러그인만 모았습니다. 데스크톱 펫과 음성 플러그인은 별도 가이드에서 다룹니다.",
+        pickTip: "짧은 대기 시간에는 미니게임이나 음악 패널을, 영상을 보려면 Bilibili 플러그인을 고르세요. 롤플레이용으로는 SillyTavern 캐릭터 카드를 가져올 수 있는 플러그인이 좋으며, 긴 대화는 토큰을 더 많이 사용합니다.",
       },
     },
   },
@@ -1164,7 +1147,10 @@ export function getBestCollection(slug: string): BestCollectionResult | null {
   if (hit) return hit;
   const spec = BEST_COLLECTIONS.find((c) => c.slug === slug);
   if (!spec) return null;
-  const matched = sortPlugins(cleanPlugins.filter(spec.match), spec.sortBy);
+  // 榜单 / 技术栈页按数据口径全量排名；场景专题要先剔除跑题项
+  const pool =
+    spec.group === "ranking" || spec.group === "stack" ? cleanPlugins : cleanPlugins.filter((p) => !isOffTopicForGuides(p));
+  const matched = sortPlugins(pool.filter(spec.match), spec.sortBy);
   const res: BestCollectionResult = {
     spec,
     total: matched.length,
@@ -1180,6 +1166,7 @@ export function listBestCollections(): BestCollectionResult[] {
 
 export function buildBestFaqs(result: BestCollectionResult, locale: Locale): FaqItem[] {
   const copy = getBestCopy(result.spec, locale);
+  const rankingAnswer = bestRankingAnswer(locale, result.spec.sortBy);
   const top3 = result.plugins.slice(0, 3);
   const top3Str = top3.map((p) => `${p.name} (${p.stars.toLocaleString("en-US")}★)`).join(", ");
   const dlLeader = [...result.plugins]
@@ -1194,7 +1181,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
         question: fmtTpl(ui.bestFaqQ1, { title: copy.shortTitle }),
         answer: fmtTpl(ui.bestFaqA1, { total: result.total.toLocaleString("en-US"), top3: top3Str }),
       },
-      { question: ui.bestFaqQ2, answer: ui.bestFaqA2 },
+      { question: ui.bestFaqQ2, answer: rankingAnswer },
       { question: ui.bestFaqQ3, answer: fmtTpl(ui.bestFaqA3, { tip: copy.pickTip }) },
     ];
   }
@@ -1203,11 +1190,11 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
     return [
       {
         question: `2026 年「${copy.shortTitle}」排名前三的 DeepSeek Harness 插件是什么？`,
-        answer: `截至 dshfind 最新一次每日同步，本专题共匹配 ${result.total.toLocaleString("en-US")} 款仓库，综合排名前三为 ${top3Str}${dlLeader ? `；实测下载量最高的是 ${dlLeader.name}（${formatDownloads(dlLeader.downloads!.total)}）` : ""}。`,
+        answer: `截至 dshfind 最新一次每日同步，本专题共匹配 ${result.total.toLocaleString("en-US")} 款仓库，排名前三为 ${top3Str}${dlLeader ? `；实测下载量最高的是 ${dlLeader.name}（${formatDownloads(dlLeader.downloads!.total)}）` : ""}。`,
       },
       {
         question: `这份 ${copy.shortTitle} 榜单是如何排名和更新的？`,
-        answer: "dshfind 每日两次自动从 GitHub `dsh-plugin` 主题同步元数据，结合 Star 数、近 7 天增速、npm/镜像/Release 累计下载量以及 dshfind 质量评分（活跃度/工程规范/维护者）动态排序，排除风险与下线仓库。",
+        answer: rankingAnswer,
       },
       {
         question: `如何快速在本地安装这些 DeepSeek Harness 插件？`,
@@ -1223,7 +1210,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
       },
       {
         question: "このランキングの集計基準と更新頻度は？",
-        answer: "GitHub の `dsh-plugin` トピックを 1 日 2 回自動同期し、スター数・7 日間増加・npm/Release ダウンロード数・dshfind 品質スコアを組み合わせて順位付けしています。",
+        answer: rankingAnswer,
       },
       {
         question: "気に入ったプラグインはどうやって導入できますか？",
@@ -1239,7 +1226,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
       },
       {
         question: "이 추천 순위는 어떤 기준으로 매일 업데이트되나요?",
-        answer: "GitHub `dsh-plugin` 토픽을 하루 두 번 동기화하여 스타 수, 7일 성장률, npm/Release 다운로드 수, dshfind 품질 점수를 종합해 위험 저장소를 제외하고 정렬합니다.",
+        answer: rankingAnswer,
       },
       {
         question: "플러그인은 어떻게 바로 설치할 수 있나요?",
@@ -1254,7 +1241,7 @@ export function buildBestFaqs(result: BestCollectionResult, locale: Locale): Faq
     },
     {
       question: "How is this DeepSeek Harness leaderboard ranked and updated?",
-      answer: "dshfind syncs the GitHub `dsh-plugin` topic twice daily, combining stars, 7-day growth, npm/mirror/Release downloads, and dshfind's engineering quality score while filtering out risky repositories.",
+      answer: rankingAnswer,
     },
     {
       question: "How do I install a plugin from this guide?",

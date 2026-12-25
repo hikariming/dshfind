@@ -17,6 +17,7 @@ export const INDEX_MIN_DOWNLOADS = 100;
  */
 export const POLICY_EXCLUDED = new Set([
   "YuJunZhiXue/dsh-purge",
+  "kingcharleslzy-ai/dsh-purge",
   "HitMargin/ai-proxy",
   "ma-pony/deepspider",
 ]);

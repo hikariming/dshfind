@@ -63,6 +63,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ONLY: ${{ github.event.inputs.only }}
+      # 下载量滚动探测：以前只在本地 pnpm refresh 里跑，2026-10-23 之后「下载最多」榜就没再动过。
+      # 每轮最多 150 个超过 7 天没探的（star ≥ 100 约 520 个，几天一轮）；排在安装探测之前，
+      # 因为后者会把 GITHUB_TOKEN 的小时配额用光。超时或失败不阻断主同步，下一轮重试。
+      - name: Refresh download counts for popular plugins
+        if: github.event.inputs.only == ''
+        continue-on-error: true
+        timeout-minutes: 5
+        run: pnpm probe:downloads --min-stars 100 --stale-days 7 --limit 150
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # 探测安装方式：新收录的仓库 + 超过 7 天没探过 / 上次探测后又 push 过的重探（作者可能发布 npm、
       # GitHub Release tarball 或补 prepare）。每个有效 bundle 最多请求一次 Releases API。
       #
@@ -146,6 +157,18 @@ jobs:
       - name: Deploy Astro site with refreshed snapshots
         if: steps.commit.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: pnpm --filter @dshfind/web run cf:deploy
+
+      - name: Push updated URLs to IndexNow (Bing / Yandex / Naver)
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        run: node scripts/push-indexnow.mjs --since-hours=48 --limit=2000
+
+      - name: Push updated /zh/ URLs to Baidu
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
+        run: node scripts/push-baidu.mjs --limit=500
 
       - name: Deploy api-edge worker (verify + auto-rollback)
         if: env.CLOUDFLARE_API_TOKEN != ''

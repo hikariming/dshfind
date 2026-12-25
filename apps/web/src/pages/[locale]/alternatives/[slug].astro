@@ -1,0 +1,149 @@
+---
+import { locales, type Locale } from "@/i18n/config";
+import { growthCopy } from "@/i18n/growth-copy";
+import { getAlternativePage, getAlternativePages } from "@/lib/plugin-alternatives";
+import { healthLabel } from "@/lib/plugin-health";
+import { pluginDescriptions } from "@/lib/plugin-i18n";
+import { SITE_URL } from "@/lib/site";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
+import { translator } from "~/i18n";
+import Base from "~/layouts/Base.astro";
+
+export const getStaticPaths = () => {
+  const pages = getAlternativePages();
+  return locales.flatMap((locale) => pages.map((p) => ({ params: { locale, slug: p.slug } })));
+};
+
+const locale = Astro.params.locale as Locale;
+const slug = Astro.params.slug ?? "";
+const data = getAlternativePage(slug);
+if (!data) return new Response("Not found", { status: 404 });
+
+const t = translator(locale);
+const gc = growthCopy(locale);
+const { target, targetHealth, alternatives } = data;
+const catLabel = target.category ? t(`Plugins.categories.${target.category}`) : "DSH";
+
+const title = gc.alternativesPageTitle(target.name);
+const description = gc.alternativesPageDesc(target.name, alternatives.length);
+const crumbs = [
+  { name: "dshfind", path: "" },
+  { name: gc.navAlternatives, path: "/alternatives" },
+  { name: target.name, path: `/alternatives/${slug}` },
+];
+
+const itemListLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: title,
+  description,
+  url: `${SITE_URL}/${locale}/alternatives/${slug}`,
+  numberOfItems: alternatives.length,
+  itemListElement: alternatives.map((alt, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: alt.plugin.name,
+    url: `${SITE_URL}/${locale}/plugins/${alt.plugin.fullName}`,
+  })),
+};
+
+const descOf = (p: typeof target) => pluginDescriptions[p.fullName]?.[locale] ?? p.description;
+---
+
+<Base
+  locale={locale}
+  path={`/alternatives/${slug}`}
+  title={title}
+  description={description}
+  jsonLd={[itemListLd, breadcrumbJsonLd(locale, crumbs)]}
+>
+  <div class="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+
+    <div class="mt-4">
+      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{gc.alternativesHeading(target.name)}</h1>
+      <p class="mt-2 text-sm text-muted-foreground">{gc.alternativesSub(target.name, catLabel, alternatives.length)}</p>
+    </div>
+
+    <!-- 目标插件摘要卡 -->
+    <div class="mt-6 rounded-xl border border-border/60 bg-card p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <a
+            href={`/${locale}/plugins/${target.fullName}`}
+            class="font-mono text-base font-semibold hover:text-brand-500 hover:underline"
+          >
+            {target.fullName}
+          </a>
+          <ScoreBadge score={target.score} locale={locale} />
+        </div>
+        <div class="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>★ {target.stars.toLocaleString("en-US")}</span>
+          {target.starGrowth > 0 && <span class="text-emerald-600 dark:text-emerald-400">+{target.starGrowth}/w</span>}
+          <span class="rounded-full border border-border/60 px-2 py-0.5">{healthLabel(targetHealth, locale)}</span>
+        </div>
+      </div>
+      {descOf(target) && <p class="mt-2 text-sm text-muted-foreground">{descOf(target)}</p>}
+      {
+        targetHealth === "archived" && (
+          <p class="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">{gc.archivedWarning}</p>
+        )
+      }
+      {
+        targetHealth === "dormant" && (
+          <p class="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">{gc.dormantWarning}</p>
+        )
+      }
+    </div>
+
+    <!-- 替代插件列表 -->
+    <ol class="mt-6 space-y-4">
+      {
+        alternatives.map((alt, idx) => (
+          <li class="rounded-xl border border-border/60 bg-card p-5 transition-colors hover:border-brand-500/50">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex size-6 items-center justify-center rounded-full bg-brand-500/12 font-mono text-xs font-bold text-brand-600 dark:text-brand-300">
+                    {idx + 1}
+                  </span>
+                  <a
+                    href={`/${locale}/plugins/${alt.plugin.fullName}`}
+                    class="font-mono text-base font-semibold hover:text-brand-500 hover:underline"
+                  >
+                    {alt.plugin.name}
+                  </a>
+                  <ScoreBadge score={alt.plugin.score} locale={locale} />
+                  <span class="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                    {healthLabel(alt.health, locale)}
+                  </span>
+                </div>
+                <p class="mt-1 font-mono text-xs text-muted-foreground">{alt.plugin.fullName}</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                <span class="font-medium text-foreground">★ {alt.plugin.stars.toLocaleString("en-US")}</span>
+                {alt.plugin.starGrowth > 0 && (
+                  <span class="font-medium text-emerald-600 dark:text-emerald-400">+{alt.plugin.starGrowth}/w</span>
+                )}
+                {alt.plugin.language && <span>{alt.plugin.language}</span>}
+              </div>
+            </div>
+
+            {descOf(alt.plugin) && <p class="mt-2.5 text-sm text-muted-foreground">{descOf(alt.plugin)}</p>}
+
+            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-medium text-muted-foreground">{gc.alternativesWhySwitch}:</span>
+              {alt.reasons.map((r) => (
+                <span class="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
+                  {gc.reasonLabels[r]}
+                </span>
+              ))}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</Base>

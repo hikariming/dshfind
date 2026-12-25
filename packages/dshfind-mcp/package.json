@@ -1,0 +1,32 @@
+{
+  "name": "dshfind-mcp",
+  "version": "0.1.0",
+  "description": "MCP Server for dshfind.com — search, inspect, compare, and discover DeepSeek Harness (DSH) plugins directly inside AI coding agents.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "dshfind-mcp": "./bin/dshfind-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "deepseek-harness",
+    "dsh",
+    "dshfind",
+    "ai-agent",
+    "plugins"
+  ],
+  "homepage": "https://dshfind.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hikariming/dshfind.git",
+    "directory": "packages/dshfind-mcp"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
