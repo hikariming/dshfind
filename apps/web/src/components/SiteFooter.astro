@@ -1,6 +1,7 @@
 ---
 /** 页脚，结构与链接对齐老站 SiteFooter：品牌 + 产品 / 资源 / 社区 / 友情链接四组 + 版权条。 */
 import { extraLocales } from "@/i18n/extra";
+import { growthCopy } from "@/i18n/growth-copy";
 import { translator, type Locale } from "~/i18n";
 import { footerLabels } from "~/legal";
 
@@ -24,16 +25,19 @@ const extraLabels: Record<Locale, { best: string; compare: string; stats: string
   ru: { best: extraLocales.ru.footer.best, compare: extraLocales.ru.footer.compare, stats: extraLocales.ru.footer.stats },
 };
 const extra = extraLabels[locale];
+const gc = growthCopy(locale);
 const groups = [
   {
     title: t("Footer.product"),
     links: [
       { label: t("Footer.learn"), href: "/learn" },
       { label: t("Footer.plugins"), href: "/plugins" },
-      // 全站每一页都能一跳到分类索引、精选专题与对比页——把站内权重高效传向高转化长尾矩阵
+      // 全站每一页都能一跳到分类索引、黑马榜、精选专题、对比与替代品页——把站内权重高效传向高转化长尾矩阵
       { label: t("Footer.browse"), href: "/plugins/browse" },
+      { label: gc.navTrending, href: "/trending" },
       { label: extra.best, href: "/best" },
       { label: extra.compare, href: "/compare" },
+      { label: gc.navAlternatives, href: "/alternatives" },
     ],
   },
   {

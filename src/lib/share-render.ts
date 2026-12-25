@@ -21,8 +21,9 @@ import {
 } from "./share-badge";
 
 /** 取插件详情：找不到返回 null（与 plugins-db.getPluginDetail 同签名的子集） */
-type Detail = Parameters<typeof pickHighlight>[0] & Parameters<typeof allChips>[0] & { name: string; owner: string };
+type Detail = Parameters<typeof pickHighlight>[0] & Parameters<typeof allChips>[0] & { name: string; owner: string; fullName?: string };
 export type GetDetail = (fullName: string) => Promise<Detail | null>;
+export type GetRank = (fullName: string) => Promise<[number, number] | null>;
 
 /** README 里的小标被 camo 缓存，站内数据一天一同步，边缘缓存 6 小时足够新鲜；未收录的短缓存 */
 export const SHARE_CACHE = "public, max-age=600, s-maxage=21600, stale-while-revalidate=86400";
@@ -73,7 +74,13 @@ function renderBadge(highlight: Highlight, alt: string): string {
 
 
 /** GET /api/badge/[owner]/[repo]?lang=&metric= 的全部逻辑；返回 SVG 与是否可长缓存 */
-export async function badgeSvg(owner: string, repo: string, params: URLSearchParams, getDetail: GetDetail) {
+export async function badgeSvg(
+  owner: string,
+  repo: string,
+  params: URLSearchParams,
+  getDetail: GetDetail,
+  getRank?: GetRank,
+) {
   const locale = toBadgeLocale(params.get("lang"));
   const metric = toBadgeMetric(params.get("metric"));
   const plugin = await resolve(owner, repo, getDetail);
@@ -82,7 +89,11 @@ export async function badgeSvg(owner: string, repo: string, params: URLSearchPar
     const fallback: Highlight = { kind: "stars", text: "not listed", color: "#71717a" };
     return { svg: renderBadge(fallback, `dshfind: not listed`), cacheable: false };
   }
-  const highlight = pickHighlight(plugin, locale, metric);
+  const input =
+    metric === "rank" && getRank
+      ? { ...plugin, categoryRank: await getRank(plugin.fullName ?? `${owner}/${repo}`) }
+      : plugin;
+  const highlight = pickHighlight(input, locale, metric);
   return { svg: renderBadge(highlight, `dshfind: ${plugin.name} — ${highlight.text}`), cacheable: true };
 }
 

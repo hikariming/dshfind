@@ -4,6 +4,7 @@ import { docManifest } from "@/lib/docs-manifest";
 import { isIndexable, sectionById } from "@/lib/docs-sections";
 import { lessonFromHref } from "@/lib/lessons-manifest";
 import { learnChapters } from "@/lib/nav";
+import { getAlternativePages } from "@/lib/plugin-alternatives";
 import { listComparePairs } from "@/lib/plugin-compare";
 import {
   listCategories,
@@ -103,6 +104,7 @@ export function shardIds(): string[] {
     "pages",
     "best",
     "compare",
+    "alternatives",
     "hubs",
     "docs",
     "threads",
@@ -179,6 +181,20 @@ async function buildPages(): Promise<SitemapEntry[]> {
     ...forAllLocales("/compare", {
       priority: 0.8,
       changeFrequency: "weekly",
+      lastModified: listLastMod,
+    }),
+  );
+  out.push(
+    ...forAllLocales("/alternatives", {
+      priority: 0.85,
+      changeFrequency: "weekly",
+      lastModified: listLastMod,
+    }),
+  );
+  out.push(
+    ...forAllLocales("/trending", {
+      priority: 0.9,
+      changeFrequency: "daily",
       lastModified: listLastMod,
     }),
   );
@@ -376,11 +392,27 @@ async function buildPluginShard(index: number): Promise<SitemapEntry[]> {
   return out;
 }
 
+function buildAlternatives(): SitemapEntry[] {
+  const out: SitemapEntry[] = [];
+  const lastMod = laterOf(newestPluginPush, TEMPLATE_REVISION);
+  for (const page of getAlternativePages()) {
+    out.push(
+      ...forAllLocales(`/alternatives/${page.slug}`, {
+        priority: 0.75,
+        changeFrequency: "weekly",
+        lastModified: laterOf(page.target.pushedAt, lastMod),
+      }),
+    );
+  }
+  return out;
+}
+
 /** 取某个分片的条目；未知 id 返回 null（route handler 走 404）。 */
 export async function buildShard(id: string): Promise<SitemapEntry[] | null> {
   if (id === "pages") return buildPages();
   if (id === "best") return buildBest();
   if (id === "compare") return buildCompare();
+  if (id === "alternatives") return buildAlternatives();
   if (id === "hubs") return buildHubs();
   if (id === "docs") return buildDocs();
   if (id === "threads") return buildThreads();

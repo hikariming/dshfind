@@ -1,0 +1,153 @@
+---
+import { locales, type Locale } from "@/i18n/config";
+import { growthCopy } from "@/i18n/growth-copy";
+import { pluginDescriptions } from "@/lib/plugin-i18n";
+import { getTrendingData } from "@/lib/plugin-trending";
+import { SITE_URL } from "@/lib/site";
+import { breadcrumbJsonLd } from "@/lib/structured-data";
+import Breadcrumb from "~/components/Breadcrumb.astro";
+import ScoreBadge from "~/components/ScoreBadge.astro";
+import { translator } from "~/i18n";
+import Base from "~/layouts/Base.astro";
+
+export const getStaticPaths = () => locales.map((locale) => ({ params: { locale } }));
+
+const locale = Astro.params.locale as Locale;
+const t = translator(locale);
+const gc = growthCopy(locale);
+const { weeklyRising, newcomers, hiddenGems } = getTrendingData();
+
+const crumbs = [
+  { name: "dshfind", path: "" },
+  { name: t("Plugins.title"), path: "/plugins" },
+  { name: gc.navTrending, path: "/trending" },
+];
+
+const listLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: gc.trendingTitle,
+  description: gc.trendingDesc,
+  url: `${SITE_URL}/${locale}/trending`,
+  numberOfItems: weeklyRising.length,
+  itemListElement: weeklyRising.map((p, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: p.name,
+    url: `${SITE_URL}/${locale}/plugins/${p.fullName}`,
+  })),
+};
+
+const descOf = (p: (typeof weeklyRising)[number]) => pluginDescriptions[p.fullName]?.[locale] ?? p.description;
+---
+
+<Base
+  locale={locale}
+  path="/trending"
+  title={gc.trendingTitle}
+  description={gc.trendingDesc}
+  jsonLd={[listLd, breadcrumbJsonLd(locale, crumbs)]}
+>
+  <div class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+    <Breadcrumb locale={locale} crumbs={crumbs} />
+
+    <div class="mt-4 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight">{gc.trendingHeading}</h1>
+        <p class="mt-2 max-w-2xl text-sm text-muted-foreground">{gc.trendingSub}</p>
+      </div>
+      <a
+        href="/rss.xml"
+        class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/60 bg-card px-3 text-xs font-medium transition-colors hover:border-brand-500/60 hover:text-brand-500"
+      >
+        RSS · {gc.trendingRss}
+      </a>
+    </div>
+
+    <!-- 本周 Star 飙升 Top 30 -->
+    <section class="mt-8">
+      <h2 class="text-xl font-semibold">{gc.trendingWeekly}</h2>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        {
+          weeklyRising.map((p, i) => (
+            <a
+              href={`/${locale}/plugins/${p.fullName}`}
+              class="group flex flex-col justify-between rounded-xl border border-border/60 bg-card p-4 transition-colors hover:border-brand-500/60"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <span class="font-mono text-xs font-bold text-brand-500">#{i + 1}</span>
+                    <span class="truncate font-mono text-sm font-semibold group-hover:text-brand-500">{p.name}</span>
+                    <ScoreBadge score={p.score} locale={locale} />
+                  </div>
+                  <span class="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    +{p.starGrowth} ★/w
+                  </span>
+                </div>
+                {descOf(p) && <p class="mt-2 line-clamp-2 text-xs text-muted-foreground">{descOf(p)}</p>}
+              </div>
+              <div class="mt-3 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+                <span class="truncate">{p.fullName}</span>
+                <span>★ {p.stars.toLocaleString("en-US")}</span>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      newcomers.length > 0 && (
+        <section class="mt-10 border-t border-border/60 pt-8">
+          <h2 class="text-xl font-semibold">{gc.trendingNewcomers}</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {newcomers.map((p) => (
+              <a
+                href={`/${locale}/plugins/${p.fullName}`}
+                class="group rounded-xl border border-border/60 bg-card p-4 transition-colors hover:border-brand-500/60"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate font-mono text-sm font-semibold group-hover:text-brand-500">{p.name}</span>
+                  <ScoreBadge score={p.score} locale={locale} />
+                </div>
+                {descOf(p) && <p class="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{descOf(p)}</p>}
+                <div class="mt-2.5 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>★ {p.stars.toLocaleString("en-US")}</span>
+                  {p.starGrowth > 0 && <span class="text-emerald-600 dark:text-emerald-400">+{p.starGrowth}/w</span>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      hiddenGems.length > 0 && (
+        <section class="mt-10 border-t border-border/60 pt-8">
+          <h2 class="text-xl font-semibold">{gc.trendingGems}</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            {hiddenGems.map((p) => (
+              <a
+                href={`/${locale}/plugins/${p.fullName}`}
+                class="group rounded-xl border border-border/60 bg-card p-4 transition-colors hover:border-brand-500/60"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate font-mono text-sm font-semibold group-hover:text-brand-500">{p.fullName}</span>
+                  <ScoreBadge score={p.score} locale={locale} />
+                </div>
+                {descOf(p) && <p class="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{descOf(p)}</p>}
+                <div class="mt-2.5 flex items-center gap-3 text-xs text-muted-foreground">
+                  <span>★ {p.stars.toLocaleString("en-US")}</span>
+                  {p.language && <span>{p.language}</span>}
+                  {p.pushedAt && <span>{p.pushedAt.slice(0, 10)}</span>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+</Base>

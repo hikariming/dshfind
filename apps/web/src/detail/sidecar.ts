@@ -20,6 +20,10 @@ export interface SidecarEntry {
   c?: string;
   /** 本插件参与的热门横向对比 [pairSlug, opponentName] */
   cmp?: [string, string][];
+  /** 同分类排名 [rank, total]（用于健康度卡片与 ?metric=rank 徽章，零 D1 读取） */
+  rk?: [number, number];
+  /** 对应的替代品专题页 slug（/[locale]/alternatives/[slug]） */
+  alt?: string;
 }
 
 export type SidecarShard = Record<string, SidecarEntry>;

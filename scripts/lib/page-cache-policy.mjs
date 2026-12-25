@@ -26,9 +26,10 @@ export function cacheTtl(pathname, phase = 'all') {
   if (!locale) return 0;
   const path = locale[1] || '';
   if (path === '/bbs' || /^\/bbs\/t\/[^/]+$/.test(path)) return 60;
-  if (path === '' || path === '/plugins' || path === '/plugins/browse' || path === '/stats') return 43200;
+  if (path === '' || path === '/plugins' || path === '/plugins/browse' || path === '/stats' || path === '/trending') return 43200;
   if (path === '/best' || /^\/best\/[^/]+$/.test(path)) return 43200;
   if (path === '/compare' || /^\/compare\/[^/]+$/.test(path)) return 43200;
+  if (path === '/alternatives' || /^\/alternatives\/[^/]+$/.test(path)) return 43200;
   if (/^\/(?:docs|learn)(?:\/[^/]+)*$/.test(path)) return 86400;
   if (/^\/plugins\/all\/[1-9]\d*$/.test(path)) return 86400;
   if (/^\/plugins\/(?:c|t|lang)\/[^/]+$/.test(path)) return 43200;

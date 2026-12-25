@@ -9,8 +9,10 @@
  */
 import { isLocale, type Locale } from "@/i18n/config";
 import { fmtTpl, getExtraLocale } from "@/i18n/extra";
+import { growthCopy } from "@/i18n/growth-copy";
 import { downloadTier, formatDownloads } from "@/lib/downloads";
 import { pluginOgImage } from "@/lib/og";
+import { assessPluginHealth, healthLabel, topPercent } from "@/lib/plugin-health";
 import { isIndexablePlugin } from "@/lib/plugin-indexing";
 import { renamedTo } from "@/lib/plugin-renames";
 import { getCuratedPluginSeo } from "@/lib/plugin-seo-curated";
@@ -146,14 +148,32 @@ const jsonLd = {
 const riskParts = (plugin.riskNote ?? "").split(/(https?:\/\/[^\s，。）)]+)/g);
 
 // 炫耀卡：图片与链接都指向正式域名（作者会贴进 GitHub README）；直接指向纯净 canonical URL，集中外链权重
-type Variant = "badge" | "downloads" | "card";
-const LABEL_KEY = { badge: "shareBadgeLabel", downloads: "shareDownloadsLabel", card: "shareCardLabel" } as const;
+// 原有 badge / downloads / card 的 URL 与输出保持 100% 不变，新增 rank / health 为显式可选 metric 参数
+type Variant = "badge" | "downloads" | "rank" | "health" | "card";
+const gc = growthCopy(locale);
+const healthReport = assessPluginHealth({ pushedAt: plugin.pushedAt, archived: plugin.archived, isRisky: plugin.isRisky });
+const catRank = sidecar.rk ?? null;
+const showRankBadge = Boolean(catRank && (catRank[0] <= 50 || topPercent(catRank[0], catRank[1]) <= 10));
+const variantLabel = (v: Variant) => {
+  if (v === "badge") return t("Plugins.shareBadgeLabel");
+  if (v === "downloads") return t("Plugins.shareDownloadsLabel");
+  if (v === "rank") return gc.rankBadgeLabel;
+  if (v === "health") return gc.healthBadgeLabel;
+  return t("Plugins.shareCardLabel");
+};
 const shareTarget = `${SITE_URL}/${locale}/plugins/${plugin.fullName}`;
 const sharePath = (v: Variant) => {
-  const query = [...(v === "downloads" ? ["metric=downloads"] : []), ...(locale === "en" ? [] : [`lang=${locale}`])];
-  return `/api/${v === "downloads" ? "badge" : v}/${plugin.fullName}${query.length ? `?${query.join("&")}` : ""}`;
+  const metricParam = v === "downloads" || v === "rank" || v === "health" ? [`metric=${v}`] : [];
+  const query = [...metricParam, ...(locale === "en" ? [] : [`lang=${locale}`])];
+  return `/api/${v === "card" ? "card" : "badge"}/${plugin.fullName}${query.length ? `?${query.join("&")}` : ""}`;
 };
-const variants: Variant[] = ["badge", ...(downloadsBadge ? (["downloads"] as const) : []), "card"];
+const variants: Variant[] = [
+  "badge",
+  ...(downloadsBadge ? (["downloads"] as const) : []),
+  ...(showRankBadge ? (["rank"] as const) : []),
+  "health",
+  "card",
+];
 
 const readmeUrl = readme ? `https://github.com/${plugin.fullName}${readme.path ? `/blob/HEAD/${readme.path}` : "#readme"}` : "";
 
@@ -251,7 +271,50 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
           </a>
         )
       }
+      {
+        !plugin.isRisky && (
+          <span
+            class:list={[
+              BADGE,
+              healthReport.status === "active"
+                ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                : healthReport.status === "slow"
+                  ? "bg-amber-500/12 text-amber-700 dark:text-amber-300"
+                  : "bg-red-500/12 text-red-700 dark:text-red-300",
+            ]}
+          >
+            ● {healthLabel(healthReport.status, locale)}
+          </span>
+        )
+      }
+      {
+        catRank && plugin.category && (
+          <a href={`/${locale}/plugins/c/${plugin.category}`}>
+            <span class:list={[BADGE, "bg-brand-500/10 text-brand-700 hover:bg-brand-500/20 dark:text-brand-300"]}>
+              🏆 {gc.rankSummary(catRank[0], catRank[1], t(`Plugins.categories.${plugin.category}`), topPercent(catRank[0], catRank[1]))}
+            </span>
+          </a>
+        )
+      }
     </div>
+
+    {
+      !plugin.isRisky && (healthReport.status === "archived" || healthReport.status === "dormant") && (
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/8 px-4 py-3 text-sm">
+          <p class="text-amber-800 dark:text-amber-300">
+            ⚠️ {healthReport.status === "archived" ? gc.archivedWarning : gc.dormantWarning}
+          </p>
+          {sidecar.alt && (
+            <a
+              href={`/${locale}/alternatives/${sidecar.alt}`}
+              class="shrink-0 rounded-lg bg-amber-600 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-amber-700"
+            >
+              {gc.findActiveAlt}
+            </a>
+          )}
+        </div>
+      )
+    }
 
     <p class="mt-4 max-w-[70ch] leading-relaxed text-muted-foreground">{description || t("Plugins.noDesc")}</p>
 
@@ -478,13 +541,13 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
               return (
                 <div class="space-y-2">
                   <div class="flex items-center justify-between gap-3">
-                    <span class="text-xs font-medium text-muted-foreground">{t(`Plugins.${LABEL_KEY[v]}`)}</span>
+                    <span class="text-xs font-medium text-muted-foreground">{variantLabel(v)}</span>
                     <button type="button" class={COPY_BTN} data-copy={markdown} data-copied-label={t("Plugins.shareCopied")}>
                       <svg class="size-3.5 group-data-copied:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><svg class="hidden size-3.5 text-emerald-500 group-data-copied:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span data-copy-label>{t("Plugins.shareCopy")}</span>
                     </button>
                   </div>
                   <a href={shareTarget} target="_blank" rel="noopener noreferrer" class="block">
-                    <img src={sharePath(v)} alt={t(`Plugins.${LABEL_KEY[v]}`)} loading="lazy" class={v === "card" ? "w-full max-w-[440px] rounded-xl" : "h-5"} />
+                    <img src={sharePath(v)} alt={variantLabel(v)} loading="lazy" class={v === "card" ? "w-full max-w-[440px] rounded-xl" : "h-5"} />
                   </a>
                   <pre class="overflow-x-auto rounded-lg bg-muted/60 px-3 py-2 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap">{markdown}</pre>
                 </div>
@@ -547,6 +610,26 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
               </li>
             ))}
           </ul>
+        </section>
+      )
+    }
+
+    <!-- 替代品专题入口：详情页 ↔ /alternatives/[slug] 双向内链 -->
+    {
+      sidecar.alt && (
+        <section class="mt-8 border-t border-border/60 pt-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3">
+            <div>
+              <h2 class="text-sm font-semibold">{gc.alternativesDetailHeading(plugin.name)}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{gc.alternativesDetailLink(plugin.name)}</p>
+            </div>
+            <a
+              href={`/${locale}/alternatives/${sidecar.alt}`}
+              class="shrink-0 rounded-lg border border-border/60 px-3 py-1.5 text-xs font-medium transition-colors hover:border-brand-500/60 hover:text-brand-500"
+            >
+              {gc.alternativesCta(plugin.name)}
+            </a>
+          </div>
         </section>
       )
     }
