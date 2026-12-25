@@ -18,6 +18,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDb } from "./lib/db.mjs";
 import { openWranglerDb } from "./lib/wrangler-db.mjs";
+import { isOffTopicForGuides } from "../src/lib/best-matchers.ts";
+import { isPolicyExcluded } from "../src/lib/plugin-indexing.ts";
 import { PLUGIN_GROWTH_JOIN_SQL } from "./lib/plugin-queries.mjs";
 import { compareCatalogOrder, readAllByFullName } from "./lib/paged-read.mjs";
 import { serializeSnapshot } from "./lib/plugin-snapshot.mjs";
@@ -202,11 +204,16 @@ const editorPool = railAll
   .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.stars - a.stars)
   .slice(0, EDITOR_POOL);
 
+// 越狱 / 破限类不上首页自动榜：与 /best 剔除、详情页 noindex 同一口径。
+const railBlocked = new Set(
+  plugins.filter((p) => isPolicyExcluded(p.fullName) || isOffTopicForGuides(p)).map((p) => p.fullName),
+);
+
 // 本周飙升：排除所有会出现在编辑推荐里的候选。剩下的才是「没人背书但在涨」的，
 // 这正是飙升该有的意义；顺带也让生态本体（deepseek-harness，有短评）不霸榜。
 const editorNames = new Set(editorPool.map((p) => p.fullName));
 const trendingPicks = railAll
-  .filter((p) => !editorNames.has(p.fullName) && !EDITOR_EXCLUDE.has(p.fullName) && !p.pinned && p.starGrowth > 0)
+  .filter((p) => !railBlocked.has(p.fullName) && !editorNames.has(p.fullName) && !EDITOR_EXCLUDE.has(p.fullName) && !p.pinned && p.starGrowth > 0)
   .sort((a, b) => b.starGrowth - a.starGrowth || b.stars - a.stars)
   .slice(0, RAIL_SIZE);
 
@@ -214,7 +221,7 @@ const trendingPicks = railAll
 // 所以这条 rail 会滞后一两天——首页放没验过的仓库风险更大，宁可慢。
 const taken = new Set([...editorNames, ...trendingPicks.map((p) => p.fullName)]);
 const newcomerPicks = railAll
-  .filter((p) => !taken.has(p.fullName) && p.isPlugin && p.stars >= 3)
+  .filter((p) => !railBlocked.has(p.fullName) && !taken.has(p.fullName) && p.isPlugin && p.stars >= 3)
   .sort(
     (a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt) || b.stars - a.stars,
   )

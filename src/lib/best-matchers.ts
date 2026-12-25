@@ -39,12 +39,16 @@ const EXCLUDE: Record<string, string[]> = {
     "zelotsnullzwei/dsh-ofm-updater", // 另一个插件的更新器
     "napstablooky233/dsh-agent-dispatch", // 任务派发面板
     "vikrant-aleph/dsh-opencode-bridge", // 自称伪装官方客户端协议
+    "ebony-vinyl/ofm-extensions", // dsh-our-free-model 的扩展市场，本身不提供模型
   ],
-  "multi-agent": ["bowenliang123/dsh-context", "dream-num/dsh-univer-office", "oceanbase/powercontext"],
+  "multi-agent": ["zseven-w/op-studio", "bowenliang123/dsh-context", "dream-num/dsh-univer-office", "oceanbase/powercontext"],
   "remote-mobile": ["wsl043/dsh-codex-subscription"],
   "browser-automation": ["world-geniuses/dsh-plugin-shop-accounts", "regrevia/envoy"],
   "security-guardrails": ["sjh9714/dsh-win32"],
+  "dsh-web-clients": ["ebony-vinyl/dsh-our-free-model", "ebony-vinyl/ofm-extensions"], // 模型网关及其扩展市场，不是 DSH 客户端
+  "local-llm-ollama": ["weishuyue/skydivekit"], // 电脑操控实验，ollama 只是可选后端
   "voice-tts": [
+    "ebony-vinyl/dsh-our-free-model", // 模型网关，TTS 只是可部署的模型之一
     "saos-3624/dsh-video-storyboard",
     "regrevia/envoy",
     "yuuyuko-uu/dsh-speak-up",
