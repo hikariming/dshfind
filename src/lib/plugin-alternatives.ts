@@ -4,6 +4,7 @@
  * 从可索引核心插件中选取 Top 120 个高关注/高星/已归档热门插件，
  * 为每个插件按分类、标签重合度、活跃度与增速算出 Top 8 客观替代方案。
  */
+import { isOffTopicForGuides } from "./best-matchers";
 import { assessPluginHealth, type HealthStatus } from "./plugin-health";
 import { isIndexablePlugin } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
@@ -45,6 +46,7 @@ function buildAlternativePages(): AlternativePageData[] {
   const pool = realPlugins.filter(
     (p) =>
       !p.isRisky &&
+      !isOffTopicForGuides(p) && // 越狱 / 破限类与宿主仓库：既不做目标，也不当替代品
       Boolean(p.category) &&
       isIndexablePlugin({
         fullName: p.fullName,
@@ -107,26 +109,24 @@ function buildAlternativePages(): AlternativePageData[] {
     for (const c of sameCat) {
       if (c.fullName.toLowerCase() === target.fullName.toLowerCase()) continue;
       const health = assessPluginHealth({ pushedAt: c.pushedAt, archived: c.archived, isRisky: c.isRisky }).status;
-      if (health === "archived" || health === "risky") continue;
+      if (health !== "active") continue; // 页面文案承诺「活跃维护」
 
       let sharedTags = 0;
       for (const tag of c.tags) {
         if (targetTags.has(tag.toLowerCase())) sharedTags++;
       }
 
-      const healthBonus = health === "active" ? 20 : health === "slow" ? 8 : 0;
       const similarity =
         30 +
         sharedTags * 14 +
-        healthBonus +
         Math.min(25, Math.log10(c.stars + 1) * 7) +
         Math.min(15, (c.score ?? 50) / 7) +
         Math.min(12, Math.log10(Math.max(0, c.starGrowth) + 1) * 5);
 
       const reasons: AlternativeReason[] = [];
-      if (health === "active" && targetHealth !== "active") reasons.push("activeMaintained");
+      if (targetHealth !== "active") reasons.push("activeMaintained");
       if (c.starGrowth > Math.max(3, target.starGrowth)) reasons.push("fasterGrowth");
-      if ((c.score ?? 0) > (target.score ?? 0)) reasons.push("higherScore");
+      if (c.score != null && target.score != null && c.score > target.score) reasons.push("higherScore");
       if (c.stars > target.stars) reasons.push("moreStars");
       if (sharedTags >= 2) reasons.push("sharedTags");
       if (reasons.length === 0) reasons.push("sameCategory");

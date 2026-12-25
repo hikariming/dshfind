@@ -11,6 +11,10 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { isOffTopicForGuides } from "../src/lib/best-matchers.ts";
+import { isPolicyExcluded } from "../src/lib/plugin-indexing.ts";
+import { unpackPlugin } from "./lib/plugin-snapshot.mjs";
+
 const HOST = "dshfind.com";
 const SITE_URL = `https://${HOST}`;
 const INDEXNOW_KEY = "dshfind9a7c3e1b5f2d8a4c6e0b3f9a";
@@ -29,7 +33,7 @@ const sinceHours = optNum("since-hours", 0); // 0 表示不限时间，按星标
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawSnapshot = JSON.parse(readFileSync(resolve(root, "src/lib/plugins-real.json"), "utf8"));
-const rawPlugins = Array.isArray(rawSnapshot) ? rawSnapshot : rawSnapshot.plugins ?? [];
+const rawPlugins = rawSnapshot.plugins.map(unpackPlugin);
 
 // 从静态快照中挑出高价值核心插件（星标 >= 10 或官方/精选，且非风险）
 const cutoffMs = sinceHours > 0 ? Date.now() - sinceHours * 3_600_000 : 0;
@@ -37,7 +41,7 @@ const corePlugins = rawPlugins
   .filter((p) => {
     const stars = Number(p.stars ?? 0);
     const featured = Boolean(p.isFeatured || p.isOfficial);
-    if (p.isRisky) return false;
+    if (p.isRisky || isPolicyExcluded(p.fullName) || isOffTopicForGuides(p)) return false;
     if (!featured && stars < 10) return false;
     if (cutoffMs > 0) {
       const pushed = Date.parse(p.pushedAt || "");

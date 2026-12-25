@@ -1,15 +1,17 @@
 /**
  * 野生黑马榜与 30 天新星榜数据源（/[locale]/trending、/rss.xml、/api/trending.json 共用）。
  */
+import { isOffTopicForGuides } from "./best-matchers";
 import { newcomerPicks } from "./home-picks";
 import { assessPluginHealth } from "./plugin-health";
+import { isPolicyExcluded } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
 import type { PluginWithGrowth } from "./types";
 
 export interface TrendingData {
-  /** 本周 Star 增速 Top 30（排除风险与归档） */
+  /** 本周 Star 增速 Top 30（排除风险、归档与越狱类） */
   weeklyRising: PluginWithGrowth[];
-  /** 近期活跃的高分黑马（近 30 天内活跃、评分 >= 75、非官方精选、成长中） */
+  /** 近期活跃的高分黑马（近 90 天有推送、评分 >= 70、非官方、10–500 star） */
   hiddenGems: PluginWithGrowth[];
   /** 首页新面孔池（已验证 DSH 插件的新星） */
   newcomers: PluginWithGrowth[];
@@ -20,7 +22,10 @@ let cached: TrendingData | null = null;
 export function getTrendingData(): TrendingData {
   if (cached) return cached;
 
-  const clean = realPlugins.filter((p) => !p.isRisky && !p.archived);
+  // 与首页自动榜（gen-plugins-real 的 railBlocked）同一口径：越狱 / 破限类与宿主仓库不上榜
+  const clean = realPlugins.filter(
+    (p) => !p.isRisky && !p.archived && !isPolicyExcluded(p.fullName) && !isOffTopicForGuides(p),
+  );
   const weeklyRising = [...clean]
     .filter((p) => p.starGrowth > 0)
     .sort((a, b) => b.starGrowth - a.starGrowth || b.stars - a.stars)

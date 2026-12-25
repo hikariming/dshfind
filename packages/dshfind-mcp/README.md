@@ -6,7 +6,7 @@ Zero-dependency **Model Context Protocol (MCP)** server for [dshfind.com](https:
 
 | Tool | Description |
 | :--- | :--- |
-| `dshfind_search` | Search DSH plugins by keyword and category (`memory`, `mcp`, `agent`, `tools`, `ui`, `channels`, etc.) |
+| `dshfind_search` | Search DSH plugins by keyword and category (`skin`, `ui`, `agent`, `memory`, `client`, `channel`, `tools`, `fun`, `resource`) |
 | `dshfind_inspect` | Get independent quality score, maintenance health, category rank, install command & AI review |
 | `dshfind_compare` | Compare two DSH plugins side-by-side |
 | `dshfind_alternatives` | Find actively maintained alternatives to popular or archived plugins |
@@ -14,14 +14,16 @@ Zero-dependency **Model Context Protocol (MCP)** server for [dshfind.com](https:
 
 ## Quick Start
 
+The package is not on npm yet. Clone this repository and run it from source (do not `npx` this name until it is published).
+
 ### Claude Code / Cursor / Codex (`mcpServers` JSON)
 
 ```json
 {
   "mcpServers": {
     "dshfind": {
-      "command": "npx",
-      "args": ["-y", "dshfind-mcp"]
+      "command": "node",
+      "args": ["/path/to/dshfind/packages/dshfind-mcp/bin/dshfind-mcp.mjs"]
     }
   }
 }

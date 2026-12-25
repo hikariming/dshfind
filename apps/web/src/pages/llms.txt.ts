@@ -48,7 +48,7 @@ export const GET: APIRoute = () => {
     `- Per-doc clean Markdown mirror: ${SITE_URL}/md/docs/{locale}/{section}/{slug}.md`,
     `- Public JSON API: https://api.dshfind.com/v1/plugins`,
     `- Trending & Alternatives JSON feeds: ${SITE_URL}/api/trending.json | ${SITE_URL}/api/alternatives.json | ${SITE_URL}/rss.xml`,
-    `- MCP Server for AI Agents: \`npx -y dshfind-mcp\` (tools: dshfind_search, dshfind_inspect, dshfind_compare, dshfind_alternatives, dshfind_trending)`,
+    `- MCP Server for AI Agents (run from source, not published to npm): https://github.com/hikariming/dshfind/tree/main/packages/dshfind-mcp`,
     "",
     "## Core Entry Points",
     "",

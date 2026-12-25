@@ -11,6 +11,10 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { isOffTopicForGuides } from "../src/lib/best-matchers.ts";
+import { isPolicyExcluded } from "../src/lib/plugin-indexing.ts";
+import { unpackPlugin } from "./lib/plugin-snapshot.mjs";
+
 const SITE_URL = "https://dshfind.com";
 const token = (process.env.BAIDU_PUSH_TOKEN ?? "").trim();
 const argv = process.argv.slice(2);
@@ -28,7 +32,7 @@ if (!token && !dryRun) {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawSnapshot = JSON.parse(readFileSync(resolve(root, "src/lib/plugins-real.json"), "utf8"));
-const rawPlugins = Array.isArray(rawSnapshot) ? rawSnapshot : rawSnapshot.plugins ?? [];
+const rawPlugins = rawSnapshot.plugins.map(unpackPlugin);
 
 const urls = new Set([
   `${SITE_URL}/zh`,
@@ -43,7 +47,7 @@ const urls = new Set([
 ]);
 
 const ranked = rawPlugins
-  .filter((p) => !p.isRisky && (p.isFeatured || p.isOfficial || Number(p.stars ?? 0) >= 10))
+  .filter((p) => !p.isRisky && !isPolicyExcluded(p.fullName) && !isOffTopicForGuides(p) && (p.isFeatured || p.isOfficial || Number(p.stars ?? 0) >= 10))
   .sort((a, b) => Number(b.starGrowth ?? 0) - Number(a.starGrowth ?? 0) || Number(b.stars ?? 0) - Number(a.stars ?? 0));
 
 for (const p of ranked) {
