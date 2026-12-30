@@ -12,6 +12,7 @@ import { HUB_LIST_LIMIT, listTags, tagHub } from "@/lib/plugin-hubs";
 import { localizePluginDescription } from "@/lib/plugin-i18n";
 import { realPlugins } from "@/lib/plugins-real";
 import { breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd, type FaqItem } from "@/lib/structured-data";
+import { INDEX_GENERATED_PAGES } from "@/lib/plugin-indexing";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import FacetNav from "~/components/FacetNav.astro";
 import FaqSection from "~/components/FaqSection.astro";
@@ -215,6 +216,7 @@ const countLine =
 <Base
   locale={locale}
   path={`/plugins/t/${tag}`}
+  noindex={!INDEX_GENERATED_PAGES}
   title={t("Meta.hubTagTitle", { name: hub.name, count: hub.total })}
   description={t("Meta.hubTagDescription", { name: hub.name, count: hub.total })}
   jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, hub.plugins), faqPageJsonLd(faqs)]}

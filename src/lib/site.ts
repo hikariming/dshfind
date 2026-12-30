@@ -21,12 +21,16 @@ export function localeUrl(locale: Locale, path = ""): string {
   return `${SITE_URL}/${locale}${path}`;
 }
 
-/** 同一路径在全部语言下的 hreflang 映射；x-default 指向默认语言（/ 会重定向过去）。 */
-export function languageAlternates(path = ""): Record<string, string> {
+/**
+ * 同一路径的 hreflang 映射，默认全部语言；x-default 指向默认语言（/ 会重定向过去）。
+ * 只有部分语言进索引的页面传 only，避免把 hreflang 指向 noindex 页。
+ */
+export function languageAlternates(path = "", only: readonly Locale[] = locales): Record<string, string> {
   const languages: Record<string, string> = {};
-  for (const locale of locales) {
+  for (const locale of only) {
     languages[locale] = localeUrl(locale, path);
   }
-  languages["x-default"] = localeUrl(defaultLocale, path);
+  const fallback = only.includes(defaultLocale) ? defaultLocale : only[0];
+  if (fallback) languages["x-default"] = localeUrl(fallback, path);
   return languages;
 }

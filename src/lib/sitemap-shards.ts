@@ -1,7 +1,7 @@
-import { locales } from "@/i18n/config";
+import { locales, type Locale } from "@/i18n/config";
 import { BEST_COLLECTIONS } from "@/lib/best-collections";
 import { docManifest } from "@/lib/docs-manifest";
-import { isIndexable, sectionById } from "@/lib/docs-sections";
+import { INDEX_TRANSLATED_DOCS, isIndexable, sectionById } from "@/lib/docs-sections";
 import { lessonFromHref } from "@/lib/lessons-manifest";
 import { learnChapters } from "@/lib/nav";
 import { getAlternativePages } from "@/lib/plugin-alternatives";
@@ -12,7 +12,8 @@ import {
   listTags,
 } from "@/lib/plugin-hubs";
 import { getPluginEditorial } from "@/lib/plugin-i18n";
-import { isIndexablePlugin } from "@/lib/plugin-indexing";
+import { INDEX_GENERATED_PAGES, isIndexablePluginPage } from "@/lib/plugin-indexing";
+import { hasCuratedIntro } from "@/lib/plugin-seo-curated";
 import { realPlugins } from "@/lib/plugins-real";
 import { languageAlternates, localeUrl } from "@/lib/site";
 import {
@@ -62,7 +63,7 @@ export const PLUGINS_PER_SHARD = 500;
  * 都跳到今天。Google 会发现这个字段与实际变更无关，进而**整体忽略**本站的
  * lastmod——比不填更糟。只有页面结构或内容真的全站性变了才手工上调。
  */
-const TEMPLATE_REVISION = "2026-12-16T00:00:00.000Z";
+const TEMPLATE_REVISION = "2026-12-29T00:00:00.000Z";
 
 /** 取较晚的一个时间；两个都空则返回 undefined（宁可不发 lastmod 也不瞎填）。 */
 function laterOf(a: string | undefined, b: string | undefined) {
@@ -82,17 +83,23 @@ const newestPluginPush = realPlugins.reduce(
 );
 
 // 收录口径见 plugin-indexing.ts：详情页按同一规则输出 noindex，两边不一致会让 sitemap 里全是 noindex 页
-const indexablePlugins = realPlugins.filter((p) =>
-  isIndexablePlugin({
+const indexablePlugins = realPlugins.flatMap((p) => {
+  const intro = getPluginEditorial(p.fullName)?.intro ?? {};
+  const signals = {
     fullName: p.fullName,
+    name: p.name,
+    description: p.description,
+    tags: p.tags,
     isRisky: p.isRisky,
     isFeatured: p.isFeatured,
     isOfficial: p.isOfficial,
     stars: p.stars,
-    hasIntro: Object.values(getPluginEditorial(p.fullName)?.intro ?? {}).some(Boolean),
+    hasIntro: true, // 只有该语言有介绍时才会走到这一项，见 isIndexablePluginPage
     downloads: p.downloads?.total ?? 0,
-  }),
-);
+  };
+  const only = locales.filter((l) => isIndexablePluginPage(signals, Boolean(intro[l]) || hasCuratedIntro(p.fullName, l)));
+  return only.length > 0 ? [{ plugin: p, only }] : [];
+});
 
 export function pluginShardCount(): number {
   return Math.max(1, Math.ceil(indexablePlugins.length / PLUGINS_PER_SHARD));
@@ -103,10 +110,9 @@ export function shardIds(): string[] {
   return [
     "pages",
     "best",
-    "compare",
-    "alternatives",
+    ...(INDEX_GENERATED_PAGES ? ["compare", "alternatives"] : []),
     "hubs",
-    "docs",
+    ...(INDEX_TRANSLATED_DOCS ? ["docs"] : []),
     "threads",
     ...Array.from({ length: pluginShardCount() }, (_, i) => `plugins-${i}`),
   ];
@@ -134,9 +140,10 @@ function forAllLocales(
     changeFrequency: SitemapEntry["changeFrequency"];
     lastModified?: string;
   },
+  only: readonly Locale[] = locales,
 ): SitemapEntry[] {
-  const alternates = languageAlternates(path);
-  return locales.map((locale) => ({
+  const alternates = languageAlternates(path, only);
+  return only.map((locale) => ({
     url: localeUrl(locale, path),
     lastModified: opts.lastModified,
     changeFrequency: opts.changeFrequency,
@@ -177,20 +184,20 @@ async function buildPages(): Promise<SitemapEntry[]> {
       lastModified: listLastMod,
     }),
   );
-  out.push(
-    ...forAllLocales("/compare", {
-      priority: 0.8,
-      changeFrequency: "weekly",
-      lastModified: listLastMod,
-    }),
-  );
-  out.push(
-    ...forAllLocales("/alternatives", {
-      priority: 0.85,
-      changeFrequency: "weekly",
-      lastModified: listLastMod,
-    }),
-  );
+  if (INDEX_GENERATED_PAGES) {
+    out.push(
+      ...forAllLocales("/compare", {
+        priority: 0.8,
+        changeFrequency: "weekly",
+        lastModified: listLastMod,
+      }),
+      ...forAllLocales("/alternatives", {
+        priority: 0.85,
+        changeFrequency: "weekly",
+        lastModified: listLastMod,
+      }),
+    );
+  }
   out.push(
     ...forAllLocales("/trending", {
       priority: 0.9,
@@ -302,6 +309,7 @@ async function buildHubs(): Promise<SitemapEntry[]> {
       }),
     );
   }
+  if (!INDEX_GENERATED_PAGES) return out;
   for (const l of listLanguages()) {
     out.push(
       ...forAllLocales(`/plugins/lang/${l.slug}`, {
@@ -378,7 +386,7 @@ async function buildPluginShard(index: number): Promise<SitemapEntry[]> {
   const start = index * PLUGINS_PER_SHARD;
   const slice = indexablePlugins.slice(start, start + PLUGINS_PER_SHARD);
   const out: SitemapEntry[] = [];
-  for (const plugin of slice) {
+  for (const { plugin, only } of slice) {
     out.push(
       ...forAllLocales(`/plugins/${plugin.fullName}`, {
         priority: 0.6,
@@ -386,7 +394,7 @@ async function buildPluginShard(index: number): Promise<SitemapEntry[]> {
         // 仓库推送时间与本站模板变更时间取较晚者——见 TEMPLATE_REVISION。
         // 只用 pushedAt 会漏掉"页面模板变了但上游仓库没动"这种情况。
         lastModified: laterOf(plugin.pushedAt, TEMPLATE_REVISION),
-      }),
+      }, only),
     );
   }
   return out;

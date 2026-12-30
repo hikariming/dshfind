@@ -12,6 +12,7 @@ import type { GetStaticPaths } from "astro";
 import { PLUGIN_CATEGORIES } from "@/lib/categories";
 import { editorPool, newcomerPicks, RAIL_SIZE, trendingPicks } from "@/lib/home-picks";
 import { getPluginEditorial, localizePluginDescription } from "@/lib/plugin-i18n";
+import { violatesPublisherPolicy } from "@/lib/plugin-indexing";
 import { realPlugins } from "@/lib/plugins-real";
 import { localeUrl, SITE_URL } from "@/lib/site";
 import type { HomePick } from "@/lib/types";
@@ -59,7 +60,7 @@ const batches = Math.max(1, Math.ceil(editorPool.length / RAIL_SIZE));
 // ---------- 分类导航 ----------
 const PER_CATEGORY = 6;
 const groups = PLUGIN_CATEGORIES.map((category) => {
-  const all = realPlugins.filter((p) => p.category === category);
+  const all = realPlugins.filter((p) => p.category === category && !p.isRisky && !violatesPublisherPolicy(p));
   return { category, total: all.length, plugins: all.slice(0, PER_CATEGORY) };
 }).filter((g) => g.total > 0);
 const CATEGORY_ICONS: Record<string, string> = {

@@ -5,6 +5,7 @@ import type { GetStaticPaths } from "astro";
 import { docNavFor } from "@/lib/docs-manifest";
 import { DOC_SECTIONS } from "@/lib/docs-sections";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { INDEX_TRANSLATED_DOCS } from "@/lib/docs-sections";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import Base from "~/layouts/Base.astro";
 import { locales, translator, type Locale } from "~/i18n";
@@ -25,6 +26,7 @@ const sections = DOC_SECTIONS.filter((s) => nav.some((n) => n.section === s.id))
 <Base
   locale={locale}
   path="/docs"
+  noindex={!INDEX_TRANSLATED_DOCS}
   title={t("Meta.docsTitle")}
   description={t("Meta.docsDescription")}
   jsonLd={[breadcrumbJsonLd(locale, crumbs)]}

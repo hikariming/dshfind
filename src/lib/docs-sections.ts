@@ -37,7 +37,16 @@ export function sectionById(id: string): DocSection | null {
 }
 
 /**
- * 这一页该不该进索引。
+ * 文档翻译页是否进索引。
+ *
+ * 全部文档都是上游 MIT 文档的机器翻译，没有本站的注解。Google 的「规模化内容滥用」点名
+ * 「抓取后自动翻译」，AdSense 的「复制内容」同理，所以审核期间整体不收录（页面照常可访问）。
+ * 给文档补上本站注解、或通过审核后想拿回翻译页的搜索流量，再改成 true。
+ */
+export const INDEX_TRANSLATED_DOCS = false;
+
+/**
+ * 这一页该不该进索引（INDEX_TRANSLATED_DOCS 打开时的细则）。
  *
  * 官方已发布板块的 zh/en 是纯重复内容，收录只会稀释自己的抓取预算，
  * 还可能被判为低质量聚合；ja/ko 全网独有，必须收。
@@ -46,7 +55,7 @@ export function sectionById(id: string): DocSection | null {
  * .zh.md 时也是）同样是复制内容，只收本站翻译的语言。
  */
 export function isIndexable(section: DocSection, locale: string, isTranslated: boolean): boolean {
-  if (!isTranslated) return false;
+  if (!INDEX_TRANSLATED_DOCS || !isTranslated) return false;
   if (!section.publishedUpstream) return true;
   // 官方网页版只有 zh/en；其余所有社区翻译语种（ja/ko/es/de/pt/fr/ru）全网独有，全部收录
   return locale !== "zh" && locale !== "en";

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { isOffTopicForGuides } from "../src/lib/best-matchers.ts";
 import { isPolicyExcluded } from "../src/lib/plugin-indexing.ts";
+import { hasCuratedIntro } from "../src/lib/plugin-seo-curated.ts";
 import { unpackPlugin } from "./lib/plugin-snapshot.mjs";
 
 const SITE_URL = "https://dshfind.com";
@@ -33,16 +34,16 @@ if (!token && !dryRun) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawSnapshot = JSON.parse(readFileSync(resolve(root, "src/lib/plugins-real.json"), "utf8"));
 const rawPlugins = rawSnapshot.plugins.map(unpackPlugin);
+const { editorial } = JSON.parse(readFileSync(resolve(root, "src/lib/plugin-i18n.json"), "utf8"));
+/** 该语言有本站介绍才进索引（与 plugin-indexing.ts 的 isIndexablePluginPage 同口径），noindex 的页面不推 */
+const hasIntro = (fullName, l) => Boolean(editorial[fullName]?.intro?.[l]) || hasCuratedIntro(fullName, l);
 
 const urls = new Set([
   `${SITE_URL}/zh`,
   `${SITE_URL}/zh/plugins`,
   `${SITE_URL}/zh/trending`,
   `${SITE_URL}/zh/best`,
-  `${SITE_URL}/zh/compare`,
-  `${SITE_URL}/zh/alternatives`,
   `${SITE_URL}/zh/stats`,
-  `${SITE_URL}/zh/docs`,
   `${SITE_URL}/zh/learn/cordis`,
 ]);
 
@@ -52,7 +53,7 @@ const ranked = rawPlugins
 
 for (const p of ranked) {
   if (urls.size >= limit) break;
-  if (p.fullName) urls.add(`${SITE_URL}/zh/plugins/${p.fullName}`);
+  if (p.fullName && hasIntro(p.fullName, "zh")) urls.add(`${SITE_URL}/zh/plugins/${p.fullName}`);
 }
 
 const list = [...urls].slice(0, limit);

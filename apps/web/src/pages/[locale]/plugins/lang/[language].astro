@@ -6,6 +6,7 @@ import { HUB_LIST_LIMIT, languageHub, listLanguages } from "@/lib/plugin-hubs";
 import { breadcrumbJsonLd, itemListJsonLd } from "@/lib/structured-data";
 import FacetNav from "~/components/FacetNav.astro";
 import HubShell from "~/components/HubShell.astro";
+import { INDEX_GENERATED_PAGES } from "@/lib/plugin-indexing";
 import Base from "~/layouts/Base.astro";
 import { locales, translator, type Locale } from "~/i18n";
 
@@ -27,6 +28,7 @@ const crumbs = [
 <Base
   locale={locale}
   path={`/plugins/lang/${language}`}
+  noindex={!INDEX_GENERATED_PAGES}
   title={t("Meta.hubLanguageTitle", { name: hub.name, count: hub.total })}
   description={t("Meta.hubLanguageDescription", { name: hub.name, count: hub.total })}
   jsonLd={[breadcrumbJsonLd(locale, crumbs), itemListJsonLd(locale, heading, hub.plugins)]}

@@ -678,6 +678,11 @@ export const CURATED_PLUGIN_SEO: Record<string, CuratedPluginSeo> = {
   },
 };
 
+/** 该语言是否真有策划稿（getCuratedPluginSeo 对 zh/en 以外的语言回落英文，不算本地化内容）。 */
+export function hasCuratedIntro(fullName: string, locale: string): boolean {
+  return (locale === "zh" || locale === "en") && fullName.toLowerCase() in CURATED_PLUGIN_SEO;
+}
+
 export function getCuratedPluginSeo(fullName: string, locale: string): CuratedPluginSeoLocale | null {
   const entry = CURATED_PLUGIN_SEO[fullName.toLowerCase()];
   if (!entry) return null;

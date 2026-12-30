@@ -5,6 +5,7 @@ import { getAlternativePages } from "@/lib/plugin-alternatives";
 import { healthLabel } from "@/lib/plugin-health";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { INDEX_GENERATED_PAGES } from "@/lib/plugin-indexing";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import { translator } from "~/i18n";
 import Base from "~/layouts/Base.astro";
@@ -35,6 +36,7 @@ const listLd = {
 <Base
   locale={locale}
   path="/alternatives"
+  noindex={!INDEX_GENERATED_PAGES}
   title={gc.alternativesIndexTitle}
   description={gc.alternativesIndexDesc}
   jsonLd={[listLd, breadcrumbJsonLd(locale, crumbs)]}

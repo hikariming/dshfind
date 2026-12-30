@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { isOffTopicForGuides } from "../src/lib/best-matchers.ts";
 import { isPolicyExcluded } from "../src/lib/plugin-indexing.ts";
+import { hasCuratedIntro } from "../src/lib/plugin-seo-curated.ts";
 import { unpackPlugin } from "./lib/plugin-snapshot.mjs";
 
 const HOST = "dshfind.com";
@@ -34,6 +35,9 @@ const sinceHours = optNum("since-hours", 0); // 0 表示不限时间，按星标
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawSnapshot = JSON.parse(readFileSync(resolve(root, "src/lib/plugins-real.json"), "utf8"));
 const rawPlugins = rawSnapshot.plugins.map(unpackPlugin);
+const { editorial } = JSON.parse(readFileSync(resolve(root, "src/lib/plugin-i18n.json"), "utf8"));
+/** 该语言有本站介绍才进索引（与 plugin-indexing.ts 的 isIndexablePluginPage 同口径），noindex 的页面不推 */
+const hasIntro = (fullName, l) => Boolean(editorial[fullName]?.intro?.[l]) || hasCuratedIntro(fullName, l);
 
 // 从静态快照中挑出高价值核心插件（星标 >= 10 或官方/精选，且非风险）
 const cutoffMs = sinceHours > 0 ? Date.now() - sinceHours * 3_600_000 : 0;
@@ -59,8 +63,6 @@ for (const l of LOCALES) {
   urls.add(`${SITE_URL}/${l}/plugins`);
   urls.add(`${SITE_URL}/${l}/trending`);
   urls.add(`${SITE_URL}/${l}/best`);
-  urls.add(`${SITE_URL}/${l}/compare`);
-  urls.add(`${SITE_URL}/${l}/alternatives`);
   urls.add(`${SITE_URL}/${l}/stats`);
 }
 
@@ -71,6 +73,7 @@ for (const p of corePlugins) {
   if (!fullName) continue;
   for (const l of LOCALES) {
     if (urls.size >= limit) break;
+    if (!hasIntro(fullName, l)) continue;
     urls.add(`${SITE_URL}/${l}/plugins/${fullName}`);
   }
 }

@@ -6,6 +6,7 @@ import { healthLabel } from "@/lib/plugin-health";
 import { pluginDescriptions } from "@/lib/plugin-i18n";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { INDEX_GENERATED_PAGES } from "@/lib/plugin-indexing";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import ScoreBadge from "~/components/ScoreBadge.astro";
 import { translator } from "~/i18n";
@@ -55,6 +56,7 @@ const descOf = (p: typeof target) => pluginDescriptions[p.fullName]?.[locale] ??
 <Base
   locale={locale}
   path={`/alternatives/${slug}`}
+  noindex={!INDEX_GENERATED_PAGES}
   title={title}
   description={description}
   jsonLd={[itemListLd, breadcrumbJsonLd(locale, crumbs)]}

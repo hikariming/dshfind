@@ -28,6 +28,8 @@ export interface Props {
    * 四个语言前缀下是同一篇正文，canonical 一律指回写作语言那一份（与老站一致）
    */
   canonical?: string;
+  /** 进索引的语言（hreflang 只列这些）；缺省为全部语言 */
+  indexedLocales?: readonly Locale[];
   /** 面向 AI 检索与 Agent 的纯净 Markdown 镜像 URL（绝对 URL） */
   markdownAlternate?: string;
 }
@@ -43,6 +45,7 @@ const {
   jsonLd = [],
   bare = false,
   canonical,
+  indexedLocales,
   markdownAlternate,
 } = Astro.props;
 const robots = noindex === true ? "noindex, follow" : noindex || null;
@@ -50,7 +53,7 @@ const t = translator(locale);
 const siteTitle = t("Meta.siteTitle");
 const fullTitle = title ? `${title} · dshfind` : siteTitle;
 const desc = description ?? t("Meta.siteDescription");
-const alternates = languageAlternates(path);
+const alternates = languageAlternates(path, indexedLocales);
 ---
 
 <title>{fullTitle}</title>

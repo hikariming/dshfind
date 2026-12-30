@@ -1,6 +1,6 @@
 import { PLUGIN_CATEGORIES } from "./categories";
 import { getPluginEditorial } from "./plugin-i18n";
-import { isIndexablePlugin } from "./plugin-indexing";
+import { isIndexablePlugin, violatesPublisherPolicy } from "./plugin-indexing";
 import { realPlugins } from "./plugins-real";
 import type { RealPlugin } from "./types";
 
@@ -145,6 +145,8 @@ function index(): HubIndex {
     byFullName.set(p.fullName, p);
     rank.set(p, rank.size);
     langOf.push("");
+    // 越狱 / NSFW 类不进聚合页与相关推荐；全量索引 /plugins/all 仍可到达
+    if (violatesPublisherPolicy(p)) continue;
     if (p.category) push(byCategory, p.category, p);
     if (p.language) {
       const slug = languageSlug(p.language);
@@ -183,6 +185,9 @@ function index(): HubIndex {
   const isQualityPlugin = (p: RealPlugin) =>
     isIndexablePlugin({
       fullName: p.fullName,
+      name: p.name,
+      description: p.description,
+      tags: p.tags,
       isRisky: p.isRisky,
       isFeatured: p.isFeatured,
       isOfficial: p.isOfficial,

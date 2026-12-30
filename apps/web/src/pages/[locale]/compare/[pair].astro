@@ -15,6 +15,7 @@ import {
 } from "@/lib/plugin-compare";
 import { localizePluginDescription } from "@/lib/plugin-i18n";
 import { breadcrumbJsonLd, faqPageJsonLd } from "@/lib/structured-data";
+import { INDEX_GENERATED_PAGES } from "@/lib/plugin-indexing";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import FaqSection from "~/components/FaqSection.astro";
 import PluginCardList from "~/components/PluginCardList.astro";
@@ -225,6 +226,7 @@ const badgesText = (p: typeof a) =>
 <Base
   locale={locale}
   path={`/compare/${pairSlug}`}
+  noindex={!INDEX_GENERATED_PAGES}
   title={ui.title}
   description={ui.metaDesc}
   jsonLd={[breadcrumbJsonLd(locale, crumbs), faqPageJsonLd(verdict.faqs)]}

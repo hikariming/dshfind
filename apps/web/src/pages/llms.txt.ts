@@ -21,6 +21,9 @@ export const GET: APIRoute = () => {
   const indexable = realPlugins.filter((p) =>
     isIndexablePlugin({
       fullName: p.fullName,
+      name: p.name,
+      description: p.description,
+      tags: p.tags,
       isRisky: p.isRisky,
       isFeatured: p.isFeatured,
       isOfficial: p.isOfficial,

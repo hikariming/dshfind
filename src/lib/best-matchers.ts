@@ -27,8 +27,14 @@ const DEFENSIVE = /defen[sc]e|protect|防御|防护|(injection|jailbreak) detect
 
 /** 越狱 / 破限类与宿主仓库：与任何场景专题的意图都不符，统一剔除（防御类插件除外）。 */
 export function isOffTopicForGuides(p: MatchablePlugin): boolean {
-  if (p.fullName === HOST_REPO) return true;
-  return (text(p, JAILBREAK) || tag(p, JAILBREAK)) && !text(p, DEFENSIVE);
+  return p.fullName === HOST_REPO || isJailbreak(p);
+}
+
+/** 越狱 / 破限 / NSFW 类（防御类插件除外）。收录口径也用它，见 plugin-indexing.ts。 */
+export function isJailbreak(p: Pick<MatchablePlugin, "name" | "description" | "tags">): boolean {
+  const re = (s: string) => JAILBREAK.test(s);
+  const body = `${p.name} ${p.description}`;
+  return (re(body) || p.tags.some(re)) && !DEFENSIVE.test(body);
 }
 
 /** 人工剔除的误命中（小写 owner/repo）。 */
