@@ -165,7 +165,7 @@ curl --get 'https://api.dshfind.com/v1/suggest' \
 | --- | --- | --- |
 | `q` | No | Trimmed, limited to 64 Unicode characters, and lowercased. Fewer than two characters returns empty items immediately. |
 
-The query performs a substring match over `full_name + description + tags`, not `language`. It returns at most ten results, ordered by featured status first, then descending stars, then stable name order.
+The query matches substrings in `full_name + description + tags` and verified scoped npm package names such as `@scope/plugin`. Language matching is available in the plugin list. It returns at most ten results, ordered by featured status first, then descending stars, then stable name order.
 
 ```json
 {
@@ -207,7 +207,7 @@ curl --get 'https://api.dshfind.com/v1/plugins' \
 | `category` | — | Exact dshfind category, for example `memory` or `tools` |
 | `language` | — | Case-insensitive exact match, for example `TypeScript` |
 | `grade` | — | `S` / `A` / `B` / `C`; unscored plugins match no grade |
-| `q` | — | Up to 64 characters; matches `full_name + description + tags + language` |
+| `q` | — | Up to 64 characters. Matches `full_name + description + tags + language` and verified scoped npm package names |
 | `owner` | — | Case-insensitive owner match |
 | `tag` | — | Case-insensitive tag match |
 | `min_score` | 0–100 | Includes scored plugins equal to or above the threshold; unscored plugins do not match |

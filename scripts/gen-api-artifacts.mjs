@@ -26,6 +26,7 @@ import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { suggestHayFor } from "./lib/plugin-search.mjs";
 import { openDb } from "./lib/db.mjs";
 import { openWranglerDb } from "./lib/wrangler-db.mjs";
 import { catalogSubdirectory } from "./lib/install.mjs";
@@ -326,7 +327,7 @@ for (let i = 0; i < plugins.length && desktopItems.length < DESKTOP_FIRST_WAVE_M
 }
 
 // ── /v1/suggest 检索索引（server/internal/cache/plugins.go）────────────────────
-// hay 的口径是 lower(full_name + " " + description + " " + tags.join(" "))，
+// 检索 full_name、description、tags 及已核验的带作用域 npm 包名，
 // **不含 language**（那是列表用的 ListHay）。顺序必须与快照一致：Suggest 是
 // 顺序扫描、命中 10 条即停，顺序变了返回的就是另一批。
 const suggestItems = plugins.map((p) =>
@@ -342,9 +343,7 @@ const suggestItems = plugins.map((p) =>
     featured: p.is_featured,
   }),
 );
-const suggestHay = plugins.map((p) =>
-  (p.full_name + " " + p.description + " " + p.tags.join(" ")).toLowerCase(),
-);
+const suggestHay = plugins.map(suggestHayFor);
 
 // ── /v1/plugins 的过滤与排序面（server/internal/httpapi/plugins.go）────────────
 // 14 个过滤条件 + 4 种排序全靠这一份。用平行数组而不是对象数组：11,633 行
@@ -352,8 +351,8 @@ const suggestHay = plugins.map((p) =>
 // 才加载解析它（线上占 /v1/plugins 流量的极小一部分）。
 //
 // ListHay 的口径是 suggest 的 hay **再加一段 language**（cache/plugins.go:135），
-// 对齐 /search 页「搜 python 能按语言命中」的既有行为。这里不复用 suggestHay
-// 拼接是有意的：跨 hay 与 language 边界的关键词必须能命中，运行时拼会多一次
+// 对齐 /search 页「搜 python 能按语言命中」的既有行为。这里预先拼接是有意的：
+// 跨 hay 与 language 边界的关键词必须能命中，运行时拼会多一次
 // 每行分配，直接存全串更省事。
 const FLAG_FEATURED = 1;
 const FLAG_OFFICIAL = 2;
