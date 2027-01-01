@@ -167,7 +167,7 @@ curl --get 'https://api.dshfind.com/v1/suggest' \
 | --- | --- | --- |
 | `q` | 否 | trim、最多 64 个 Unicode 字符、转小写；不足 2 个字符直接返回空 items |
 
-查询在 `full_name + description + tags` 中作子串匹配，不包含 `language`。最多返回 10 条，顺序为精选优先、stars 降序、名称稳定排序。
+查询在 `full_name + description + tags` 和已核验的带作用域 npm 包名（如 `@scope/plugin`）中作子串匹配。按语言检索请使用插件列表。最多返回 10 条，顺序为精选优先、stars 降序、名称稳定排序。
 
 ```json
 {
@@ -209,7 +209,7 @@ curl --get 'https://api.dshfind.com/v1/plugins' \
 | `category` | — | 精确匹配 dshfind 分类，如 `memory`、`tools` |
 | `language` | — | 大小写不敏感精确匹配，如 `TypeScript` |
 | `grade` | — | `S` / `A` / `B` / `C`，未评分插件不匹配任何等级 |
-| `q` | — | 不超过 64 字符后，匹配 `full_name + description + tags + language` |
+| `q` | — | 最多 64 个字符，匹配 `full_name + description + tags + language` 和已核验的带作用域 npm 包名 |
 | `owner` | — | owner 大小写不敏感匹配 |
 | `tag` | — | tag 大小写不敏感匹配 |
 | `min_score` | 0–100 | 包含等于阈值的已评分插件；未评分不匹配 |
