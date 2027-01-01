@@ -22,6 +22,7 @@ import { breadcrumbJsonLd, faqPageJsonLd } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/site";
 import Breadcrumb from "~/components/Breadcrumb.astro";
 import FaqSection from "~/components/FaqSection.astro";
+import MarketInstallCard from "~/components/MarketInstallCard.astro";
 import PluginCardList from "~/components/PluginCardList.astro";
 import PluginDiscussion, { type DiscussionLabels } from "~/components/PluginDiscussion";
 import ScoreBadge from "~/components/ScoreBadge.astro";
@@ -426,6 +427,9 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
         }
       </div>
     </div>
+
+    <!-- 本站市场插件入口；有风险标记的页面不放，避免冲淡警告 -->
+    {!plugin.isRisky && <MarketInstallCard locale={locale} />}
 
     {
       intro && (

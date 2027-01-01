@@ -139,6 +139,11 @@
     "allOfCategory": "Todos ({n})"
   },
   "MarketPromo": {
+    "detail": {
+      "title": "Explora plugins dentro de DSH",
+      "body": "Este comando instala el mercado de dshfind, no el plugin de esta página. Te permite buscar e instalar plugins en DSH y revisarlos antes de actualizar.",
+      "more": "Más información"
+    },
     "pill": "Nuevo: el mercado de plugins de dshfind, dentro de DSH",
     "badge": "Nuevo · Gratis y de código abierto",
     "title": "Lleva dshfind dentro de DSH",

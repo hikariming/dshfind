@@ -139,6 +139,11 @@
     "allOfCategory": "Alle {n}"
   },
   "MarketPromo": {
+    "detail": {
+      "title": "Plugins direkt in DSH entdecken",
+      "body": "Dieser Befehl installiert den dshfind-Markt, nicht das Plugin auf dieser Seite. Damit kannst du in DSH Plugins suchen, installieren und vor einem Upgrade prüfen.",
+      "more": "Mehr erfahren"
+    },
     "pill": "Neu: der dshfind-Plugin-Markt direkt in DSH",
     "badge": "Neu · Kostenlos und Open Source",
     "title": "Hol dir dshfind direkt in DSH",

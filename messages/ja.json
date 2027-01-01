@@ -135,6 +135,11 @@
     "allOfCategory": "全 {n} 件"
   },
   "MarketPromo": {
+    "detail": {
+      "title": "DSH の中でプラグインを探す",
+      "body": "このコマンドでインストールされるのは dshfind マーケットで、このページのプラグインではありません。DSH 内でプラグインの検索とインストール、アップグレード前のチェックができます。",
+      "more": "詳しく見る"
+    },
     "pill": "新登場：dshfind プラグインマーケットを DSH の中に",
     "badge": "新登場 · 無料・オープンソース",
     "title": "dshfind を DSH の中へ",

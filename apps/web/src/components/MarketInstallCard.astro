@@ -1,0 +1,35 @@
+---
+/**
+ * 插件详情页的「dshfind 市场」安装入口（npm 包 dshfind-market）。
+ * 紧跟当前插件的安装卡片，文案必须说清这条命令装的是市场而不是当前插件。
+ * 复制按钮由详情页的 [data-copy] 脚本接管。
+ */
+import { translator, type Locale } from "~/i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = translator(locale);
+const COMMAND = "dsh plugin --profile web add dshfind-market";
+---
+
+<aside id="dshfind-market" aria-labelledby="dshfind-market-title" class="mt-4 mb-4 rounded-xl border border-brand-500/30 bg-brand-500/8 p-4">
+  <h2 id="dshfind-market-title" class="text-sm font-semibold">{t("MarketPromo.detail.title")}</h2>
+  <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+    {t("MarketPromo.detail.body")}
+    <a href={`/${locale}#dshfind-market`} class="whitespace-nowrap text-brand-600 underline underline-offset-2 hover:no-underline dark:text-brand-300">{t("MarketPromo.detail.more")}</a>
+  </p>
+  <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+    <code class="min-w-0 flex-1 rounded-lg bg-background px-3 py-2 font-mono text-xs break-words select-all">{COMMAND}</code>
+    <button
+      type="button"
+      data-copy={COMMAND}
+      data-copied-label={t("Plugins.installCopied")}
+      class="min-h-8 shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/80"
+    >
+      <span data-copy-label>{t("MarketPromo.copy")}</span>
+    </button>
+  </div>
+  <p class="mt-2 text-xs leading-relaxed text-muted-foreground">{t("MarketPromo.hint")}</p>
+</aside>

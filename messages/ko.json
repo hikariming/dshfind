@@ -135,6 +135,11 @@
     "allOfCategory": "전체 {n}개"
   },
   "MarketPromo": {
+    "detail": {
+      "title": "DSH 안에서 바로 플러그인 찾기",
+      "body": "이 명령은 현재 페이지의 플러그인이 아니라 dshfind 마켓을 설치합니다. DSH 안에서 플러그인을 검색하고 설치하며, 업그레이드 전에 점검할 수 있습니다.",
+      "more": "자세히 보기"
+    },
     "pill": "새 소식: DSH 안에서 쓰는 dshfind 플러그인 마켓",
     "badge": "신규 출시 · 무료 오픈소스",
     "title": "dshfind를 DSH 안으로",

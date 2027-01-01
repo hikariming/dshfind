@@ -135,6 +135,11 @@
     "allOfCategory": "全部 {n} 个"
   },
   "MarketPromo": {
+    "detail": {
+      "title": "在 DSH 里直接逛插件",
+      "body": "下面的命令安装的是 dshfind 市场，不是当前插件。装好后可以在 DSH 里搜索、安装插件，并在升级前做体检。",
+      "more": "了解更多"
+    },
     "pill": "全新上线：dshfind 插件市场，装进你的 DSH",
     "badge": "全新上线 · 免费开源",
     "title": "把 dshfind 装进 DSH",
