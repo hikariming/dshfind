@@ -12,6 +12,8 @@ export default defineConfig([
     "workers/api-edge/.wrangler/**",
     "**/.cloudflare/**",
     "apps/**",
+    // 插件包的构建产物
+    "packages/*/lib/**",
     // gen:data 的生成物（插件快照已是 .json 数据文件，不在 lint 范围内）
     "src/lib/docs-manifest.ts",
     "src/lib/lessons-manifest.ts",

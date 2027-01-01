@@ -1,0 +1,49 @@
+{
+  "name": "dshfind-market",
+  "version": "0.1.0",
+  "description": "dshfind plugin market inside DeepSeek Harness: browse and install community plugins, check which installed plugins survive a DSH upgrade, and find replacements. · dshfind 插件市场：逛插件、装插件、升级体检、找替代品。",
+  "type": "module",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "homepage": "https://dshfind.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hikariming/dshfind.git",
+    "directory": "packages/dshfind-market"
+  },
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "plugin-market", "marketplace", "dshfind"],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": ["lib", "locale", "icon.svg", "cordis.patch.yml", "README.md"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "engines": { "dsh": ">=0.3.0-rc.5 <0.5.0-0" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/semver": "^7.8.0",
+    "esbuild": "^0.25.0",
+    "semver": "^7.8.5",
+    "typescript": "^5.0.0"
+  }
+}
