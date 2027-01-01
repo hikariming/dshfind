@@ -138,6 +138,50 @@
     "navSubtitle": "Todos os plugins públicos do DSH, agrupados por categoria e ordenados por Stars — sincronizados diariamente a partir do GitHub.",
     "allOfCategory": "Todos ({n})"
   },
+  "MarketPromo": {
+    "pill": "Novo: o mercado de plugins dshfind dentro do DSH",
+    "badge": "Novo · Gratuito e de código aberto",
+    "title": "Leve o dshfind para dentro do DSH",
+    "subtitle": "Explore, pesquise e instale mais de 13.000 plugins sem sair do DSH. Antes de atualizar, veja quais plugins vão parar de funcionar e o que pode substituí-los.",
+    "copy": "Copiar comando",
+    "hint": "Requer DSH 0.3.0-rc.5 ou posterior, abaixo de 0.5. Depois, abra a aba dshfind Market na página de plugins.",
+    "features": [
+      {
+        "title": "Explore plugins",
+        "body": "Pesquise, filtre e ordene. Cada cartão mostra se é compatível com o seu DSH."
+      },
+      {
+        "title": "A versão certa",
+        "body": "Se a mais recente não for compatível, escolhe uma anterior que seja."
+      },
+      {
+        "title": "Verifique antes de atualizar",
+        "body": "Veja quais plugins vão falhar e encontre semelhantes."
+      }
+    ],
+    "demo": {
+      "title": "Verificação de atualização",
+      "summary": "Destino: DSH 0.4",
+      "rows": [
+        {
+          "name": "Plugin de memória",
+          "status": "Vai parar de funcionar",
+          "note": "3 plugins semelhantes"
+        },
+        {
+          "name": "Plugin de barra lateral",
+          "status": "Precisa atualizar",
+          "note": "Há uma versão compatível"
+        },
+        {
+          "name": "Plugin de tema",
+          "status": "Funciona",
+          "note": "Compatibilidade declarada"
+        }
+      ],
+      "caption": "Ilustração. Os resultados usam os intervalos de versão declarados pelos autores."
+    }
+  },
   "SourceGuide": {
     "badge": "Novo no DSH v0.2.1-alpha.4",
     "title": "Adicione o dshfind como fonte de índice de plugins do DSH",

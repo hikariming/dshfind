@@ -138,6 +138,50 @@
     "navSubtitle": "Jedes öffentliche DSH-Plugin, nach Kategorie gruppiert und nach Stars sortiert – täglich mit GitHub synchronisiert.",
     "allOfCategory": "Alle {n}"
   },
+  "MarketPromo": {
+    "pill": "Neu: der dshfind-Plugin-Markt direkt in DSH",
+    "badge": "Neu · Kostenlos und Open Source",
+    "title": "Hol dir dshfind direkt in DSH",
+    "subtitle": "Über 13.000 Plugins durchsuchen und installieren, ohne DSH zu verlassen. Prüfe vor dem Upgrade, welche Plugins nicht mehr funktionieren und was sie ersetzen könnte.",
+    "copy": "Befehl kopieren",
+    "hint": "Benötigt DSH 0.3.0-rc.5 oder neuer, unter 0.5. Öffne danach den Tab dshfind Market auf der Plugin-Seite.",
+    "features": [
+      {
+        "title": "Plugins entdecken",
+        "body": "Suchen, filtern, sortieren. Jede Karte zeigt, ob das Plugin zu deinem DSH passt."
+      },
+      {
+        "title": "Die passende Version",
+        "body": "Neueste Version nicht kompatibel? Dann wird eine ältere kompatible gewählt."
+      },
+      {
+        "title": "Vor dem Upgrade prüfen",
+        "body": "Sieh, welche Plugins ausfallen, und finde ähnliche."
+      }
+    ],
+    "demo": {
+      "title": "Upgrade-Prüfung",
+      "summary": "Ziel: DSH 0.4",
+      "rows": [
+        {
+          "name": "Speicher-Plugin",
+          "status": "Funktioniert nicht mehr",
+          "note": "3 ähnliche Plugins gefunden"
+        },
+        {
+          "name": "Seitenleisten-Plugin",
+          "status": "Update nötig",
+          "note": "Kompatible Version verfügbar"
+        },
+        {
+          "name": "Theme-Plugin",
+          "status": "Funktioniert",
+          "note": "Als kompatibel angegeben"
+        }
+      ],
+      "caption": "Illustration. Grundlage sind die von den Autoren angegebenen Versionsbereiche."
+    }
+  },
   "SourceGuide": {
     "badge": "Neu in DSH v0.2.1-alpha.4",
     "title": "dshfind als Plugin-Indexquelle in DSH hinzufügen",

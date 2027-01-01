@@ -134,6 +134,50 @@
     "navSubtitle": "按分类浏览全部公开 DSH 插件，按 star 排序，每日自动从 GitHub 同步。",
     "allOfCategory": "全部 {n} 个"
   },
+  "MarketPromo": {
+    "pill": "全新上线：dshfind 插件市场，装进你的 DSH",
+    "badge": "全新上线 · 免费开源",
+    "title": "把 dshfind 装进 DSH",
+    "subtitle": "13,000+ 插件，不用离开 DSH 就能逛、能搜、能装。升级 DSH 之前先体检一次，看看哪些插件会坏、可以换成什么。",
+    "copy": "复制安装命令",
+    "hint": "需要 DSH 0.3.0-rc.5 或更高版本（低于 0.5）。装好后打开「插件」页的「dshfind 市场」。",
+    "features": [
+      {
+        "title": "逛插件",
+        "body": "搜索、分类、排序，卡片直接标出是否兼容你的 DSH。"
+      },
+      {
+        "title": "选对版本",
+        "body": "最新版不支持你的 DSH？自动改选声明兼容的旧版本。"
+      },
+      {
+        "title": "升级体检",
+        "body": "升级前看清哪些插件会坏，并找到功能相近的插件。"
+      }
+    ],
+    "demo": {
+      "title": "升级体检",
+      "summary": "目标版本：DSH 0.4",
+      "rows": [
+        {
+          "name": "记忆插件",
+          "status": "升级后会坏",
+          "note": "找到 3 个功能相近的插件"
+        },
+        {
+          "name": "侧边栏插件",
+          "status": "需要更新",
+          "note": "有兼容的新版本"
+        },
+        {
+          "name": "主题插件",
+          "status": "可以用",
+          "note": "已声明兼容"
+        }
+      ],
+      "caption": "示意图。结论来自插件作者声明的版本范围。"
+    }
+  },
   "SourceGuide": {
     "badge": "DSH v0.2.1-alpha.4 新功能",
     "title": "把 dshfind 加为 DSH 插件索引源",

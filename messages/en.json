@@ -135,6 +135,50 @@
     "navSubtitle": "Every public DSH plugin, grouped by category and ranked by stars — synced daily from GitHub.",
     "allOfCategory": "All {n}"
   },
+  "MarketPromo": {
+    "pill": "New: the dshfind plugin market, inside your DSH",
+    "badge": "New · Free and open source",
+    "title": "Put dshfind inside DSH",
+    "subtitle": "Browse, search, and install 13,000+ plugins without leaving DSH. Before you upgrade, run a check to see which plugins will break and what could replace them.",
+    "copy": "Copy install command",
+    "hint": "Requires DSH 0.3.0-rc.5 or later, below 0.5. After installing, open the dshfind Market tab on the Plugins page.",
+    "features": [
+      {
+        "title": "Browse plugins",
+        "body": "Search, filter, and sort. Every card shows whether it supports your DSH."
+      },
+      {
+        "title": "Get the right version",
+        "body": "Latest version doesn't support your DSH? It picks an older one that does."
+      },
+      {
+        "title": "Check before upgrading",
+        "body": "See which plugins will break and find similar ones."
+      }
+    ],
+    "demo": {
+      "title": "Upgrade check",
+      "summary": "Target: DSH 0.4",
+      "rows": [
+        {
+          "name": "Memory plugin",
+          "status": "Will break",
+          "note": "3 similar plugins found"
+        },
+        {
+          "name": "Sidebar plugin",
+          "status": "Needs update",
+          "note": "A compatible version is available"
+        },
+        {
+          "name": "Theme plugin",
+          "status": "Works",
+          "note": "Declared compatible"
+        }
+      ],
+      "caption": "Illustration. Results use the version ranges plugin authors declare."
+    }
+  },
   "SourceGuide": {
     "badge": "New in DSH v0.2.1-alpha.4",
     "title": "Add dshfind as a DSH plugin index source",

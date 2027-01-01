@@ -18,6 +18,7 @@ import { localeUrl, SITE_URL } from "@/lib/site";
 import type { HomePick } from "@/lib/types";
 import openmodel from "~/assets/openmodel.png";
 import SearchBox from "~/components/header/SearchBox";
+import MarketPromo from "~/components/home/MarketPromo.astro";
 import PickCard from "~/components/home/PickCard.astro";
 import SectionHeading from "~/components/home/SectionHeading.astro";
 import SourceGuide from "~/components/home/SourceGuide.astro";
@@ -106,6 +107,10 @@ const searchLabels = {
     <div class="mx-auto w-full max-w-6xl px-4 pt-14 pb-10 sm:px-6 sm:pt-20 sm:pb-12">
       <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
         <div class="max-w-3xl">
+          <a href="#dshfind-market" class="mb-6 inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition-colors hover:bg-brand-700">
+            {t("MarketPromo.pill")}
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
+          </a>
           <h1 class="text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl lg:text-6xl">
             <span id="typewriter" class="inline-block align-bottom" data-phrases={JSON.stringify(phrases)}>
               <span data-tw-text>
@@ -171,6 +176,9 @@ const searchLabels = {
       </div>
     </div>
   </section>
+
+  <!-- 自家插件宣传位 -->
+  <MarketPromo locale={locale} />
 
   <!-- DSH 插件索引源引导：alpha.4 新功能，放在 hero 之后、rail 之前 -->
   <SourceGuide locale={locale} />

@@ -138,6 +138,50 @@
     "navSubtitle": "Tous les plugins DSH publics, regroupés par catégorie et classés par Stars, synchronisés chaque jour depuis GitHub.",
     "allOfCategory": "Les {n}"
   },
+  "MarketPromo": {
+    "pill": "Nouveau : le marché de plugins dshfind, dans DSH",
+    "badge": "Nouveau · Gratuit et open source",
+    "title": "Installez dshfind dans DSH",
+    "subtitle": "Parcourez, recherchez et installez plus de 13 000 plugins sans quitter DSH. Avant une mise à niveau, voyez quels plugins ne fonctionneront plus et par quoi les remplacer.",
+    "copy": "Copier la commande",
+    "hint": "Nécessite DSH 0.3.0-rc.5 ou ultérieur, inférieur à 0.5. Ouvrez ensuite l’onglet dshfind Market de la page Plugins.",
+    "features": [
+      {
+        "title": "Parcourir les plugins",
+        "body": "Recherchez, filtrez, triez. Chaque carte indique la compatibilité avec votre DSH."
+      },
+      {
+        "title": "La bonne version",
+        "body": "Si la dernière n’est pas compatible, une version antérieure compatible est choisie."
+      },
+      {
+        "title": "Vérifier avant la mise à niveau",
+        "body": "Repérez les plugins qui ne marcheront plus et trouvez-en de similaires."
+      }
+    ],
+    "demo": {
+      "title": "Vérification avant mise à niveau",
+      "summary": "Cible : DSH 0.4",
+      "rows": [
+        {
+          "name": "Plugin de mémoire",
+          "status": "Ne fonctionnera plus",
+          "note": "3 plugins similaires"
+        },
+        {
+          "name": "Plugin de barre latérale",
+          "status": "Mise à jour requise",
+          "note": "Une version compatible existe"
+        },
+        {
+          "name": "Plugin de thème",
+          "status": "Fonctionne",
+          "note": "Compatibilité déclarée"
+        }
+      ],
+      "caption": "Illustration. Les résultats reposent sur les plages de versions déclarées par les auteurs."
+    }
+  },
   "SourceGuide": {
     "badge": "Nouveau dans DSH v0.2.1-alpha.4",
     "title": "Ajoutez dshfind comme source d'index de plugins DSH",
