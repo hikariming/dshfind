@@ -5,7 +5,7 @@ import { outcomeOf, type InstallAnswer, type Outcome } from "./install.ts";
 import { Market, type MarketProps } from "./Market.tsx";
 
 type Target = Parameters<MarketProps["install"]>[0];
-export interface PanelProps extends Pick<MarketProps, "language" | "bundles" | "bundlesFailed" | "openPackage"> {
+export interface PanelProps extends Pick<MarketProps, "language" | "bundles" | "bundlesFailed" | "manager" | "openPackage"> {
   run: (target: Target, approvedBuilds?: string[]) => Promise<InstallAnswer>;
 }
 type Job = { target: Target; phase: "confirm" | "running" } | { target: Target; phase: "done"; outcome: Outcome };

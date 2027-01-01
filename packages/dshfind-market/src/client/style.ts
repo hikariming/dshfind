@@ -22,6 +22,13 @@ export const css = `
 .dshf-page>div>.dshf-btn{height:32px;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:transparent;color:inherit;font-size:13px}
 .dshf-dialog:not([open]){display:none}.dshf-dialog{width:min(440px,calc(100vw - 32px));box-sizing:border-box;margin:auto;padding:22px;border:1px solid var(--dsw-alias-border-l3);border-radius:16px;background:var(--dsw-alias-bg-layer-1,Canvas);overflow-wrap:anywhere}
 .dshf-dialog::backdrop{background:rgb(0 0 0/.4)}.dshf-end{justify-content:flex-end}.dshf .dshf-reason{max-height:160px;overflow:auto;white-space:pre-wrap;font-size:12px}
+.dshf input:not([type=search]):not([type=checkbox]):not([type=file]){height:32px;box-sizing:border-box;padding:0 10px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;background:transparent;color:inherit;font:inherit}
+.dshf-star{width:32px;height:32px;flex:none;border:0;border-radius:8px;background:none;color:var(--dsw-alias-label-tertiary);font-size:18px;cursor:pointer}.dshf-star[aria-pressed=true]{color:#e5484d}
+.dshf-link{border:0;padding:0;background:none;color:#4d6bfe;font:inherit;cursor:pointer}.dshf-link:disabled{opacity:.5}
+.dshf-ai{padding:12px 14px;border:1px solid var(--dsw-alias-border-l3);border-radius:12px}.dshf-ai li:last-child{border-bottom:0}
+.dshf-switch{position:relative;width:36px;height:20px;flex:none;border:0;border-radius:10px;background:var(--dsw-alias-label-tertiary);cursor:pointer}.dshf-switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.dshf-switch[aria-checked=true]{background:#4d6bfe}.dshf-switch[aria-checked=true]::after{left:18px}.dshf-switch:disabled{opacity:.5;cursor:default}
+.dshf-file{display:inline-flex;align-items:center}.dshf-file input{position:absolute;width:1px;height:1px;opacity:0}.dshf-file:focus-within{outline:2px solid #4d6bfe}.dshf-edit{padding:10px 0 12px 52px}
 .dshf-alts{margin:4px 0 8px 52px}.dshf h3{font-size:18px;line-height:26px}.dshf h4{font-size:14px}
 .dshf-intro{white-space:pre-line;color:var(--dsw-alias-label-secondary)}.dshf a{color:#4d6bfe}
 `;

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { rangeOf, recommender, repoOf, search, starsOf, titleOf, type Index, type Plugin, type Query, type Sort } from "./catalog.ts";
 import { checkup, type Bundle, type Result, type Status } from "./checkup.ts";
 import { bestVersion, judge, judgeRange, type Manifest, type Verdict } from "./compat.ts";
+import type { Manager } from "./install.ts";
+import { api, type Op, type Pick as AiPick, type Saved } from "./library.ts";
+import { Mine } from "./Mine.tsx";
 import { translator, type Key, type T } from "./i18n.ts";
 import { loadDetail, loadDshVersions, loadIndex, readVersions, type Detail } from "./net.ts";
 
@@ -9,17 +12,22 @@ export interface MarketProps {
   language: string;
   bundles: Bundle[] | undefined;
   bundlesFailed: boolean;
+  manager: Manager;
   install: (target: { spec: string; title: string; version: string }) => void;
   openPackage: (name: string) => void;
   page: string | undefined;
   openPage: (page: string) => void;
 }
 type Recommend = ReturnType<typeof recommender>;
-interface Shared extends MarketProps { t: T; index: Index; host: string | undefined; recommend: Recommend }
+export interface Shared extends MarketProps { t: T; index: Index; host: string | undefined; recommend: Recommend; saved: Saved; change: (op: Op) => Promise<void> }
+type View = "browse" | "favorites" | "mine" | "checkup";
+interface Ai { request: string; picks: AiPick[] }
+/** 已经看过的聊天命令结果不再弹出来。 */
+let seenAt = 0;
 
 const PAGE = 30;
 /** 离开标签页再回来时保留搜索与体检结果。 */
-const memory: { view: "browse" | "checkup"; query: Query; shown: number; target?: string; results?: Result[]; checked?: string } = {
+const memory: { view: View; query: Query; shown: number; ai?: Ai; target?: string; results?: Result[]; checked?: string } = {
   view: "browse", query: { text: "", category: "", sort: "recommended", compatibleOnly: false }, shown: PAGE,
 };
 function useMemory<K extends keyof typeof memory>(key: K): [(typeof memory)[K], (value: (typeof memory)[K]) => void] {
@@ -43,6 +51,12 @@ export function Market(props: MarketProps): ReactNode {
     loadIndex().then((value) => { if (live) setIndex(value); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [attempt]);
+  const [saved, setSaved] = useState<Saved>({ favorites: [], notes: {}, groups: {} });
+  const [saveFailed, setSaveFailed] = useState(false);
+  useEffect(() => { api<Saved>("state").then(setSaved, () => setSaveFailed(true)); }, []);
+  const change = async (op: Op): Promise<void> => {
+    try { setSaved(await api<Saved>("state", op)); setSaveFailed(false); } catch (error) { setSaveFailed(true); throw error; }
+  };
   const recommend = useMemo<Recommend>(() => {
     let ready: Recommend | undefined;
     return (...args) => (ready ??= recommender(index?.plugins ?? []))(...args);
@@ -52,16 +66,17 @@ export function Market(props: MarketProps): ReactNode {
       ? <p role="alert">{t("failed")} <button type="button" className="dshf-btn" onClick={() => setAttempt(attempt + 1)}>{t("retry")}</button></p>
       : <p role="status">{t("loading")}</p>}</div>;
   }
-  const shared: Shared = { ...props, t, index, recommend, host: hostOf(props.bundles) };
+  const shared: Shared = { ...props, t, index, recommend, saved, change, host: hostOf(props.bundles) };
   const open = props.page === undefined ? undefined : index.plugins.find((p) => p.name === props.page);
   if (open) return <div className="dshf"><DetailPage key={open.name} {...shared} plugin={open} /></div>;
   return (
     <div className="dshf">
       <div className="dshf-row">
-        {(["browse", "checkup"] as const).map((id) =>
+        {(["browse", "favorites", "mine", "checkup"] as const).map((id) =>
           <button key={id} type="button" className="dshf-btn" aria-pressed={view === id} onClick={() => setView(id)}>{t(id)}</button>)}
       </div>
-      {view === "browse" ? <Browse {...shared} /> : <Checkup {...shared} />}
+      {saveFailed && <p className="dshf-note dshf-warn" role="alert">{t("saveFailed")}</p>}
+      {view === "browse" ? <Browse {...shared} /> : view === "favorites" ? <Favorites {...shared} /> : view === "mine" ? <Mine {...shared} /> : <Checkup {...shared} />}
     </div>
   );
 }
@@ -70,7 +85,23 @@ function CompatTag({ verdict, t }: { verdict: Verdict; t: T }): ReactNode {
   return <span className={`dshf-tag ${verdict === "ok" ? "dshf-ok" : verdict === "incompatible" ? "dshf-bad" : ""}`}>{t(verdict)}</span>;
 }
 
-function Card({ plugin, note, t, host, bundles, openPage, openPackage }: Shared & { plugin: Plugin; note?: string }): ReactNode {
+function Star({ name, saved, change, t }: Pick<Shared, "saved" | "change" | "t"> & { name: string }): ReactNode {
+  const on = saved.favorites.includes(name);
+  return <button type="button" className="dshf-star" aria-pressed={on} aria-label={`${t("favorite")} ${name}`} title={t("favorite")} onClick={() => void change({ kind: "favorite", name, on: !on }).catch(() => { /* 顶部已提示 */ })}>{on ? "♥" : "♡"}</button>;
+}
+
+function Favorites(shared: Shared): ReactNode {
+  const { t, index, saved } = shared;
+  const known = new Map(index.plugins.map((p) => [p.name, p]));
+  if (saved.favorites.length === 0) return <p>{t("noFavorites")}</p>;
+  return <ul>{saved.favorites.map((name) => {
+    const plugin = known.get(name);
+    return plugin ? <Card key={name} {...shared} plugin={plugin} />
+      : <li key={name} className="dshf-card"><div className="dshf-grow">{name}<p className="dshf-muted">{t("gone")}</p></div><Star {...shared} name={name} /></li>;
+  })}</ul>;
+}
+
+function Card({ plugin, note, t, host, bundles, openPage, openPackage, saved, change, why }: Shared & { plugin: Plugin; note?: string; why?: string }): ReactNode {
   const installed = bundles?.some((b) => b.name === plugin.name && b.installed);
   return (
     <li className="dshf-card">
@@ -80,9 +111,11 @@ function Card({ plugin, note, t, host, bundles, openPage, openPackage }: Shared 
           <button type="button" className="dshf-name" onClick={() => openPage(plugin.name)}>{titleOf(plugin)}</button>
           {host && <CompatTag verdict={judgeRange(rangeOf(plugin), host)} t={t} />}
         </div>
+        {why && <p>{why}</p>}
         <p className="dshf-desc">{plugin.description}</p>
         <p className="dshf-muted">{[plugin.author, `★ ${starsOf(plugin).toLocaleString()}`, plugin.versions[0].version, note].filter(Boolean).join(" · ")}</p>
       </div>
+      <Star name={plugin.name} saved={saved} change={change} t={t} />
       {installed
         ? <button type="button" className="dshf-btn" onClick={() => openPackage(plugin.name)}>{t("installed")}</button>
         : <button type="button" className="dshf-btn" aria-label={`${t("view")} ${titleOf(plugin)}`} onClick={() => openPage(plugin.name)}>{t("view")}</button>}
@@ -97,10 +130,33 @@ function Browse(shared: Shared): ReactNode {
   const change = (patch: Partial<Query>): void => { setQuery({ ...query, ...patch }); setShown(PAGE); };
   const hits = useMemo(() => search(index.plugins, query, host), [index, query, host]);
   const lang = language.toLowerCase().split("-")[0];
+  const [ai, setAi] = useMemory("ai");
+  const [asking, setAsking] = useState(false);
+  const [aiError, setAiError] = useState<Key>();
+  const mine = (shared.bundles ?? []).filter((b) => b.installed && !b.official).map((b) => b.name);
+  const ask = async (request: string): Promise<void> => {
+    setAsking(true); setAiError(undefined);
+    try {
+      // 搜索只排除已装的；推荐才把目录里公开的已装插件告诉模型
+      const listed = new Set(index.plugins.map((p) => p.name));
+      const { picks } = await api<{ picks: AiPick[] }>("find", { request, installed: mine.filter((n) => listed.has(n)), exclude: request ? [] : ai?.picks.map((p) => p.name) ?? [], zh: lang === "zh" });
+      setAi({ request, picks });
+    } catch (error) {
+      const code = (error as Error).message;
+      setAiError(code === "no-model" ? "aiNoModel" : code === "no-seeds" ? "aiNoSeeds" : "aiFailed");
+    } finally { setAsking(false); }
+  };
+  useEffect(() => {
+    void api<{ latest: (Ai & { at: number }) | null }>("find").then(({ latest }) => {
+      if (latest && latest.at > seenAt) { seenAt = latest.at; setAi(latest); }
+    }, () => { /* 只是补充显示 */ });
+  }, []);
+  const byName = ai && new Map(index.plugins.map((p) => [p.name, p]));
   return (
     <>
       <div className="dshf-row">
         <input type="search" value={query.text} placeholder={t("search")} aria-label={t("search")} onChange={(e) => change({ text: e.target.value })} />
+        <button type="button" className="dshf-btn" disabled={asking || !query.text.trim()} title={t("aiHint")} onClick={() => void ask(query.text.trim())}>✦ {t("aiFind")}</button>
         <select aria-label={t("category")} value={query.category} onChange={(e) => change({ category: e.target.value })}>
           <option value="">{t("all")}</option>
           {Object.entries(index.metadata.categories).map(([id, c]) => <option key={id} value={id}>{c.title[lang] ?? c.title.en}</option>)}
@@ -110,8 +166,15 @@ function Browse(shared: Shared): ReactNode {
         </select>
         <label className="dshf-row"><input type="checkbox" checked={query.compatibleOnly} disabled={!host} onChange={(e) => change({ compatibleOnly: e.target.checked })} />{t("compatibleOnly")}</label>
       </div>
+      <p className="dshf-muted">{t("aiHint")} {mine.length > 0 && <button type="button" className="dshf-link" disabled={asking} title={t("aiForYouHint")} onClick={() => void ask("")}>{t("aiForYou")}</button>}</p>
+      {(asking || aiError) && <p className="dshf-note" role="status">{t(asking ? "aiThinking" : aiError!)}</p>}
+      {ai && byName && !asking && <section className="dshf-ai" aria-label={t("aiFind")}>
+        <div className="dshf-row"><h4 className="dshf-grow">✦ {ai.request ? t("aiResult", { request: ai.request }) : t("aiForYou")}</h4><button type="button" className="dshf-btn" onClick={() => setAi(undefined)}>{t("close")}</button></div>
+        {ai.picks.length === 0 && <p>{t("aiNothing")}</p>}
+        <ul>{ai.picks.map((pick) => { const plugin = byName.get(pick.name); return plugin && <Card key={pick.name} {...shared} plugin={plugin} why={pick.why} />; })}</ul>
+      </section>}
       <p className="dshf-muted" role="status">{t("count", { n: hits.length.toLocaleString() })}</p>
-      {hits.length === 0 && <p>{t("empty")}</p>}
+      {hits.length === 0 && !ai?.picks.length && <p>{t("empty")}</p>}
       <ul>{hits.slice(0, shown).map((p) => <Card key={p.name} {...shared} plugin={p} />)}</ul>
       {hits.length > shown && <button type="button" className="dshf-btn" onClick={() => setShown(shown + PAGE)}>{t("more")}</button>}
     </>

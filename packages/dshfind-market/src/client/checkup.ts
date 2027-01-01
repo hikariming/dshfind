@@ -2,7 +2,7 @@
 import { bestVersion, isNewer, judge, type Manifest } from "./compat.ts";
 import type { Plugin } from "./catalog.ts";
 
-export interface Bundle { name: string; version?: string; official: boolean; installed: boolean; source?: string }
+export interface Bundle { name: string; version?: string; official: boolean; installed: boolean; source?: string; enabled?: boolean; removable?: boolean; description?: string; update?: "registry" | "git"; readOnlyReason?: string }
 export type Status = "ok" | "update" | "breaks" | "unknown";
 export type Reason = "unlisted" | "local" | "undeclared" | "unreadable";
 export interface Result { name: string; version?: string; status: Status; to?: string; reason?: Reason; plugin?: Plugin }

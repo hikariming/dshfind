@@ -1,4 +1,12 @@
 const zh = {
+  favorites: "收藏", mine: "我的插件", favorite: "收藏", noFavorites: "还没有收藏。点插件右边的 ♡ 就能收藏。", gone: "已从 dshfind 目录下架。", saveFailed: "读写收藏和备注失败，请重启 DSH 后再试。",
+  loadingMine: "正在读取已装插件…", filterMine: "筛选已装插件、备注或分组", checkUpdates: "检查更新", checkingUpdates: "正在检查更新…", updateAll: "全部更新（{n}）", updateOne: "更新", updating: "正在更新…", updateDone: "更新完成。",
+  updatesFound: "{n} 个插件有新版。", allCurrent: "已经是最新的了。", updatesUnread: "{n} 个没查到。", changes: "更新内容", export: "导出备份", import: "导入备份", restore: "恢复", restoring: "正在恢复…", restored: "恢复完成。",
+  restorePlan: "将安装缺少的 {n} 个插件，并合并收藏、备注和分组，不会删除现有插件。", restoreManual: "这些是从本地或 Git 装的，需要自己重装：{names}", badBackup: "这不是 dshfind 市场的备份文件。",
+  ungrouped: "未分组", allOn: "全部启用", allOff: "全部停用", enabled: "启用", edit: "编辑", note: "备注：为什么装它", group: "分组", save: "保存", remove: "卸载", removeSure: "确认卸载", removed: "已卸载 {name}。",
+  working: "正在处理…", needsRestart: "{name}：重启 DSH 后生效。", needsApproval: "{name}：需要批准安装脚本，请到官方插件页操作。", actionFailed: "{name} 没有成功。{why}", actionUnknown: "和 DSH 的连接断了，不确定结果，请到插件页查看。",
+  aiFind: "AI 找", aiHint: "说出想要的功能，点「AI 找」，由你在 DSH 里配置的模型来挑，会消耗少量 token。", aiForYou: "AI 猜你喜欢", aiForYouHint: "会把已装的公开插件名称和简介发给你配置的模型", aiThinking: "模型正在挑选…", aiResult: "为「{request}」找到", aiNothing: "没有合适的，换个说法试试。",
+  aiNoModel: "还没有可用的模型，请先在「设置 → 模型」里配置。", aiNoSeeds: "先装几个 dshfind 目录里的插件，AI 才知道你喜欢什么。", aiFailed: "模型这次没有给出结果，请重试或换一个模型。",
   nav: "插件市场", title: "dshfind 插件市场", back: "返回列表", cancel: "取消", close: "关闭", confirmTitle: "安装 {name}", installing: "正在安装，可以先去做别的…",
   applied: "已安装并启用。", restart: "已安装，重启 DSH 后生效。", inactive: "已安装，但被你的配置停用了，可以去插件页查看。", notInstalled: "没有装上。",
   unconfirmed: "和 DSH 的连接断了，不确定有没有装上，请到插件页查看。", builds: "这个插件需要运行下面这些包的安装脚本。脚本会在你的电脑上执行，信任它们再继续。", allowBuilds: "允许并安装",
@@ -22,6 +30,14 @@ const zh = {
 };
 export type Key = keyof typeof zh;
 const en: Record<Key, string> = {
+  favorites: "Favorites", mine: "My plugins", favorite: "Favorite", noFavorites: "No favorites yet. Select ♡ next to a plugin to add it.", gone: "No longer in the dshfind directory.", saveFailed: "Could not read or save favorites and notes. Restart DSH and try again.",
+  loadingMine: "Loading installed plugins…", filterMine: "Filter by plugin, note, or group", checkUpdates: "Check for updates", checkingUpdates: "Checking for updates…", updateAll: "Update all ({n})", updateOne: "Update", updating: "Updating…", updateDone: "Updates finished.",
+  updatesFound: "{n} plugins have a newer version.", allCurrent: "Everything is up to date.", updatesUnread: "{n} could not be checked.", changes: "What changed", export: "Export backup", import: "Import backup", restore: "Restore", restoring: "Restoring…", restored: "Restore finished.",
+  restorePlan: "This installs the {n} missing plugins and merges favorites, notes, and groups. Nothing is removed.", restoreManual: "Installed from a local path or Git, so reinstall these yourself: {names}", badBackup: "This is not a dshfind Market backup file.",
+  ungrouped: "Ungrouped", allOn: "Turn all on", allOff: "Turn all off", enabled: "Enabled", edit: "Edit", note: "Note: why you installed it", group: "Group", save: "Save", remove: "Uninstall", removeSure: "Confirm uninstall", removed: "Uninstalled {name}.",
+  working: "Working…", needsRestart: "{name}: restart DSH to apply.", needsApproval: "{name}: install scripts need approval. Continue on the official Plugins page.", actionFailed: "{name} did not succeed. {why}", actionUnknown: "The connection to DSH dropped, so the result is unknown. Check the Plugins page.",
+  aiFind: "Ask AI", aiHint: "Describe what you need and select Ask AI. The model you configured in DSH picks, using a few tokens.", aiForYou: "AI picks for you", aiForYouHint: "Sends the names and descriptions of your installed public plugins to your configured model", aiThinking: "The model is choosing…", aiResult: "Found for “{request}”", aiNothing: "Nothing fits. Try describing it differently.",
+  aiNoModel: "No model is available. Set one up under Settings → Models first.", aiNoSeeds: "Install a few plugins from the dshfind directory first, so AI has something to go on.", aiFailed: "The model did not return a result. Try again or switch models.",
   nav: "Plugin Market", title: "dshfind Plugin Market", back: "Back to list", cancel: "Cancel", close: "Close", confirmTitle: "Install {name}", installing: "Installing. You can keep working…",
   applied: "Installed and enabled.", restart: "Installed. Restart DSH to start using it.", inactive: "Installed, but your configuration keeps it off. Check the Plugins page.", notInstalled: "It was not installed.",
   unconfirmed: "The connection to DSH dropped, so the result is unknown. Check the Plugins page.", builds: "This plugin needs to run install scripts from the packages below. They run on your computer, so continue only if you trust them.", allowBuilds: "Allow and install",

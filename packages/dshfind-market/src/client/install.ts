@@ -1,8 +1,19 @@
+import type { Version } from "./library.ts";
+
 /** 把宿主安装接口的返回值归成界面要展示的几种结果（纯函数）。 */
 export type InstallAnswer = { ok: false; error?: { message?: string } } | {
   ok: true;
   value: { application: "applied" | "restart-required" | "overridden" | "failed" | "cancelled"; error?: { code: string; diagnostic?: string }; pendingBuilds?: string[] };
 };
+/** 宿主插件管理器里用到的部分。 */
+export interface Manager {
+  installBundle(spec: string, options: { enabled: boolean; expected: { name: string; version: string }; approvedBuilds?: string[] }): Promise<InstallAnswer>;
+  setBundleEnabled(name: string, enabled: boolean): Promise<InstallAnswer>;
+  removeBundle(name: string): Promise<InstallAnswer>;
+  /** 宿主远程调用按参数个数校验，没有选项也要传 {}。 */
+  listVersions(name: string, options: object): Promise<{ ok: false } | { ok: true; value: { status: "listed"; installed: string; versions: Version[] } | { status: "refused" } }>;
+  updateBundle(name: string, version: string, options: object): Promise<{ ok: false } | { ok: true; value: { result: Extract<InstallAnswer, { ok: true }>["value"] } }>;
+}
 export type Outcome =
   | { kind: "applied" | "restart" | "inactive" | "unconfirmed" }
   | { kind: "builds"; names: string[] }

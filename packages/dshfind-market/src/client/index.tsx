@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import type { Bundle } from "./checkup.ts";
 import { translator } from "./i18n.ts";
-import type { InstallAnswer } from "./install.ts";
+import type { Manager } from "./install.ts";
 import { Market, type MarketProps } from "./Market.tsx";
 import { Panel, PanelIcon } from "./Panel.tsx";
 import { css } from "./style.ts";
@@ -12,9 +12,8 @@ interface HostContext {
   effect(run: () => () => void, label?: string): void;
   locale: { getSnapshot(): { active: string }; subscribe(listener: () => void): () => void };
   remote: {
-    pluginManager: { 
+    pluginManager: Manager & {
       listBundles(options: object): Promise<{ ok: true; value: Bundle[] } | { ok: false }>;
-      installBundle(spec: string, options: { enabled: boolean; expected: { name: string; version: string }; approvedBuilds?: string[] }): Promise<InstallAnswer>;
     };
     $on(event: string, listener: () => void): () => void;
   };
@@ -45,7 +44,7 @@ export function apply(ctx: HostContext): void {
   const language = (): string => ctx.locale.getSnapshot().active;
 
   /** 已装清单：宿主通知变化时重读。 */
-  function useBundles(): { language: string; bundles: Bundle[] | undefined; bundlesFailed: boolean } {
+  function useBundles(): Pick<MarketProps, "language" | "bundles" | "bundlesFailed" | "manager"> {
     const active = useSyncExternalStore(subscribe, language);
     const [bundles, setBundles] = useState<Bundle[]>();
     const [failed, setFailed] = useState(false);
@@ -61,7 +60,7 @@ export function apply(ctx: HostContext): void {
       const off = ctx.remote.$on("plugin-manager/changed", () => void read());
       return () => { live = false; off(); };
     }, []);
-    return { language: active, bundles, bundlesFailed: failed };
+    return { language: active, bundles, bundlesFailed: failed, manager: ctx.remote.pluginManager };
   }
 
   function Tab({ install, openPackage, page, openPage }: TabProps) {
