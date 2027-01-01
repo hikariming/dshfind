@@ -6,6 +6,8 @@
  * 翻页途中有行变动也不会错位漏行。SQL 里 ORDER BY 的展示序由调用方在内存里用
  * compareCatalogOrder 还原。
  */
+import { isHousePlugin } from "../../src/lib/house-plugin.ts";
+
 export const PAGE_SIZE = 8000;
 
 /** 游标直接拼进 SQL（--wrangler 只读通道不收参数），所以只放行合法的 owner/repo。 */
@@ -32,12 +34,15 @@ export async function readAllByFullName(db, buildSql, { key = "full_name", pageS
 /**
  * 目录展示序，等价于
  * ORDER BY is_risky ASC, is_featured * featured_boost DESC, stars DESC, full_name
+ * 唯一例外：自家插件在置顶组里排第一（见 src/lib/house-plugin.ts）。
  */
 export function compareCatalogOrder(a, b) {
   const pinned = (r) => Number(r.is_featured) * Number(r.featured_boost);
+  const house = (r) => pinned(r) * Number(isHousePlugin(String(r.full_name)));
   return (
     Number(a.is_risky) - Number(b.is_risky) ||
     pinned(b) - pinned(a) ||
+    house(b) - house(a) ||
     Number(b.stars) - Number(a.stars) ||
     Buffer.compare(Buffer.from(String(a.full_name)), Buffer.from(String(b.full_name)))
   );

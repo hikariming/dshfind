@@ -34,3 +34,11 @@ test("游标不合法时报错，不拼进 SQL", async () => {
   const db = { execute: async () => ({ rows: [{ full_name: "a/b' OR 1=1" }] }) };
   await assert.rejects(readAllByFullName(db, (c) => `SELECT 1 WHERE ${c}`, { pageSize: 1 }), /不是合法的 full_name/);
 });
+
+test("自家插件有推荐标记时排第一；没标记、被降权或有风险时不插队", () => {
+  const row = (full_name, stars, is_featured, featured_boost = 1, is_risky = 0) => ({ full_name, stars, is_featured, featured_boost, is_risky });
+  const order = (house) => [row("a/big", 9000, 1), row("b/plain", 5000, 0), house].sort(compareCatalogOrder).map((r) => r.full_name);
+  assert.deepEqual(order(row("hikariming/dshfind", 400, 1)), ["hikariming/dshfind", "a/big", "b/plain"]);
+  for (const house of [row("hikariming/dshfind", 400, 0), row("hikariming/dshfind", 400, 1, 0), row("hikariming/dshfind", 400, 1, 1, 1)])
+    assert.deepEqual(order(house), ["a/big", "b/plain", "hikariming/dshfind"]);
+});

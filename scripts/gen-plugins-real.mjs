@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { openDb } from "./lib/db.mjs";
 import { openWranglerDb } from "./lib/wrangler-db.mjs";
 import { isOffTopicForGuides } from "../src/lib/best-matchers.ts";
+import { isHousePlugin } from "../src/lib/house-plugin.ts";
 import { isPolicyExcluded } from "../src/lib/plugin-indexing.ts";
 import { PLUGIN_GROWTH_JOIN_SQL } from "./lib/plugin-queries.mjs";
 import { compareCatalogOrder, readAllByFullName } from "./lib/paged-read.mjs";
@@ -198,10 +199,11 @@ const EDITOR_EXCLUDE = new Set([
 ]);
 
 // 编辑推荐：只收有编辑短评的——「编辑推荐」四个字得对得上有人写过点评这件事。
-// 池内置顶推荐排前面，所以第 0 批（也是 Google 抓到的那批）永远是最硬的几个。
+// 池内置顶推荐排前面，所以第 0 批（也是 Google 抓到的那批）永远是最硬的几个；自家插件排第一。
+const housePinned = (p) => Number(p.pinned && isHousePlugin(p.fullName));
 const editorPool = railAll
   .filter((p) => editorial[p.fullName]?.intro && !EDITOR_EXCLUDE.has(p.fullName))
-  .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.stars - a.stars)
+  .sort((a, b) => Number(b.pinned) - Number(a.pinned) || housePinned(b) - housePinned(a) || b.stars - a.stars)
   .slice(0, EDITOR_POOL);
 
 // 越狱 / 破限类不上首页自动榜：与 /best 剔除、详情页 noindex 同一口径。

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { PLUGIN_CATEGORIES, type PluginCategory } from "@/lib/categories";
 import { downloadTier, flexTier } from "@/lib/downloads";
 import { gradeOf } from "@/lib/grade";
+import { isHousePlugin } from "@/lib/house-plugin";
 import type { PluginWithGrowth } from "@/lib/types";
 
 /**
@@ -99,6 +100,8 @@ const matchesGrade = (p: PluginWithGrowth, grade: string) =>
 
 /** 是否进列表置顶组：带推荐标记、且没被运营降权 */
 const pinned = (p: PluginWithGrowth) => p.isFeatured && p.featuredBoost !== false;
+/** 置顶组里自家插件排第一，与快照序（paged-read.mjs）一致 */
+const house = (p: PluginWithGrowth) => pinned(p) && isHousePlugin(p.fullName);
 
 const GRADE_STYLES: Record<string, string> = {
   S: "bg-gradient-brand text-white",
@@ -206,7 +209,7 @@ export default function PluginsBrowser({
     });
     // 优质项目在任何排序下都置顶，风险项目在任何排序下都沉底（组内再按所选键排）
     const pin = (a: PluginWithGrowth, b: PluginWithGrowth) =>
-      Number(a.isRisky) - Number(b.isRisky) || Number(pinned(b)) - Number(pinned(a));
+      Number(a.isRisky) - Number(b.isRisky) || Number(pinned(b)) - Number(pinned(a)) || Number(house(b)) - Number(house(a));
     if (sort === "name") return [...matched].sort((a, b) => pin(a, b) || a.name.localeCompare(b.name, "en"));
     if (sort === "updated") return [...matched].sort((a, b) => pin(a, b) || b.pushedAt.localeCompare(a.pushedAt));
     if (sort === "downloads") {
