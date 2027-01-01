@@ -1,6 +1,6 @@
 ---
 /**
- * 首页：hero（打字机标题 + 大搜索框 + 赞助商卡片）+ 三条 rail（编辑推荐 / 本周飙升 / 新面孔）+ 分类导航。
+ * 首页：hero（打字机标题 + 大搜索框 + 赞助商卡片）+ 接入 DSH + 编辑推荐 + 并排榜单（本周飙升 / 新面孔）+ 分类导航。
  * 全部构建期预渲染；数据来自与老站同一份快照（home-picks / plugins-real / plugin-i18n），
  * 每日数据同步后随新站重建而更新。交互（打字机、换一批、淡入）都是几行原生脚本。
  *
@@ -18,10 +18,10 @@ import { localeUrl, SITE_URL } from "@/lib/site";
 import type { HomePick } from "@/lib/types";
 import openmodel from "~/assets/openmodel.png";
 import SearchBox from "~/components/header/SearchBox";
-import MarketPromo from "~/components/home/MarketPromo.astro";
+import InstallGuide from "~/components/home/InstallGuide.astro";
 import PickCard from "~/components/home/PickCard.astro";
+import PickList from "~/components/home/PickList.astro";
 import SectionHeading from "~/components/home/SectionHeading.astro";
-import SourceGuide from "~/components/home/SourceGuide.astro";
 import ScoreBadge from "~/components/ScoreBadge.astro";
 import Base from "~/layouts/Base.astro";
 import { locales, translator, type Locale } from "~/i18n";
@@ -105,13 +105,13 @@ const searchLabels = {
       <div class="absolute -top-32 -left-24 h-[28rem] w-[38rem] rounded-full bg-brand-500/8 blur-[100px] dark:bg-brand-500/12"></div>
     </div>
     <div class="mx-auto w-full max-w-6xl px-4 pt-14 pb-10 sm:px-6 sm:pt-20 sm:pb-12">
-      <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
         <div class="max-w-3xl">
           <a href="#dshfind-market" class="mb-6 inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition-colors hover:bg-brand-700">
             {t("MarketPromo.pill")}
             <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
           </a>
-          <h1 class="text-4xl leading-[1.15] font-bold tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 class="text-[clamp(1.75rem,9vw,2.25rem)] leading-[1.15] hyphens-auto wrap-anywhere font-bold tracking-tight sm:text-5xl lg:text-6xl">
             <span id="typewriter" class="inline-block align-bottom" data-phrases={JSON.stringify(phrases)}>
               <span data-tw-text>
                 {first.text.slice(0, a0)}{a1 > a0 && <span class="text-brand-600 dark:text-brand-300">{first.text.slice(a0, a1)}</span>}{first.text.slice(a1)}
@@ -137,8 +137,8 @@ const searchLabels = {
           </div>
         </div>
 
-        <!-- 赞助商卡片：宽屏下整体再往右挪一点 -->
-        <div class="lg:translate-x-8">
+        <!-- 赞助商卡片：右边线与下方面板对齐 -->
+        <div>
           <aside class="rounded-2xl border border-border/60 bg-card/70 p-4 backdrop-blur-sm sm:p-5">
             <div class="flex items-baseline justify-between px-1">
               <h2 class="text-sm font-semibold">{t("Sponsors.title")}</h2>
@@ -177,31 +177,28 @@ const searchLabels = {
     </div>
   </section>
 
-  <!-- 自家插件宣传位 -->
-  <MarketPromo locale={locale} />
-
-  <!-- DSH 插件索引源引导：alpha.4 新功能，放在 hero 之后、rail 之前 -->
-  <SourceGuide locale={locale} />
+  <!-- 接入 DSH：装插件（推荐）或手动添加索引源，二选一 -->
+  <InstallGuide locale={locale} />
 
   <!-- 编辑推荐（带换一批）：整池随 HTML 下发，首批可见，其余按批隐藏；换一批纯客户端切换 -->
-  <section class="mx-auto w-full max-w-6xl px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
-    <SectionHeading title={t("Home.topPicksTitle")} accent="Hot" description={t("Home.topPicksSubtitle")} />
-    {
-      batches > 1 && (
-        <div class="mt-6 flex justify-end">
+  <section class="mx-auto w-full max-w-6xl px-4 pb-14 sm:px-6">
+    <SectionHeading title={t("Home.topPicksTitle")} description={t("Home.topPicksSubtitle")}>
+      {
+        batches > 1 && (
           <button
+            slot="action"
             id="shuffle-picks"
             type="button"
             data-batches={batches}
-            class="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[0.8rem] font-medium transition-all hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+            class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium transition-all hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
           >
             <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>
             {t("Home.shuffle")}
           </button>
-        </div>
-      )
-    }
-    <div id="editor-picks" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        )
+      }
+    </SectionHeading>
+    <div id="editor-picks" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {
         Array.from({ length: batches }, (_, b) =>
           Array.from({ length: Math.min(RAIL_SIZE, editorPool.length) }, (_, i) => {
@@ -214,27 +211,11 @@ const searchLabels = {
     </div>
   </section>
 
-  {
-    trendingPicks.length > 0 && (
-      <section class="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-        <SectionHeading title={t("Home.trendingTitle")} description={t("Home.trendingSubtitle")} />
-        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {trendingPicks.map((pick, i) => <PickCard pick={pick} blurb={blurbFor(pick)} locale={locale} delay={40 * i} />)}
-        </div>
-      </section>
-    )
-  }
-
-  {
-    newcomerPicks.length > 0 && (
-      <section class="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-        <SectionHeading title={t("Home.newcomersTitle")} description={t("Home.newcomersSubtitle")} />
-        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {newcomerPicks.map((pick, i) => <PickCard pick={pick} blurb={blurbFor(pick)} locale={locale} delay={40 * i} />)}
-        </div>
-      </section>
-    )
-  }
+  <!-- 两张榜单并排：窄屏上下排列 -->
+  <div class="mx-auto grid w-full max-w-6xl gap-x-8 gap-y-14 px-4 pb-16 sm:px-6 lg:grid-cols-2">
+    {trendingPicks.length > 0 && <PickList title={t("Home.trendingTitle")} description={t("Home.trendingSubtitle")} picks={trendingPicks} blurbFor={blurbFor} locale={locale} />}
+    {newcomerPicks.length > 0 && <PickList title={t("Home.newcomersTitle")} description={t("Home.newcomersSubtitle")} picks={newcomerPicks} blurbFor={blurbFor} locale={locale} />}
+  </div>
 
   <!-- 分类导航 -->
   <section class="border-t border-border/60 bg-muted/30">
@@ -272,11 +253,11 @@ const searchLabels = {
                   </div>
                 </div>
                 <div class="flex flex-col divide-y divide-border/60 px-4">
-                  {group.plugins.map((plugin) => (
+                  {group.plugins.map((plugin, pi) => (
                     <a
                       href={`/${locale}/plugins/${plugin.fullName}`}
                       title={localizePluginDescription(plugin.fullName, locale, plugin.description)}
-                      class="group flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                      class:list={["group items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0 max-sm:nth-3:border-b-0", pi < 3 ? "flex" : "hidden sm:flex"]}
                     >
                       <span class="truncate font-mono text-sm font-medium group-hover:text-brand-600 dark:group-hover:text-brand-300">{plugin.name}</span>
                       <span class="flex shrink-0 items-center gap-1.5">

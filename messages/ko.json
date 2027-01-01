@@ -135,6 +135,12 @@
     "allOfCategory": "전체 {n}개"
   },
   "MarketPromo": {
+    "ways": {
+      "label": "연결 방법 선택",
+      "plugin": "플러그인 설치",
+      "recommended": "추천",
+      "source": "소스 직접 추가"
+    },
     "detail": {
       "title": "DSH 안에서 바로 플러그인 찾기",
       "body": "이 명령은 현재 페이지의 플러그인이 아니라 dshfind 마켓을 설치합니다. DSH 안에서 플러그인을 검색하고 설치하며, 업그레이드 전에 점검할 수 있습니다.",

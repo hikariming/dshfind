@@ -1,0 +1,12 @@
+---
+/** 作者头像：GitHub 头像盖在首字母色块上，头像加载不出来时移除图片、露出首字母。 */
+interface Props {
+  owner: string;
+}
+const { owner } = Astro.props;
+---
+
+<span class="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-500/12 text-sm font-bold text-brand-700 uppercase dark:text-brand-300" aria-hidden="true">
+  {owner.slice(0, 1)}
+  <img src={`https://avatars.githubusercontent.com/${encodeURIComponent(owner)}?s=80`} alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" class="absolute inset-0 size-full bg-white object-cover" />
+</span>

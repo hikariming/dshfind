@@ -139,6 +139,12 @@
     "allOfCategory": "Todos ({n})"
   },
   "MarketPromo": {
+    "ways": {
+      "label": "Escolha como conectar",
+      "plugin": "Instalar o plugin",
+      "recommended": "Recomendado",
+      "source": "Adicionar a fonte manualmente"
+    },
     "detail": {
       "title": "Explore plugins dentro do DSH",
       "body": "Este comando instala o mercado do dshfind, não o plugin desta página. Com ele, você pesquisa e instala plugins no DSH e os verifica antes de atualizar.",

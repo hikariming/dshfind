@@ -1,6 +1,7 @@
 ---
-/** 首页三条 rail 共用的卡片（与老站 sections/pick-card.tsx 一致）。 */
+/** 首页编辑推荐卡片。 */
 import type { HomePick } from "@/lib/types";
+import OwnerAvatar from "~/components/home/OwnerAvatar.astro";
 import ScoreBadge from "~/components/ScoreBadge.astro";
 import { translator, type Locale } from "~/i18n";
 
@@ -24,22 +25,25 @@ const hasMarks = pick.isOfficial || pick.isFeatured || pick.isInsider || pick.st
 <div data-reveal="" data-batch={batch} hidden={batch != null && batch > 0} style={delay ? `transition-delay: ${delay}ms` : undefined} class="flex">
   <a
     href={`/${locale}/plugins/${pick.fullName}`}
-    class="group flex w-full flex-col rounded-xl border border-border/60 bg-card p-4 transition-colors hover:border-brand-500/50 hover:bg-muted/40"
+    class="group flex w-full flex-col rounded-2xl border border-border/60 bg-card p-5 transition-colors hover:border-brand-500/50 hover:bg-muted/40"
   >
-    <div class="flex items-start justify-between gap-2">
-      <span class="flex items-center gap-1.5 font-mono text-sm font-semibold break-all group-hover:text-brand-600 dark:group-hover:text-brand-300">
-        {pick.name}
-        <ScoreBadge score={pick.score} locale={locale} />
-      </span>
+    <div class="flex items-start gap-3">
+      <OwnerAvatar owner={pick.owner} />
+      <div class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-center gap-1.5 font-mono text-sm font-semibold break-all group-hover:text-brand-600 dark:group-hover:text-brand-300">
+          {pick.name}
+          <ScoreBadge score={pick.score} locale={locale} />
+        </span>
+        <span class="block truncate text-xs text-muted-foreground">@{pick.owner}</span>
+      </div>
       <span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums">
         <svg class="size-3 fill-amber-400 text-amber-400" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" /></svg>
         {pick.stars.toLocaleString("en-US")}
       </span>
     </div>
-    <span class="text-xs text-muted-foreground">@{pick.owner}</span>
     {
       hasMarks && (
-        <div class="mt-2 flex flex-wrap gap-1.5">
+        <div class="mt-3 flex flex-wrap gap-1.5">
           {pick.isOfficial && <span class:list={[BADGE, "bg-sky-600 text-white dark:bg-sky-500"]}>🏛 {t("Plugins.official")}</span>}
           {pick.isFeatured && <span class:list={[BADGE, "bg-gradient-brand text-white"]}>✨ {t("Plugins.featured")}</span>}
           {pick.isInsider && <span class:list={[BADGE, "bg-secondary text-secondary-foreground"]}>{t("Plugins.insider")}</span>}
@@ -57,6 +61,6 @@ const hasMarks = pick.isOfficial || pick.isFeatured || pick.isInsider || pick.st
         </div>
       )
     }
-    {blurb && <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{blurb}</p>}
+    {blurb && <p class="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{blurb}</p>}
   </a>
 </div>

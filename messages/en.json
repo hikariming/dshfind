@@ -136,6 +136,12 @@
     "allOfCategory": "All {n}"
   },
   "MarketPromo": {
+    "ways": {
+      "label": "Choose how to connect",
+      "plugin": "Install the plugin",
+      "recommended": "Recommended",
+      "source": "Add the source manually"
+    },
     "detail": {
       "title": "Browse plugins right inside DSH",
       "body": "This command installs the dshfind Market, not the plugin on this page. Use it to search for and install plugins in DSH, and to check them before you upgrade.",

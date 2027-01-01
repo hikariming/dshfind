@@ -139,6 +139,12 @@
     "allOfCategory": "Alle {n}"
   },
   "MarketPromo": {
+    "ways": {
+      "label": "Verbindungsart wählen",
+      "plugin": "Plugin installieren",
+      "recommended": "Empfohlen",
+      "source": "Quelle manuell hinzufügen"
+    },
     "detail": {
       "title": "Plugins direkt in DSH entdecken",
       "body": "Dieser Befehl installiert den dshfind-Markt, nicht das Plugin auf dieser Seite. Damit kannst du in DSH Plugins suchen, installieren und vor einem Upgrade prüfen.",

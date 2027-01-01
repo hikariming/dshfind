@@ -1,0 +1,207 @@
+---
+/**
+ * 首页「把 dshfind 装进 DSH」：一个面板，两种接入方式二选一。
+ *   方式一（默认、推荐）：装 dshfind-market 插件（packages/dshfind-market）；
+ *   方式二：手动把 dshfind 加为 DSH 自定义插件索引源（scripts/lib/dsh-index.mjs 生成，api-edge 提供）。
+ * 切换用原生单选框 + CSS，不依赖脚本；体检面板是示意图，用虚构插件名。
+ */
+import {
+  DSH_INDEX_URL,
+  PluginSourceDemo,
+  type PluginSourceDemoLabels,
+} from "@/components/sections/plugin-source-demo";
+import { translator, type Locale } from "~/i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = translator(locale);
+const COMMAND = "dsh plugin --profile web add dshfind-market";
+const features = t.raw<{ title: string; body: string }[]>("MarketPromo.features");
+const rows = t.raw<{ name: string; status: string; note: string }[]>("MarketPromo.demo.rows");
+const steps = t.raw<{ title: string; body: string }[]>("SourceGuide.steps");
+const perks = [t("SourceGuide.perkVerified"), t("SourceGuide.perkDaily"), t("SourceGuide.perkPicks")];
+const TONES = ["bg-red-400/20 text-red-100", "bg-amber-300/20 text-amber-100", "bg-emerald-300/20 text-emerald-100"];
+const COPY = "min-h-10 shrink-0 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const BOX = "mt-5 flex flex-col gap-3 rounded-xl bg-black/30 p-3 ring-1 ring-white/20 sm:flex-row sm:items-center sm:pl-4";
+---
+
+<section id="dshfind-market" class="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pt-2 pb-14 sm:px-6">
+  <div class="install relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-5 text-white shadow-xl sm:p-10">
+    <div class="bg-grid pointer-events-none absolute inset-0 opacity-10"></div>
+    <div class="relative">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p class="text-sm font-medium text-white/80">{t("MarketPromo.badge")}</p>
+          <h2 class="mt-2 text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{t("MarketPromo.title")}</h2>
+        </div>
+        <fieldset class="grid shrink-0 gap-1 rounded-2xl bg-black/25 p-1 ring-1 ring-white/15 sm:grid-cols-2">
+          <legend class="sr-only">{t("MarketPromo.ways.label")}</legend>
+          <label class="way">
+            <input type="radio" name="install-way" id="way-plugin" value="plugin" checked class="sr-only" />
+            {t("MarketPromo.ways.plugin")}
+            <span class="tag rounded-md px-1.5 py-0.5 text-xs">{t("MarketPromo.ways.recommended")}</span>
+          </label>
+          <label class="way">
+            <input type="radio" name="install-way" id="way-source" value="source" class="sr-only" />
+            {t("MarketPromo.ways.source")}
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="panels mt-8">
+        <div class="panel panel-plugin">
+          <div class="min-w-0">
+            <p class="max-w-[56ch] leading-relaxed text-white/90">{t("MarketPromo.subtitle")}</p>
+            <div class={BOX}>
+              <code class="min-w-0 flex-1 font-mono text-sm font-semibold break-words select-all">{COMMAND}</code>
+              <button type="button" class={COPY} data-source-copy={COMMAND} data-copied-label={t("SourceGuide.copied")}>
+                <span data-copy-label>{t("MarketPromo.copy")}</span>
+              </button>
+            </div>
+            <p class="mt-3 text-xs leading-relaxed text-white/75">{t("MarketPromo.hint")}</p>
+            <ul class="mt-7 grid gap-4 border-t border-white/15 pt-6 sm:grid-cols-3">
+              {
+                features.map((f) => (
+                  <li>
+                    <h3 class="text-sm font-semibold">{f.title}</h3>
+                    <p class="mt-1 text-xs leading-relaxed text-white/80">{f.body}</p>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <figure class="min-w-0">
+            <div class="rounded-2xl bg-brand-950/80 p-4 shadow-2xl ring-1 ring-white/15 sm:p-5">
+              <p class="text-sm font-semibold">{t("MarketPromo.demo.title")}</p>
+              <p class="mt-1 text-xs text-white/70">{t("MarketPromo.demo.summary")}</p>
+              <ul class="mt-4 space-y-2">
+                {
+                  rows.map((row, i) => (
+                    <li class="rounded-xl bg-white/7 p-3">
+                      <div class="flex items-center justify-between gap-3">
+                        <span class="min-w-0 text-sm font-medium">{row.name}</span>
+                        <span class:list={["shrink-0 rounded-md px-2 py-0.5 text-xs font-medium", TONES[i]]}>{row.status}</span>
+                      </div>
+                      <p class="mt-1 text-xs text-white/70">{row.note}</p>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+            <figcaption class="mt-2 text-center text-xs text-white/70">{t("MarketPromo.demo.caption")}</figcaption>
+          </figure>
+        </div>
+
+        <div class="panel panel-source">
+          <div class="min-w-0">
+            <p class="max-w-[56ch] leading-relaxed text-white/90">{t("SourceGuide.subtitle")}</p>
+            <div class={BOX}>
+              <code class="min-w-0 flex-1 font-mono text-sm font-semibold break-all select-all">{DSH_INDEX_URL}</code>
+              <button type="button" class={COPY} data-source-copy={DSH_INDEX_URL} data-copied-label={t("SourceGuide.copied")}>
+                <span data-copy-label>{t("SourceGuide.copy")}</span>
+              </button>
+            </div>
+            <ol class="mt-6 space-y-3">
+              {
+                steps.map((step, i) => (
+                  <li class="flex gap-3 text-sm leading-relaxed">
+                    <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold">{i + 1}</span>
+                    <p class="min-w-0">
+                      <span class="font-semibold">{step.title}</span>
+                      <span class="block text-white/80">{step.body}</span>
+                    </p>
+                  </li>
+                ))
+              }
+            </ol>
+            <p class="mt-5 text-xs leading-relaxed text-white/75">{perks.join(" · ")}</p>
+          </div>
+          <div class="min-w-0"><PluginSourceDemo labels={t.raw<PluginSourceDemoLabels>("SourceGuide.demo")} /></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .way {
+    display: flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0.5rem 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.85);
+    transition: background-color 0.15s;
+  }
+  .way:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .way:has(:checked) {
+    background: #fff;
+    color: var(--color-brand-700);
+  }
+  .way:has(:focus-visible) {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .tag {
+    background: rgb(255 255 255 / 0.15);
+  }
+  .way:has(:checked) .tag {
+    background: var(--color-brand-100);
+  }
+  .panels {
+    display: grid;
+  }
+  .panel {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+  }
+  .install:has(#way-plugin:checked) .panel-source,
+  .install:has(#way-source:checked) .panel-plugin {
+    display: none;
+  }
+  /* 宽屏两个面板叠在同一格，切换时下方内容不跳动 */
+  @media (min-width: 64rem) {
+    .panel {
+      grid-area: 1 / 1;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 3rem;
+    }
+    .install:has(#way-plugin:checked) .panel-source,
+    .install:has(#way-source:checked) .panel-plugin {
+      display: grid;
+      visibility: hidden;
+    }
+  }
+</style>
+
+<script>
+  // 复制命令 / 索引 URL：失败静默——文字本身可选中，用户手动复制即可
+  document.querySelectorAll<HTMLButtonElement>("[data-source-copy]").forEach((btn) => {
+    const label = btn.querySelector("[data-copy-label]");
+    const original = label?.textContent ?? "";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.sourceCopy ?? "");
+        if (label) label.textContent = btn.dataset.copiedLabel ?? "";
+        btn.toggleAttribute("data-copied", true);
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (label) label.textContent = original;
+          btn.toggleAttribute("data-copied", false);
+        }, 1800);
+      } catch {}
+    });
+  });
+</script>

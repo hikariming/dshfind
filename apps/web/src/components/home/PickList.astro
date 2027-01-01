@@ -1,0 +1,40 @@
+---
+/** 首页紧凑榜单（本周飙升 / 新面孔）：一行一个项目，右侧放该榜单的关键数字。 */
+import type { HomePick } from "@/lib/types";
+import OwnerAvatar from "~/components/home/OwnerAvatar.astro";
+import SectionHeading from "~/components/home/SectionHeading.astro";
+import type { Locale } from "~/i18n";
+
+interface Props {
+  title: string;
+  description: string;
+  picks: HomePick[];
+  blurbFor: (pick: HomePick) => string;
+  locale: Locale;
+}
+const { title, description, picks, blurbFor, locale } = Astro.props;
+---
+
+<section class="min-w-0">
+  <SectionHeading title={title} description={description} />
+  <ol class="mt-6 divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-card">
+    {
+      picks.map((pick) => (
+        <li>
+          <a href={`/${locale}/plugins/${pick.fullName}`} class="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50">
+            <OwnerAvatar owner={pick.owner} />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-mono text-sm font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-300">{pick.name}</span>
+              <span class="mt-0.5 block truncate text-xs text-muted-foreground">{blurbFor(pick) || `@${pick.owner}`}</span>
+            </span>
+            <span class="shrink-0 text-right tabular-nums">
+              {pick.starGrowth != null && <span class="block text-sm font-semibold text-emerald-700 dark:text-emerald-300">+{pick.starGrowth.toLocaleString("en-US")}</span>}
+              {pick.firstSeenAt != null && <span class="block text-sm font-medium">{pick.firstSeenAt.slice(5)}</span>}
+              <span class="block text-xs text-muted-foreground">★ {pick.stars.toLocaleString("en-US")}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>

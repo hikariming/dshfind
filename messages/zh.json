@@ -135,6 +135,12 @@
     "allOfCategory": "全部 {n} 个"
   },
   "MarketPromo": {
+    "ways": {
+      "label": "选择接入方式",
+      "plugin": "装插件",
+      "recommended": "推荐",
+      "source": "手动添加索引源"
+    },
     "detail": {
       "title": "在 DSH 里直接逛插件",
       "body": "下面的命令安装的是 dshfind 市场，不是当前插件。装好后可以在 DSH 里搜索、安装插件，并在升级前做体检。",
