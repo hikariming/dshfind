@@ -1,5 +1,6 @@
 {"railSize":6,
 "editorPool":[
+{"fullName":"hikariming/dshfind","name":"dshfind","owner":"hikariming","stars":434,"score":64,"isFeatured":true,"isOfficial":false,"isInsider":false},
 {"fullName":"deepseek-ai/deepseek-harness","name":"deepseek-harness","owner":"deepseek-ai","stars":303535,"score":100,"isFeatured":true,"isOfficial":true,"isInsider":true},
 {"fullName":"ccch1mneyyy/dsh-Go","name":"dsh-Go","owner":"ccch1mneyyy","stars":87960,"score":null,"isFeatured":true,"isOfficial":false,"isInsider":false},
 {"fullName":"anywhere-labs/dsh-desktop","name":"dsh-desktop","owner":"anywhere-labs","stars":38435,"score":76,"isFeatured":true,"isOfficial":false,"isInsider":false},
@@ -27,7 +28,6 @@
 {"fullName":"Nagi-ovo/dsh-ads","name":"dsh-ads","owner":"Nagi-ovo","stars":754,"score":61,"isFeatured":true,"isOfficial":false,"isInsider":true},
 {"fullName":"FSMargoo/dsh-at-file","name":"dsh-at-file","owner":"FSMargoo","stars":583,"score":69,"isFeatured":false,"isOfficial":false,"isInsider":true},
 {"fullName":"text2future/flowix","name":"flowix","owner":"text2future","stars":536,"score":62,"isFeatured":false,"isOfficial":false,"isInsider":false},
-{"fullName":"hikariming/dshfind","name":"dshfind","owner":"hikariming","stars":434,"score":64,"isFeatured":false,"isOfficial":false,"isInsider":false},
 {"fullName":"vlln/whale-girl","name":"whale-girl","owner":"vlln","stars":427,"score":64,"isFeatured":false,"isOfficial":false,"isInsider":false},
 {"fullName":"Nagi-ovo/dsh-visualize","name":"dsh-visualize","owner":"Nagi-ovo","stars":362,"score":58,"isFeatured":true,"isOfficial":false,"isInsider":true},
 {"fullName":"taxueseek/argo","name":"argo","owner":"taxueseek","stars":314,"score":61,"isFeatured":false,"isOfficial":false,"isInsider":false},
