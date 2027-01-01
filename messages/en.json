@@ -152,7 +152,7 @@
     "title": "Put dshfind inside DSH",
     "subtitle": "Browse, search, and install 13,000+ plugins without leaving DSH. Before you upgrade, run a check to see which plugins will break and what could replace them.",
     "copy": "Copy install command",
-    "hint": "Requires DSH 0.3.0-rc.5 or later, below 0.5. After installing, open the dshfind Market tab on the Plugins page.",
+    "hint": "On DSH Desktop, skip the command: open Plugins, click Add plugin, and enter dshfind-market. Then open Plugin Market in the sidebar. Requires DSH 0.3.0-rc.5 or later, below 0.5, so update older versions first.",
     "features": [
       {
         "title": "Browse plugins",

@@ -155,7 +155,7 @@
     "title": "Hol dir dshfind direkt in DSH",
     "subtitle": "Über 13.000 Plugins durchsuchen und installieren, ohne DSH zu verlassen. Prüfe vor dem Upgrade, welche Plugins nicht mehr funktionieren und was sie ersetzen könnte.",
     "copy": "Befehl kopieren",
-    "hint": "Benötigt DSH 0.3.0-rc.5 oder neuer, unter 0.5. Öffne danach den Tab dshfind Market auf der Plugin-Seite.",
+    "hint": "In DSH Desktop brauchst du den Befehl nicht: Öffne Plugins, klicke auf „Plugin hinzufügen“ und gib dshfind-market ein. Öffne danach Plugin Market in der Seitenleiste. Benötigt DSH 0.3.0-rc.5 oder neuer, unter 0.5.",
     "features": [
       {
         "title": "Plugins entdecken",

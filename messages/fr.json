@@ -155,7 +155,7 @@
     "title": "Installez dshfind dans DSH",
     "subtitle": "Parcourez, recherchez et installez plus de 13 000 plugins sans quitter DSH. Avant une mise à niveau, voyez quels plugins ne fonctionneront plus et par quoi les remplacer.",
     "copy": "Copier la commande",
-    "hint": "Nécessite DSH 0.3.0-rc.5 ou ultérieur, inférieur à 0.5. Ouvrez ensuite l’onglet dshfind Market de la page Plugins.",
+    "hint": "Sur DSH Desktop, pas besoin de commande : ouvrez Plugins, cliquez sur « Ajouter un plugin » et saisissez dshfind-market. Ouvrez ensuite Plugin Market dans la barre latérale. Nécessite DSH 0.3.0-rc.5 ou ultérieur, inférieur à 0.5.",
     "features": [
       {
         "title": "Parcourir les plugins",
