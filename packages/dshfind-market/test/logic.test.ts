@@ -1,3 +1,4 @@
+import { outcomeOf } from "../src/client/install.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { recommender, search, type Plugin } from "../src/client/catalog.ts";
@@ -57,4 +58,13 @@ test("体检：四种结论，且目录外与本地包不联网", async () => {
   const got = Object.fromEntries(results.map((r) => [r.name, r.to ?? r.reason ?? r.status]));
   assert.deepEqual(got, { dead: "breaks", stale: "1.1.0", "@company/secret": "unlisted", linked: "local", silent: "undeclared", fine: "ok" });
   assert.deepEqual(asked.sort(), ["dead", "fine", "silent", "stale"]);
+});
+
+test("安装结果：断线不算失败，待批准脚本要列出来", () => {
+  assert.deepEqual(outcomeOf({ ok: false }), { kind: "unconfirmed" });
+  assert.deepEqual(outcomeOf({ ok: true, value: { application: "applied" } }), { kind: "applied" });
+  assert.deepEqual(outcomeOf({ ok: true, value: { application: "restart-required" } }), { kind: "restart" });
+  assert.deepEqual(outcomeOf({ ok: true, value: { application: "overridden" } }), { kind: "inactive" });
+  assert.deepEqual(outcomeOf({ ok: true, value: { application: "failed", pendingBuilds: ["a@1"], error: { code: "operation-error" } } }), { kind: "builds", names: ["a@1"] });
+  assert.deepEqual(outcomeOf({ ok: true, value: { application: "failed", error: { code: "not-bundle" } } }), { kind: "failed", reason: "not-bundle" });
 });

@@ -206,7 +206,8 @@ function Checkup(shared: Shared): ReactNode {
     if (!bundles || !chosen) return;
     setRunning(true);
     try {
-      setResults(await checkup(bundles, index.plugins, chosen, readVersions));
+      // 市场自己不参与体检
+      setResults(await checkup(bundles.filter((b) => b.name !== "dshfind-market"), index.plugins, chosen, readVersions));
       setChecked(chosen);
     } finally { setRunning(false); }
   };

@@ -1,4 +1,7 @@
 const zh = {
+  nav: "插件市场", title: "dshfind 插件市场", back: "返回列表", cancel: "取消", close: "关闭", confirmTitle: "安装 {name}", installing: "正在安装，可以先去做别的…",
+  applied: "已安装并启用。", restart: "已安装，重启 DSH 后生效。", inactive: "已安装，但被你的配置停用了，可以去插件页查看。", notInstalled: "没有装上。",
+  unconfirmed: "和 DSH 的连接断了，不确定有没有装上，请到插件页查看。", builds: "这个插件需要运行下面这些包的安装脚本。脚本会在你的电脑上执行，信任它们再继续。", allowBuilds: "允许并安装",
   tab: "dshfind 市场", browse: "逛插件", checkup: "升级体检", search: "搜索插件、作者或功能", all: "全部",
   recommended: "推荐", stars: "Star 最多", updated: "最近更新", compatibleOnly: "隐藏不兼容", sort: "排序", category: "分类",
   loading: "正在读取 dshfind 目录…", failed: "目录读取失败，请检查网络。", retry: "重试", empty: "没有找到插件，换个词试试。",
@@ -19,6 +22,9 @@ const zh = {
 };
 export type Key = keyof typeof zh;
 const en: Record<Key, string> = {
+  nav: "Plugin Market", title: "dshfind Plugin Market", back: "Back to list", cancel: "Cancel", close: "Close", confirmTitle: "Install {name}", installing: "Installing. You can keep working…",
+  applied: "Installed and enabled.", restart: "Installed. Restart DSH to start using it.", inactive: "Installed, but your configuration keeps it off. Check the Plugins page.", notInstalled: "It was not installed.",
+  unconfirmed: "The connection to DSH dropped, so the result is unknown. Check the Plugins page.", builds: "This plugin needs to run install scripts from the packages below. They run on your computer, so continue only if you trust them.", allowBuilds: "Allow and install",
   tab: "dshfind Market", browse: "Browse", checkup: "Upgrade check", search: "Search plugins, authors, or features", all: "All",
   recommended: "Recommended", stars: "Most stars", updated: "Recently updated", compatibleOnly: "Hide incompatible", sort: "Sort", category: "Category",
   loading: "Loading the dshfind directory…", failed: "Could not load the directory. Check your network.", retry: "Retry", empty: "No plugins found. Try another word.",

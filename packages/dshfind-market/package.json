@@ -1,6 +1,6 @@
 {
   "name": "dshfind-market",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "dshfind plugin market inside DeepSeek Harness: browse and install community plugins, check which installed plugins survive a DSH upgrade, and find replacements. · dshfind 插件市场：逛插件、装插件、升级体检、找替代品。",
   "type": "module",
   "license": "MIT",
@@ -35,6 +35,8 @@
       "inject": [
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
