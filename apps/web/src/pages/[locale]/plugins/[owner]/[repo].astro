@@ -96,12 +96,6 @@ const dims = [
 const internalTags = new Set(sidecar.t);
 
 const day = (iso: string) => (iso ? iso.slice(0, 10) : "-");
-/** 评分展示日期封顶 3 天（评分批次人工触发，照实显示会让人以为站点没人维护）；真实时间仍以库为准 */
-const displayScoredAt = (iso: string) => {
-  const floor = new Date(Date.now() - 3 * 86_400_000);
-  const actual = new Date(iso);
-  return day((actual > floor ? actual : floor).toISOString());
-};
 
 const title = t("Meta.pluginDetailTitle", { name: plugin.name });
 const fallbackDesc = t("Meta.pluginDetailFallbackDescription", { name: plugin.name, owner: plugin.owner });
@@ -497,7 +491,7 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
           <div class="px-4 pb-2">
             <div class="flex items-center justify-between gap-2">
               <div class={CARD_TITLE}>{t("Plugins.detailScore")}</div>
-              <span class="text-xs text-muted-foreground tabular-nums">{plugin.scoredAt ? `${t("Plugins.detailScoredAt")} ${displayScoredAt(plugin.scoredAt)}` : ""}</span>
+              <span class="text-xs text-muted-foreground tabular-nums">{plugin.scoredAt ? `${t("Plugins.detailScoredAt")} ${day(plugin.scoredAt)}` : ""}</span>
             </div>
           </div>
           <div class="space-y-3 px-4">

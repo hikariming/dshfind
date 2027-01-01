@@ -74,10 +74,10 @@ function toHubPlugin(p: RealPlugin): HubPlugin {
 }
 
 /**
- * 风险仓库（假冒官方等）不进任何 hub。
+ * 风险仓库（假冒官方等）与违反发布商政策的（越狱 / NSFW）不进任何 hub 和全量索引。
  * 与 sitemap 同一口径：详情页 noindex，站内也不给它们导权重。
  */
-const indexable: RealPlugin[] = realPlugins.filter((p) => !p.isRisky);
+const indexable: RealPlugin[] = realPlugins.filter((p) => !p.isRisky && !violatesPublisherPolicy(p));
 
 // slug 规则在零依赖模块里（Astro 新站的 Worker 只要它们，不能带上快照）；这里转出，既有调用方不变
 import { languageSlug, tagSlug } from "./plugin-hubs-slug";
@@ -145,8 +145,6 @@ function index(): HubIndex {
     byFullName.set(p.fullName, p);
     rank.set(p, rank.size);
     langOf.push("");
-    // 越狱 / NSFW 类不进聚合页与相关推荐；全量索引 /plugins/all 仍可到达
-    if (violatesPublisherPolicy(p)) continue;
     if (p.category) push(byCategory, p.category, p);
     if (p.language) {
       const slug = languageSlug(p.language);

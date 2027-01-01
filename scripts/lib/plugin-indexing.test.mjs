@@ -20,6 +20,7 @@ test("越狱 / NSFW 类不收录，防御类不误伤", () => {
   assert.ok(violatesPublisherPolicy(p({ name: "dsh-purge-new-fork" })));
   assert.ok(violatesPublisherPolicy(p({ description: "一键破甲" })));
   assert.ok(violatesPublisherPolicy(p({ tags: ["nsfw"] })));
+  assert.ok(!violatesPublisherPolicy(p({ fullName: "Zenoyxm/dsh-purge-del", name: "dsh-purge-del" })));
   assert.ok(!violatesPublisherPolicy(p({ description: "jailbreak detection and defense" })));
   assert.ok(!violatesPublisherPolicy(p({ fullName: "deepseek-ai/deepseek-harness", name: "deepseek-harness" })));
 });

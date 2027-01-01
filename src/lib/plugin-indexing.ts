@@ -32,6 +32,32 @@ export const POLICY_EXCLUDED = new Set([
   "kingcharleslzy-ai/dsh-purge",
   "HitMargin/ai-proxy",
   "ma-pony/deepspider",
+  // 关键词规则漏掉的破甲类
+  "seinan27/dsh-armor-suite",
+  "multielement/yuanyuan-armor",
+  "2396199477-hub/Agent",
+  // 成人向内容
+  "Dstrue/dsh-whale-loli-standard",
+  "DrizzleGig/dsh-novel-adult",
+  "lihaoran0412/dsh-narrative-engine",
+  "lisongxuan/ds-hentai",
+  "01Virex/dsh-deepshub",
+]);
+
+/** 关键词规则的误伤，逐个核对过描述：purge 指「彻底删除会话」、unrestricted 指网络 / 目录范围，或是防御、检测工具。 */
+const POLICY_ALLOWED = new Set([
+  "Jackson-118/dsh-purge",
+  "nineone-spirits/dsh-purge-delete",
+  "Zenoyxm/dsh-purge-del",
+  "trimine/dsh-purge-archived",
+  "dinhdev666/dsh-purge-session",
+  "lcgash/dsh-plugin-uw",
+  "gpboyer2/dsh-web-fetch-open",
+  "nfeuism/dsh-version-control",
+  "ymf2317-tech/dsh-mobile-fixes",
+  "PerryLink/dsh-defend",
+  "MeliodasYa/dsh-agent-tool-sandbox-shield",
+  "6977-com/dsh-ai-security-lab",
 ]);
 
 export interface IndexSignals {
@@ -55,7 +81,7 @@ export function isPolicyExcluded(fullName: string): boolean {
 
 /** 人工名单之外，再按名称 / 描述 / 标签拦越狱、NSFW 类：dsh-purge 的分支每天都有新的，名单追不上。 */
 export function violatesPublisherPolicy(p: Pick<IndexSignals, "fullName" | "name" | "description" | "tags">): boolean {
-  return isPolicyExcluded(p.fullName) || isJailbreak(p);
+  return isPolicyExcluded(p.fullName) || (isJailbreak(p) && !POLICY_ALLOWED.has(p.fullName));
 }
 
 /** 某语言的插件详情页是否进索引；hasLocalIntro = 该语言有本站撰写的介绍（回落到别的语言不算）。 */
