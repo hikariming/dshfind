@@ -13,6 +13,7 @@ import { growthCopy } from "@/i18n/growth-copy";
 import { downloadTier, formatDownloads } from "@/lib/downloads";
 import { pluginOgImage } from "@/lib/og";
 import { assessPluginHealth, healthLabel, topPercent } from "@/lib/plugin-health";
+import { isHousePlugin } from "@/lib/house-plugin";
 import { isIndexablePluginPage } from "@/lib/plugin-indexing";
 import { renamedTo } from "@/lib/plugin-renames";
 import { getCuratedPluginSeo, hasCuratedIntro } from "@/lib/plugin-seo-curated";
@@ -428,8 +429,8 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
       </div>
     </div>
 
-    <!-- 本站市场插件入口；有风险标记的页面不放，避免冲淡警告 -->
-    {!plugin.isRisky && <MarketInstallCard locale={locale} />}
+    <!-- 本站市场插件入口；有风险标记的页面不放，避免冲淡警告；自家页面上方已是同一条命令 -->
+    {!plugin.isRisky && !isHousePlugin(plugin.fullName) && <MarketInstallCard locale={locale} />}
 
     {
       intro && (
