@@ -30,7 +30,7 @@ test("本机数据：并发修改都保留，坏文件不会被覆盖", async ()
   const file = join(await mkdtemp(join(tmpdir(), "dshf-")), "s", "state.json");
   const state = openState(file);
   await Promise.all([state.update({ kind: "favorite", name: "a", on: true }), state.update({ kind: "favorite", name: "b", on: true }), state.update({ kind: "note", name: "a", text: "为了通知" })]);
-  assert.deepEqual(await state.read(), { favorites: ["b", "a"], notes: { a: "为了通知" }, groups: {} });
+  assert.deepEqual(await state.read(), { favorites: ["b", "a"], notes: { a: "为了通知" }, groups: {}, remind: true });
   await state.update({ kind: "merge", state: { favorites: ["c", "../x"], notes: { a: "旧" } } });
   assert.deepEqual((await state.read()).favorites, ["b", "a", "c"]);
   assert.equal((await state.read()).notes.a, "为了通知");

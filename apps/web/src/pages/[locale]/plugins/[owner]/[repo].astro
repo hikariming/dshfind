@@ -553,7 +553,10 @@ const COPY_BTN = "group inline-flex shrink-0 items-center gap-1.5 rounded-md bor
       </div>
     </div>
 
-    <PluginDiscussion client:visible owner={owner} repo={repo} locale={locale} labels={discussionLabels} />
+    <!-- dshfind-market 插件的「写评论」链接到这个锚点 -->
+    <div id="discussion" class="scroll-mt-20">
+      <PluginDiscussion client:visible owner={owner} repo={repo} locale={locale} labels={discussionLabels} />
+    </div>
 
     <!-- 三角内链：插件 → 官方文档 -->
     {

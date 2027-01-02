@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { rangeOf, recommender, repoOf, search, starsOf, titleOf, type Index, type Plugin, type Query, type Sort } from "./catalog.ts";
 import { checkup, type Bundle, type Result, type Status } from "./checkup.ts";
 import { bestVersion, judge, judgeRange, type Manifest, type Verdict } from "./compat.ts";
 import type { Manager } from "./install.ts";
 import { api, type Op, type Pick as AiPick, type Saved } from "./library.ts";
+import { Comments } from "./Comments.tsx";
 import { Mine } from "./Mine.tsx";
+import { Shots } from "./Shots.tsx";
+import { Themes } from "./Themes.tsx";
+import { updates } from "./updates.ts";
 import { translator, type Key, type T } from "./i18n.ts";
 import { loadDetail, loadDshVersions, loadIndex, readVersions, type Detail } from "./net.ts";
 
@@ -20,7 +24,7 @@ export interface MarketProps {
 }
 type Recommend = ReturnType<typeof recommender>;
 export interface Shared extends MarketProps { t: T; index: Index; host: string | undefined; recommend: Recommend; saved: Saved; change: (op: Op) => Promise<void> }
-type View = "browse" | "favorites" | "mine" | "checkup";
+type View = "browse" | "themes" | "favorites" | "mine" | "checkup";
 interface Ai { request: string; picks: AiPick[] }
 /** 已经看过的聊天命令结果不再弹出来。 */
 let seenAt = 0;
@@ -51,12 +55,13 @@ export function Market(props: MarketProps): ReactNode {
     loadIndex().then((value) => { if (live) setIndex(value); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [attempt]);
-  const [saved, setSaved] = useState<Saved>({ favorites: [], notes: {}, groups: {} });
+  const [saved, setSaved] = useState<Saved>({ favorites: [], notes: {}, groups: {}, remind: true });
   const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => { api<Saved>("state").then(setSaved, () => setSaveFailed(true)); }, []);
   const change = async (op: Op): Promise<void> => {
     try { setSaved(await api<Saved>("state", op)); setSaveFailed(false); } catch (error) { setSaveFailed(true); throw error; }
   };
+  const waiting = Object.keys(useSyncExternalStore(updates.subscribe, updates.get).items).length;
   const recommend = useMemo<Recommend>(() => {
     let ready: Recommend | undefined;
     return (...args) => (ready ??= recommender(index?.plugins ?? []))(...args);
@@ -72,11 +77,11 @@ export function Market(props: MarketProps): ReactNode {
   return (
     <div className="dshf">
       <div className="dshf-row">
-        {(["browse", "favorites", "mine", "checkup"] as const).map((id) =>
-          <button key={id} type="button" className="dshf-btn" aria-pressed={view === id} onClick={() => setView(id)}>{t(id)}</button>)}
+        {(["browse", "themes", "favorites", "mine", "checkup"] as const).map((id) =>
+          <button key={id} type="button" className="dshf-btn" aria-pressed={view === id} onClick={() => setView(id)}>{t(id)}{id === "mine" && waiting > 0 && <span className="dshf-badge" title={t("updatesFound", { n: waiting })}>{waiting}</span>}</button>)}
       </div>
       {saveFailed && <p className="dshf-note dshf-warn" role="alert">{t("saveFailed")}</p>}
-      {view === "browse" ? <Browse {...shared} /> : view === "favorites" ? <Favorites {...shared} /> : view === "mine" ? <Mine {...shared} /> : <Checkup {...shared} />}
+      {view === "browse" ? <Browse {...shared} /> : view === "themes" ? <Themes {...shared} /> : view === "favorites" ? <Favorites {...shared} /> : view === "mine" ? <Mine {...shared} /> : <Checkup {...shared} />}
     </div>
   );
 }
@@ -234,6 +239,7 @@ function DetailPage({ plugin, ...shared }: Shared & { plugin: Plugin }): ReactNo
       {detail?.archived && <p className="dshf-note dshf-warn" role="note">{t("archived")}</p>}
       {versions !== undefined && notice && <p className="dshf-note" role="note">{t(...notice)}</p>}
       {versions === null && <p className="dshf-muted">{t("versionFailed")}</p>}
+      {repo && <Shots repo={repo} title={titleOf(plugin)} t={t} />}
       <p className="dshf-intro">{copy?.intro || copy?.description || plugin.description}</p>
       {copy?.highlights?.length ? <ul>{copy.highlights.map((h) => <li key={h}>• {h}</li>)}</ul> : null}
       <p className="dshf-muted">{t("source")}: npm <code>{plugin.name}@{version}</code>{plugin.author ? ` · ${t("author")}: ${plugin.author}` : ""}</p>
@@ -244,6 +250,7 @@ function DetailPage({ plugin, ...shared }: Shared & { plugin: Plugin }): ReactNo
       <p className="dshf-muted">{t("trust")}</p>
       {host && versions !== undefined && ((verdict === "incompatible" && !older) || detail?.archived || detail?.is_risky)
         ? <Alternatives {...shared} plugin={plugin} target={host} /> : null}
+      {repo && <Comments repo={repo} language={language} t={t} />}
     </>
   );
 }

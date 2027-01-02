@@ -6,6 +6,8 @@ import type { Manager } from "./install.ts";
 import { Market, type MarketProps } from "./Market.tsx";
 import { Panel, PanelIcon } from "./Panel.tsx";
 import { css } from "./style.ts";
+import { api, type Saved } from "./library.ts";
+import { checkUpdates, EVERY, updates } from "./updates.ts";
 
 /** 只声明用到的宿主接口；宿主类型包依赖太多，不值得为此引入。 */
 interface HostContext {
@@ -54,7 +56,7 @@ export function apply(ctx: HostContext): void {
         const answer = await ctx.remote.pluginManager.listBundles({}).catch(() => ({ ok: false as const }));
         if (!live) return;
         setFailed(!answer.ok);
-        if (answer.ok) setBundles(answer.value);
+        if (answer.ok) { setBundles(answer.value); updates.keep(answer.value); }
       };
       void read();
       const off = ctx.remote.$on("plugin-manager/changed", () => void read());
@@ -74,10 +76,37 @@ export function apply(ctx: HostContext): void {
       })} />;
   }
 
+  /** 更新提醒：打开 DSH 一会儿后查一次，之后每 12 小时一次；结果只显示成侧边栏上的数字。 */
+  ctx.effect(() => {
+    let running = false;
+    const look = async (): Promise<void> => {
+      if (running) return;
+      running = true;
+      try {
+        const answer = await ctx.remote.pluginManager.listBundles({});
+        if (!answer.ok) return;
+        updates.keep(answer.value);
+        if (Date.now() - updates.get().at < EVERY || !(await api<Saved>("state")).remind) return;
+        await checkUpdates(ctx.remote.pluginManager, answer.value);
+      } catch { /* 下次再查 */ } finally { running = false; }
+    };
+    const first = setTimeout(() => void look(), 15_000);
+    const timer = setInterval(() => void look(), 30 * 60_000);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, "dshfind-market: update reminder");
+
+  function Badge({ wide }: { wide: boolean }) {
+    useSyncExternalStore(subscribe, language);
+    const count = Object.keys(useSyncExternalStore(updates.subscribe, updates.get).items).length;
+    if (count === 0) return null;
+    return wide ? <span className="dshf-badge" title={translator(language())("updatesFound", { n: count })}>{count}</span> : <span className="dshf-dot" aria-hidden="true" />;
+  }
+
   ctx.slots.inject("plugins.tab", () => ctx.slots.register({ name: "plugins.tab", id: "dshfind", label: () => translator(language())("tab") }, Tab));
   ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL_ID }, MarketPanel));
   // 排在「自动化任务」（10）之后、「更多」之前
   ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL_ID, order: 20, label: () => translator(language())("nav") }, PanelIcon));
+  ctx.slots.inject("sidebar.panellist.trailing", () => ctx.slots.register({ name: "sidebar.panellist.trailing", id: PANEL_ID }, Badge));
   // 停用或更新插件时，正停在本页就退回对话，避免留下空白页
   ctx.effect(() => () => { if (ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL_ID) ctx.layout.selectPanel(null); }, "dshfind-market: leave panel");
 }

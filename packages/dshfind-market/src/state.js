@@ -16,6 +16,8 @@ export function clean(raw) {
     favorites: [...new Set((Array.isArray(raw?.favorites) ? raw.favorites : []).filter(validName))].slice(0, LIMIT),
     notes: map(raw?.notes, 300),
     groups: map(raw?.groups, 40),
+    // 更新提醒默认开
+    remind: raw?.remind !== false,
   };
 }
 
@@ -23,8 +25,9 @@ export function reduce(state, op) {
   if (op?.kind === "merge") {
     const other = clean(op.state);
     // 合并备份时以本机已有的内容为准
-    return clean({ favorites: [...state.favorites, ...other.favorites], notes: { ...other.notes, ...state.notes }, groups: { ...other.groups, ...state.groups } });
+    return clean({ favorites: [...state.favorites, ...other.favorites], notes: { ...other.notes, ...state.notes }, groups: { ...other.groups, ...state.groups }, remind: state.remind });
   }
+  if (op?.kind === "remind") return clean({ ...state, remind: op.on === true });
   if (!validName(op?.name)) throw new Error("invalid name");
   if (op.kind === "favorite") {
     const rest = state.favorites.filter((n) => n !== op.name);
@@ -35,7 +38,9 @@ export function reduce(state, op) {
   throw new Error("invalid operation");
 }
 
-export function openState(file = join(process.env.DSH_HOME || join(homedir(), ".dsh"), "dshfind-market", "state.json")) {
+export const dataFile = (name) => join(process.env.DSH_HOME || join(homedir(), ".dsh"), "dshfind-market", name);
+
+export function openState(file = dataFile("state.json")) {
   let queue = Promise.resolve();
   const read = async () => {
     let raw;

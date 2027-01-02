@@ -1,4 +1,5 @@
-/** Host 侧只做两件浏览器做不了的事：把收藏、备注、分组存到本机，以及调用用户自己的模型找插件。安装仍走 DSH 自带的插件管理器。 */
+/** Host 侧只做浏览器做不了的事：把收藏、备注、分组存到本机，调用用户自己的模型找插件，连接用户自己的云备份。安装仍走 DSH 自带的插件管理器。 */
+import { openCloud } from "./cloud.js";
 import { find } from "./find.js";
 import { openState } from "./state.js";
 
@@ -14,6 +15,7 @@ const usage = "用法：/find-plugin 想要的功能，例如：任务完成时�
 
 export function apply(ctx) {
   const state = openState();
+  const cloud = openCloud();
   /** 最近一次 /find-plugin 的结果：市场页据此显示可安装的卡片（首页未开始对话时 DSH 不显示命令结果）。 */
   let latest = null;
   const model = (selection = ctx.get("agentDefaultModel")?.currentSelection()) => ({ llm: ctx.get("llm"), selection });
@@ -22,9 +24,10 @@ export function apply(ctx) {
   ctx.inject(["connection"], (scope) => {
     const route = (path, methods, handle) => scope.effect(() => scope.connection.fetch.register({
       path: `/api/dshfind-market/${path}`, methods, requestBody: "buffered",
-      fetch: (request) => handle(request).catch((error) => reply({ error: error.code ?? "failed" }, 400)),
+      fetch: (request) => handle(request).catch((error) => reply({ error: error.code ?? "failed", extra: error.extra }, 400)),
     }), `dshfind-market: ${path}`);
     route("state", ["GET", "POST"], async (request) => reply(request.method === "GET" ? await state.read() : await state.update(await request.json())));
+    route("cloud", ["GET", "POST"], async (request) => reply(request.method === "GET" ? await cloud.config() : await cloud.run(await request.json(), request.signal)));
     route("find", ["GET", "POST"], async (request) => {
       if (request.method === "GET") return reply({ latest });
       const body = await request.json();

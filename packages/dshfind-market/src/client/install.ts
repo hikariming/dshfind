@@ -1,3 +1,4 @@
+import type { T } from "./i18n.ts";
 import type { Version } from "./library.ts";
 
 /** 把宿主安装接口的返回值归成界面要展示的几种结果（纯函数）。 */
@@ -28,4 +29,14 @@ export function outcomeOf(answer: InstallAnswer): Outcome {
   if (application === "overridden") return { kind: "inactive" };
   if (pendingBuilds?.length) return { kind: "builds", names: pendingBuilds };
   return { kind: "failed", reason: error?.diagnostic ?? error?.code };
+}
+
+/** 启用、停用、更新、卸载的结果：是否已生效，以及要告诉用户的话。 */
+export function explain(t: T, answer: InstallAnswer, name: string): { done: boolean; note?: string } {
+  const outcome = outcomeOf(answer);
+  if (outcome.kind === "applied") return { done: true };
+  if (outcome.kind === "restart") return { done: true, note: t("needsRestart", { name }) };
+  if (outcome.kind === "builds") return { done: false, note: t("needsApproval", { name }) };
+  if (outcome.kind === "unconfirmed") return { done: false, note: t("actionUnknown") };
+  return { done: false, note: t("actionFailed", { name, why: outcome.kind === "failed" ? outcome.reason ?? "" : "" }) };
 }

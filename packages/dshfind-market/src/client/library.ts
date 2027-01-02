@@ -3,15 +3,16 @@ import type { Bundle } from "./checkup.ts";
 import { isNewer } from "./compat.ts";
 import semver from "semver";
 
-export interface Saved { favorites: string[]; notes: Record<string, string>; groups: Record<string, string> }
-export type Op = { kind: "favorite"; name: string; on: boolean } | { kind: "note" | "group"; name: string; text: string } | { kind: "merge"; state: unknown };
+export interface Saved { favorites: string[]; notes: Record<string, string>; groups: Record<string, string>; remind: boolean }
+export type Op = { kind: "favorite"; name: string; on: boolean } | { kind: "note" | "group"; name: string; text: string } | { kind: "merge"; state: unknown } | { kind: "remind"; on: boolean };
 export interface Pick { name: string; title: string; why: string }
 
+export class ApiError extends Error { extra?: unknown }
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(new URL(`api/dshfind-market/${path}`, document.baseURI), body === undefined ? { cache: "no-store" }
     : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const data = await response.json().catch(() => ({})) as T & { error?: string };
-  if (!response.ok) throw new Error(data.error ?? "failed");
+  const data = await response.json().catch(() => ({})) as T & { error?: string; extra?: unknown };
+  if (!response.ok) throw Object.assign(new ApiError(data.error ?? "failed"), { extra: data.extra });
   return data;
 }
 

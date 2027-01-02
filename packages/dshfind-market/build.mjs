@@ -18,4 +18,4 @@ await build({
   banner: { js: 'window.__ModuleLoader__.load({ id: "dshfind-market", factory: (require) => { var module = { exports: {} }; var exports = module.exports;' },
   footer: { js: "return module.exports; } });" },
 });
-for (const file of ["index.js", "find.js", "state.js"]) await copyFile(`src/${file}`, `lib/${file}`);
+for (const file of ["index.js", "cloud.js", "find.js", "state.js"]) await copyFile(`src/${file}`, `lib/${file}`);
